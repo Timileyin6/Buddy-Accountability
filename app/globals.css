@@ -1,0 +1,128 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens from docs/DESIGN_SPEC.md.
+ * Tailwind's default colours, radii and text sizes are switched off so only
+ * the design's values can be used (e.g. bg-surface, text-muted, rounded-16, text-15).
+ */
+@theme {
+  /* ---------- Colours ---------- */
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  /* Base */
+  --color-background: #ffffff;
+  --color-primary: #111111; /* text primary, primary button bg */
+  --color-secondary: #4a4a4a; /* text secondary */
+  --color-muted: #6b6b6b; /* text muted */
+  --color-icon: #8a8a8f; /* icons & inactive tabs */
+
+  /* Surfaces */
+  --color-surface: #f6f6f8; /* cards, input backgrounds */
+  --color-row: #fafafb; /* list rows */
+  --color-chip: #f2f2f4; /* chips / pills */
+
+  /* Borders */
+  --color-divider: #efeff2;
+  --color-border: #e6e6ea; /* outlined buttons, inputs */
+
+  /* States */
+  --color-danger: #b0213a;
+  --color-danger-bg: #fdecee;
+  --color-now-line: #e5484d; /* current-time line */
+
+  /* Extra colours taken from the designs */
+  --color-accent: #2a4fcc; /* "Happening now" label, "See their full week" */
+  --color-sign-out: #c2283f;
+  --color-positive: #16794f; /* "+6 on last week" */
+  --color-busy: #b8b8be; /* busy dot for busy-only partners */
+  --color-unread-bell: #ff5c7a;
+  --color-unread-dot: #4f7cff;
+  --color-toggle-off: #d9d9de; /* also inactive Welcome dots */
+  --color-checkbox-ring: #c4c4ca; /* also dashed avatar */
+  --color-dashed: #d2d2d8; /* dashed "Add" buttons */
+  --color-bubble: #f4f4f6; /* assistant chat bubble (phone) */
+  --color-track: #f0f0f3; /* progress tracks */
+  --color-grid-e2: #e2e2e6; /* grid line, also sheet handle */
+  --color-grid-ec: #ececef;
+  --color-grid-f3: #f3f3f5;
+  --color-grid-e9: #e9e9ec;
+  --color-handle: #e2e2e6; /* sheet handle */
+  --color-backdrop: rgba(17, 17, 17, 0.32); /* sheet / dialog backdrop */
+
+  /* Default task categories */
+  --color-research: #4f7cff;
+  --color-classes: #ff8a3d;
+  --color-study: #e0a100;
+  --color-health: #22b07d;
+  --color-work: #a66cff;
+  --color-personal: #ff5c7a;
+
+  /* The 12-colour palette users can pick from */
+  --color-palette-blue: #4f7cff;
+  --color-palette-teal: #2bb3c0;
+  --color-palette-green: #22b07d;
+  --color-palette-lime: #8bc34a;
+  --color-palette-yellow: #e0a100;
+  --color-palette-orange: #ff8a3d;
+  --color-palette-pink: #ff5c7a;
+  --color-palette-magenta: #e84393;
+  --color-palette-purple: #a66cff;
+  --color-palette-indigo: #6c5ce7;
+  --color-palette-brown: #8d6e63;
+  --color-palette-grey: #5f6368;
+
+  /* ---------- Radii (px value in the name: rounded-16 = 16px) ---------- */
+  --radius-*: initial;
+  --radius-10: 10px;
+  --radius-12: 12px;
+  --radius-14: 14px;
+  --radius-16: 16px;
+  --radius-18: 18px;
+  --radius-20: 20px;
+  --radius-22: 22px;
+  --radius-24: 24px;
+
+  /* ---------- Type scale (px value in the name: text-15 = 15px) ---------- */
+  --text-*: initial;
+  --text-11: 11px;
+  --text-12: 12px;
+  --text-13: 13px;
+  --text-14: 14px;
+  --text-15: 15px;
+  --text-16: 16px;
+  --text-17: 17px;
+  --text-18: 18px;
+  --text-20: 20px;
+  --text-22: 22px;
+  --text-26: 26px;
+  --text-28: 28px;
+  --text-30: 30px;
+
+  /* Only the three weights in the spec */
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+
+  /* ---------- Shadows (only the ones the designs use) ---------- */
+  --shadow-*: initial;
+  --shadow-segment: 0 1px 3px rgba(0, 0, 0, 0.08); /* selected segment */
+  --shadow-knob: 0 1px 2px rgba(0, 0, 0, 0.2); /* toggle knob */
+
+  /* Spacing stays on Tailwind's 4px grid (p-5 = 20px, p-8 = 32px).
+     Desktop layout starts at lg = 1024px (Tailwind default). */
+}
+
+/* Poppins is loaded by next/font in app/layout.tsx */
+@theme inline {
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-primary);
+}

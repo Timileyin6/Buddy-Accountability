@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notifications</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; display: flex; flex-direction: column; background: #FFFFFF; font-family: 'Poppins', sans-serif; color: #111111; overflow: hidden">
+  <div style="display: flex; align-items: center; gap: 12px; padding: 20px">
+    <a href="Main.dc.html" aria-label="Back" style="width: 40px; height: 40px; border-radius: 50%; background: #F2F2F4; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 style="margin: 0; font-size: 20px; font-weight: 600; flex: 1">Notifications</h1>
+    <button onClick="{{readAll}}" style="height: 36px; padding: 0 12px; border: none; border-radius: 18px; background: #F2F2F4; font-size: 12px; font-weight: 500">Mark all read</button>
+  </div>
+  <div style="flex: 1; overflow-y: auto; padding: 0 20px 24px; display: flex; flex-direction: column; gap: 18px">
+    <sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 12px; font-weight: 600; color: #6B6B6B; text-transform: uppercase; letter-spacing: 0.5px">{{g.title}}</span>
+        <sc-for list="{{g.items}}" as="n" hint-placeholder-count="3">
+          <div style="display: flex; gap: 12px; padding: 14px; border-radius: 18px; background: {{n.bg}}">
+            <span style="width: 40px; height: 40px; border-radius: 50%; background: {{n.iconBg}}; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; flex-shrink: 0">{{n.mark}}</span>
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+              <div style="font-size: 14px; line-height: 1.45">{{n.text}}</div>
+              <div style="font-size: 11px; color: #6B6B6B">{{n.when}}</div>
+              <sc-if value="{{n.hasActions}}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; gap: 8px; margin-top: 6px">
+                  <button style="height: 34px; padding: 0 14px; border: none; border-radius: 10px; background: #111111; color: #FFFFFF; font-size: 12px; font-weight: 500">{{n.a1}}</button>
+                  <button style="height: 34px; padding: 0 14px; border: none; border-radius: 10px; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px #E6E6EA; font-size: 12px; font-weight: 500">{{n.a2}}</button>
+                </div>
+              </sc-if>
+            </div>
+            <sc-if value="{{n.unread}}" hint-placeholder-val="{{ true }}">
+              <span aria-label="Unread" style="width: 8px; height: 8px; border-radius: 50%; background: #4F7CFF; margin-top: 6px"></span>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = { allRead: false };
+  renderVals() {
+    const ar = this.state.allRead;
+    const mk = (n) => ({ ...n, unread: !ar && !!n.unread, bg: !ar && n.unread ? '#F6F6F8' : '#FFFFFF', hasActions: !!n.a1, a1: n.a1 || '', a2: n.a2 || '' });
+    return {
+      readAll: () => this.setState({ allRead: true }),
+      groups: [
+        { title: 'Today', items: [
+          { mark: 'G', iconBg: '#22B07D2E', text: 'Gym starts in 10 minutes.', when: '4:50 PM', unread: true, a1: 'Start', a2: 'Snooze 15 min' },
+          { mark: 'AI', iconBg: '#F2F2F4', text: 'You have 2 free hours on Thursday morning. Want me to plan something?', when: '1:05 PM', unread: true, a1: 'Plan it', a2: 'Not now' },
+          { mark: 'T', iconBg: '#4F7CFF2E', text: 'Tolu cheered you on for finishing Literature review.', when: '1:31 PM', unread: true },
+          { mark: 'K', iconBg: '#22B07D2E', text: 'Kemi nudged you about CFA reading.', when: '11:20 AM' }
+        ].map(mk) },
+        { title: 'Earlier', items: [
+          { mark: 'M', iconBg: '#FF8A3D2E', text: 'Maya accepted your invite. You are now accountability partners.', when: 'Yesterday' },
+          { mark: '5', iconBg: '#E0A1002E', text: 'You hit a 5-day streak. Keep it going tomorrow.', when: 'Yesterday' },
+          { mark: 'AI', iconBg: '#F2F2F4', text: 'Your weekly summary is ready. Research took the most time.', when: 'Sun' }
+        ].map(mk) }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

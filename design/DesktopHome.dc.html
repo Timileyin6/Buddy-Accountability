@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Desktop home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+input{font-family:inherit}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-wrap: wrap; background: #FFFFFF; font-family: 'Poppins', sans-serif; color: #111111">
+  <aside style="flex: 1 1 232px; max-width: 260px; box-sizing: border-box; padding: 28px 18px; border-right: 1px solid #EFEFF2; display: flex; flex-direction: column; gap: 28px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px"><span style="width: 30px; height: 30px; border-radius: 9px; background: #111111; display: flex; align-items: center; justify-content: center"><span style="width: 12px; height: 12px; border-radius: 4px; background: #FFFFFF"></span></span><span style="font-size: 17px; font-weight: 600">Buddy</span></div>
+    <a href="DesktopHome.dc.html" style="height: 46px; border-radius: 14px; background: #111111; color: #FFFFFF; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 500"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFF" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>New task</a>
+    <nav style="display: flex; flex-direction: column; gap: 4px">
+      <a href="DesktopHome.dc.html" style="height: 44px; border-radius: 12px; background: #F2F2F4; display: flex; align-items: center; gap: 12px; padding: 0 12px; font-size: 14px; font-weight: 600"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"></path></svg>Home</a>
+      <a href="DesktopCalendar.dc.html" style="height: 44px; border-radius: 12px; display: flex; align-items: center; gap: 12px; padding: 0 12px; font-size: 14px; color: #4A4A4A"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Calendar</a>
+      <a href="DesktopFriends.dc.html" style="height: 44px; border-radius: 12px; display: flex; align-items: center; gap: 12px; padding: 0 12px; font-size: 14px; color: #4A4A4A"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"></path><circle cx="17" cy="9" r="2.8"></circle><path d="M17 14.5c2.4 0 4 1.6 4.6 4.5"></path></svg>Friends</a>
+      <a href="DesktopProfile.dc.html" style="height: 44px; border-radius: 12px; display: flex; align-items: center; gap: 12px; padding: 0 12px; font-size: 14px; color: #4A4A4A"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4.2-6 8-6s7 2 8 6"></path></svg>Profile</a>
+    </nav>
+    <div style="display: flex; flex-direction: column; gap: 10px; padding: 0 8px">
+      <span style="font-size: 11px; font-weight: 600; color: #6B6B6B; text-transform: uppercase; letter-spacing: 0.5px">Categories</span>
+      <sc-for list="{{cats}}" as="c" hint-placeholder-count="6">
+        <span style="display: flex; align-items: center; gap: 10px; font-size: 13px; color: #4A4A4A"><span style="width: 10px; height: 10px; border-radius: 3px; background: {{c.color}}"></span>{{c.name}}</span>
+      </sc-for>
+    </div>
+  </aside>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 32px 36px; box-sizing: border-box; display: flex; flex-direction: column; gap: 26px">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px">
+      <div>
+        <p style="margin: 0; font-size: 14px; color: #6B6B6B">Monday, 14 December</p>
+        <h1 style="margin: 2px 0 0; font-size: 30px; font-weight: 600; letter-spacing: -0.4px">Good afternoon, Fiyin</h1>
+      </div>
+      <div style="display: flex; gap: 10px; align-items: center">
+        <label style="display: flex; align-items: center; gap: 8px; height: 44px; width: 260px; border: 1.5px solid #E6E6EA; border-radius: 22px; padding: 0 16px; box-sizing: border-box"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A8A8F" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search tasks</span><input placeholder="Search tasks" style="border: none; outline: none; font-size: 14px; flex: 1; min-width: 0"></label>
+        <a href="Notifications.dc.html" aria-label="Notifications" style="width: 44px; height: 44px; border-radius: 50%; background: #F2F2F4; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"></path><path d="M10 20a2 2 0 0 0 4 0"></path></svg></a>
+      </div>
+    </div>
+
+    <div style="background: #4F7CFF1A; border-radius: 24px; padding: 26px 28px; display: flex; flex-wrap: wrap; gap: 24px; align-items: center">
+      <div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 12px">
+        <span style="display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: #2A4FCC; letter-spacing: 0.4px; text-transform: uppercase"><span style="width: 8px; height: 8px; border-radius: 50%; background: #4F7CFF"></span>Happening now</span>
+        <h2 style="margin: 0; font-size: 26px; font-weight: 600">Literature review</h2>
+        <p style="margin: 0; font-size: 14px; color: #4A4A4A">12:30 – 1:30 PM · Research · 2 of 4 steps done</p>
+        <div style="height: 8px; border-radius: 4px; background: #FFFFFF; overflow: hidden; max-width: 420px"><div style="width: 42%; height: 100%; background: #4F7CFF"></div></div>
+      </div>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap">
+        <a href="FocusTimer.dc.html" style="height: 48px; padding: 0 20px; border-radius: 14px; background: #FFFFFF; font-size: 14px; font-weight: 500; display: flex; align-items: center">Start focus</a>
+        <button style="height: 48px; padding: 0 22px; border: none; border-radius: 14px; background: #111111; color: #FFFFFF; font-size: 14px; font-weight: 500">Mark as done</button>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px">
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 18px; font-weight: 600">Up next today</h2><a href="DesktopCalendar.dc.html" style="font-size: 13px; color: #6B6B6B">Open calendar</a></div>
+        <sc-for list="{{next}}" as="t" hint-placeholder-count="4">
+          <div style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 16px; background: #FAFAFB">
+            <span style="width: 72px; font-size: 13px; font-weight: 500; color: #4A4A4A">{{t.time}}</span>
+            <span style="width: 10px; height: 10px; border-radius: 50%; background: {{t.color}}"></span>
+            <span style="flex: 1; font-size: 14px; font-weight: 500">{{t.title}}</span>
+            <span style="font-size: 12px; color: #6B6B6B">{{t.len}}</span>
+          </div>
+        </sc-for>
+      </section>
+      <section style="display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 18px; font-weight: 600">Partners today</h2><a href="DesktopFriends.dc.html" style="font-size: 13px; color: #6B6B6B">See all</a></div>
+        <sc-for list="{{friends}}" as="f" hint-placeholder-count="4">
+          <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 16px; border: 1.5px solid #EFEFF2">
+            <span style="width: 38px; height: 38px; border-radius: 50%; background: {{f.tint}}; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600">{{f.init}}</span>
+            <span style="flex: 1; display: flex; flex-direction: column; gap: 4px"><span style="display: flex; justify-content: space-between; font-size: 14px; font-weight: 500">{{f.name}}<span style="font-size: 12px; color: #6B6B6B; font-weight: 400">{{f.done}}</span></span><span style="height: 5px; border-radius: 3px; background: #F0F0F3; display: block; overflow: hidden"><span style="display: block; height: 100%; width: {{f.pct}}; background: {{f.color}}"></span></span></span>
+            <button style="height: 34px; padding: 0 12px; border: none; border-radius: 10px; background: #F2F2F4; font-size: 12px; font-weight: 500">Cheer</button>
+          </div>
+        </sc-for>
+      </section>
+    </div>
+  </main>
+
+  <aside style="flex: 1 1 340px; max-width: 400px; box-sizing: border-box; border-left: 1px solid #EFEFF2; background: #FAFAFB; display: flex; flex-direction: column">
+    <div style="padding: 28px 24px 16px; display: flex; align-items: center; gap: 10px">
+      <span style="width: 36px; height: 36px; border-radius: 12px; background: #111111; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFF" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"></path></svg></span>
+      <div><div style="font-size: 16px; font-weight: 600">Plan with AI</div><div style="font-size: 12px; color: #6B6B6B">Knows your calendar and habits</div></div>
+    </div>
+    <div style="flex: 1; padding: 8px 24px; display: flex; flex-direction: column; gap: 12px">
+      <div style="align-self: flex-start; max-width: 88%; background: #FFFFFF; border-radius: 18px 18px 18px 6px; padding: 12px 14px; font-size: 14px; line-height: 1.55">You have 6 free hours this week, mostly Wednesday and Thursday morning. Want me to block time for Assignment 2?</div>
+      <div style="align-self: flex-end; max-width: 88%; background: #111111; color: #FFFFFF; border-radius: 18px 18px 6px 18px; padding: 12px 14px; font-size: 14px; line-height: 1.55">Yes, mornings please. Keep gym on Thursday.</div>
+      <div style="align-self: flex-start; max-width: 92%; background: #FFFFFF; border-radius: 18px 18px 18px 6px; padding: 12px 14px; font-size: 14px; line-height: 1.55; display: flex; flex-direction: column; gap: 8px">
+        Done. I added three sessions:
+        <div style="background: #FF8A3D22; border-radius: 10px; padding: 8px 10px; font-size: 13px"><b style="font-weight: 600">Wed 9:00 – 10:30</b> · Assignment 2</div>
+        <div style="background: #FF8A3D22; border-radius: 10px; padding: 8px 10px; font-size: 13px"><b style="font-weight: 600">Thu 9:00 – 10:30</b> · Assignment 2</div>
+        <div style="background: #22B07D22; border-radius: 10px; padding: 8px 10px; font-size: 13px"><b style="font-weight: 600">Thu 5:00 – 6:00</b> · Gym (kept)</div>
+        <div style="display: flex; gap: 8px; margin-top: 4px"><button style="height: 32px; padding: 0 12px; border: none; border-radius: 9px; background: #111111; color: #FFFFFF; font-size: 12px">Keep</button><button style="height: 32px; padding: 0 12px; border: none; border-radius: 9px; background: #F2F2F4; font-size: 12px">Undo</button></div>
+      </div>
+    </div>
+    <div style="padding: 16px 24px 28px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+        <button style="height: 34px; padding: 0 12px; border: 1.5px solid #E6E6EA; border-radius: 17px; background: #FFFFFF; font-size: 12px">Plan my week</button>
+        <button style="height: 34px; padding: 0 12px; border: 1.5px solid #E6E6EA; border-radius: 17px; background: #FFFFFF; font-size: 12px">Find free time</button>
+      </div>
+      <div style="display: flex; gap: 8px">
+        <label style="flex: 1; display: flex"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Message</span><input placeholder="Ask about your week" style="flex: 1; min-width: 0; height: 46px; border: 1.5px solid #E6E6EA; border-radius: 23px; padding: 0 16px; font-size: 14px; outline: none; background: #FFFFFF"></label>
+        <button aria-label="Send" style="width: 46px; height: 46px; border: none; border-radius: 50%; background: #111111; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"></path></svg></button>
+      </div>
+    </div>
+  </aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      cats: [['Research', '#4F7CFF'], ['Classes', '#FF8A3D'], ['Study', '#E0A100'], ['Health', '#22B07D'], ['Work', '#A66CFF'], ['Personal', '#FF5C7A']].map(([name, color]) => ({ name, color })),
+      next: [
+        { time: '2:00 PM', title: 'UPS class', len: '1 hr', color: '#FF8A3D' },
+        { time: '5:00 PM', title: 'Gym', len: '1 hr', color: '#22B07D' },
+        { time: '7:00 PM', title: 'CFA reading', len: '1 hr 30', color: '#E0A100' },
+        { time: '9:00 PM', title: 'Call home', len: '30 min', color: '#FF5C7A' }
+      ],
+      friends: [
+        ['Tolu A.', 'T', '#4F7CFF', 3, 5], ['Maya R.', 'M', '#FF8A3D', 2, 3], ['Kemi O.', 'K', '#22B07D', 3, 4], ['Daniel K.', 'D', '#A66CFF', 0, 2]
+      ].map(([name, init, color, d, t]) => ({ name, init, color, tint: color + '2E', done: d + ' of ' + t + ' done', pct: Math.round(d / t * 100) + '%' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

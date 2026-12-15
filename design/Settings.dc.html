@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; display: flex; flex-direction: column; background: #FFFFFF; font-family: 'Poppins', sans-serif; color: #111111; overflow: hidden">
+  <div style="display: flex; align-items: center; gap: 12px; padding: 20px">
+    <a href="Profile.dc.html" aria-label="Back" style="width: 40px; height: 40px; border-radius: 50%; background: #F2F2F4; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 style="margin: 0; font-size: 20px; font-weight: 600">Settings</h1>
+  </div>
+  <div style="flex: 1; overflow-y: auto; padding: 0 20px 28px; display: flex; flex-direction: column; gap: 22px">
+    <sc-for list="{{sections}}" as="s" hint-placeholder-count="4">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 12px; font-weight: 600; color: #6B6B6B; text-transform: uppercase; letter-spacing: 0.5px">{{s.title}}</span>
+        <div style="background: #F6F6F8; border-radius: 18px; padding: 0 16px">
+          <sc-for list="{{s.rows}}" as="r" hint-placeholder-count="3">
+            <div style="min-height: 54px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid {{r.line}}">
+              <div style="flex: 1; padding: 8px 0">
+                <div style="font-size: 14px">{{r.label}}</div>
+                <sc-if value="{{r.hasHint}}" hint-placeholder-val="{{ false }}"><div style="font-size: 11px; color: #6B6B6B; line-height: 1.4">{{r.hint}}</div></sc-if>
+              </div>
+              <sc-if value="{{r.isToggle}}" hint-placeholder-val="{{ false }}">
+                <button onClick="{{r.flip}}" role="switch" aria-checked="{{r.on}}" aria-label="{{r.label}}" style="width: 48px; height: 28px; border: none; border-radius: 14px; padding: 3px; background: {{r.track}}; display: flex; justify-content: {{r.knobPos}}">
+                  <span style="width: 22px; height: 22px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.2)"></span>
+                </button>
+              </sc-if>
+              <sc-if value="{{r.isValue}}" hint-placeholder-val="{{ true }}">
+                <span style="font-size: 13px; color: #6B6B6B; display: flex; align-items: center; gap: 4px">{{r.value}}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8A8A8F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></span>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-for>
+    <button style="height: 50px; border: none; border-radius: 14px; background: #FDECEE; color: #B0213A; font-size: 14px; font-weight: 500">Delete account</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = { remind: true, digest: true, friendsN: true, aiHabits: true, autoBuffer: false };
+  renderVals() {
+    const st = this.state;
+    const tog = (key, label, hint) => ({ key, label, hint, toggle: true });
+    const val = (label, value, hint) => ({ label, value, hint });
+    const S = [
+      { title: 'Account', rows: [val('Name', 'Fiyin'), val('Email', 'fiyin@example.com'), val('Password', 'Change')] },
+      { title: 'Planning', rows: [val('Week starts on', 'Monday'), val('Default task length', '1 hr'), val('Working hours', '8 AM – 8 PM'), tog('autoBuffer', 'Add buffer between tasks', '10 minutes after anything longer than an hour')] },
+      { title: 'Notifications', rows: [tog('remind', 'Task reminders', '10 minutes before each task'), tog('digest', 'Morning summary', 'Your day at a glance at 7 AM'), tog('friendsN', 'Friend activity', 'Cheers, nudges and new partners')] },
+      { title: 'Privacy and AI', rows: [val('Friends can see', 'Task names'), tog('aiHabits', 'Let AI learn from my habits', 'Used for suggestions on your profile. Never shared.'), val('Download my data', '')] }
+    ];
+    return {
+      sections: S.map((s) => ({ title: s.title, rows: s.rows.map((r, i) => {
+        const on = r.toggle ? !!st[r.key] : false;
+        return { label: r.label, hint: r.hint || '', hasHint: !!r.hint, value: r.value || '',
+          isToggle: !!r.toggle, isValue: !r.toggle, on,
+          track: on ? '#111111' : '#D9D9DE', knobPos: on ? 'flex-end' : 'flex-start',
+          flip: r.toggle ? () => this.setState({ [r.key]: !st[r.key] }) : () => {},
+          line: i === s.rows.length - 1 ? 'transparent' : '#E9E9EC' };
+      }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

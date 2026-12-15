@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Friend's week</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; display: flex; flex-direction: column; background: #FFFFFF; font-family: 'Poppins', sans-serif; color: #111111; overflow: hidden">
+  <div style="padding: 20px 20px 0; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; justify-content: space-between">
+      <a href="Friends.dc.html" aria-label="Back" style="width: 40px; height: 40px; border-radius: 50%; background: #F2F2F4; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></a>
+      <button aria-label="More options" style="width: 40px; height: 40px; border: none; border-radius: 50%; background: #F2F2F4; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="#111"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+    </div>
+    <div style="display: flex; align-items: center; gap: 14px">
+      <span style="width: 60px; height: 60px; border-radius: 50%; background: #4F7CFF2E; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 600">T</span>
+      <div style="flex: 1">
+        <h1 style="margin: 0; font-size: 22px; font-weight: 600">Tolu A.</h1>
+        <p style="margin: 0; font-size: 13px; color: #6B6B6B">12-day streak · partners since Oct</p>
+      </div>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px">
+      <sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+        <button onClick="{{d.pick}}" style="border: none; border-radius: 14px; padding: 8px 0; background: {{d.bg}}; color: {{d.fg}}; display: flex; flex-direction: column; align-items: center; gap: 4px">
+          <span style="font-size: 10px; opacity: 0.75">{{d.dow}}</span>
+          <span style="font-size: 14px; font-weight: 600">{{d.n}}</span>
+          <span style="width: 22px; height: 4px; border-radius: 2px; background: {{d.track}}; overflow: hidden; display: block"><span style="display: block; height: 100%; width: {{d.pct}}; background: {{d.bar}}"></span></span>
+        </button>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; justify-content: space-between; align-items: baseline">
+      <h2 style="margin: 0; font-size: 16px; font-weight: 600">{{dayTitle}}</h2>
+      <span style="font-size: 12px; color: #6B6B6B">{{done}} of {{total}} done</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <sc-for list="{{tasks}}" as="t" hint-placeholder-count="5">
+        <div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: {{t.tint}}">
+          <span style="width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: {{t.checkBg}}; box-shadow: {{t.ring}}">
+            <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="{{t.tick}}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg>
+          </span>
+          <div style="flex: 1">
+            <div style="font-size: 14px; font-weight: 500">{{t.title}}</div>
+            <div style="font-size: 12px; color: #4A4A4A">{{t.time}}</div>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="background: #F6F6F8; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+      <div style="font-size: 14px; font-weight: 600">Shared goal · Gym 4 times this week</div>
+      <div style="display: flex; align-items: center; gap: 10px; font-size: 12px">
+        <span style="width: 40px">You</span>
+        <span style="flex: 1; height: 8px; border-radius: 4px; background: #FFFFFF; overflow: hidden"><span style="display: block; width: 50%; height: 100%; background: #22B07D"></span></span>
+        <span style="width: 24px; text-align: right">2/4</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px; font-size: 12px">
+        <span style="width: 40px">Tolu</span>
+        <span style="flex: 1; height: 8px; border-radius: 4px; background: #FFFFFF; overflow: hidden"><span style="display: block; width: 75%; height: 100%; background: #22B07D"></span></span>
+        <span style="width: 24px; text-align: right">3/4</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="padding: 12px 20px 28px; border-top: 1px solid #EFEFF2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+    <button style="height: 52px; border: none; border-radius: 16px; background: #F2F2F4; font-size: 14px; font-weight: 500">Send a nudge</button>
+    <button style="height: 52px; border: none; border-radius: 16px; background: #111111; color: #FFFFFF; font-size: 14px; font-weight: 600">Cheer Tolu on</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = { day: 0 };
+  renderVals() {
+    const W = [
+      { dow: 'Mon', n: 14, t: [['8:00 AM', 'Morning run', '#22B07D', 1], ['9:30 AM', 'Thesis writing', '#4F7CFF', 1], ['1:00 PM', 'Lab meeting', '#A66CFF', 1], ['3:00 PM', 'Read 2 papers', '#4F7CFF', 0], ['6:00 PM', 'Cook dinner', '#FF5C7A', 0]] },
+      { dow: 'Tue', n: 15, t: [['9:00 AM', 'Thesis writing', '#4F7CFF', 0], ['2:00 PM', 'TA office hours', '#A66CFF', 0], ['6:00 PM', 'Gym', '#22B07D', 0]] },
+      { dow: 'Wed', n: 16, t: [['10:00 AM', 'Data analysis', '#4F7CFF', 0], ['4:00 PM', 'Call mum', '#FF5C7A', 0]] },
+      { dow: 'Thu', n: 17, t: [['8:00 AM', 'Gym', '#22B07D', 0], ['11:00 AM', 'Thesis writing', '#4F7CFF', 0]] },
+      { dow: 'Fri', n: 18, t: [['9:00 AM', 'Group meeting', '#A66CFF', 0], ['3:00 PM', 'Gym', '#22B07D', 0]] },
+      { dow: 'Sat', n: 19, t: [['10:00 AM', 'Market run', '#FF5C7A', 0]] },
+      { dow: 'Sun', n: 20, t: [['5:00 PM', 'Plan next week', '#E0A100', 0]] }
+    ];
+    const sel = this.state.day, cur = W[sel];
+    const done = cur.t.filter((x) => x[3]).length;
+    return {
+      days: W.map((d, i) => {
+        const dn = d.t.filter((x) => x[3]).length, on = i === sel;
+        return { dow: d.dow[0], n: d.n, bg: on ? '#111111' : '#F6F6F8', fg: on ? '#FFFFFF' : '#111111',
+          track: on ? '#FFFFFF40' : '#E2E2E6', bar: on ? '#FFFFFF' : '#4F7CFF', pct: Math.round(dn / d.t.length * 100) + '%',
+          pick: () => this.setState({ day: i }) };
+      }),
+      dayTitle: sel === 0 ? 'Today' : cur.dow + ', Dec ' + cur.n,
+      done, total: cur.t.length,
+      tasks: cur.t.map((x) => ({ time: x[0], title: x[1], tint: x[2] + '1C',
+        checkBg: x[3] ? '#111111' : '#FFFFFF', ring: x[3] ? 'none' : 'inset 0 0 0 1.5px #C4C4CA', tick: x[3] ? '#FFFFFF' : 'transparent' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

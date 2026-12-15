@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Friends</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; display: flex; flex-direction: column; background: #FFFFFF; font-family: 'Poppins', sans-serif; color: #111111; overflow: hidden">
+  <div style="flex: 1; overflow-y: auto; padding: 24px 20px 20px; display: flex; flex-direction: column; gap: 22px">
+    <div>
+      <h1 style="margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.3px">Friends</h1>
+      <p style="margin: 2px 0 0; font-size: 13px; color: #6B6B6B">Keep each other on track</p>
+    </div>
+
+    <div style="background: #F6F6F8; border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+      <div>
+        <h2 style="margin: 0; font-size: 16px; font-weight: 600">Invite an accountability partner</h2>
+        <p style="margin: 4px 0 0; font-size: 13px; color: #4A4A4A; line-height: 1.5">Share your link. Once they join, you can see each other's day.</p>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px; background: #FFFFFF; border-radius: 14px; padding: 6px 6px 6px 14px">
+        <span style="flex: 1; font-size: 13px; color: #4A4A4A; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">yourapp.link/join/fiyin</span>
+        <button onClick="{{copy}}" style="height: 38px; padding: 0 14px; border: none; border-radius: 10px; background: #F2F2F4; font-size: 13px; font-weight: 500">{{copyLabel}}</button>
+      </div>
+      <button style="height: 46px; border: none; border-radius: 14px; background: #111111; color: #FFFFFF; font-size: 14px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 8px">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"></path><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"></path></svg>Share invite link</button>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-size: 17px; font-weight: 600">Your partners · 4</h2>
+      <sc-for list="{{friends}}" as="f" hint-placeholder-count="4">
+        <div style="border-radius: 18px; border: 1.5px solid {{f.border}}; overflow: hidden">
+          <button onClick="{{f.pick}}" aria-expanded="{{f.open}}" style="width: 100%; border: none; background: #FFFFFF; padding: 12px 14px; display: flex; align-items: center; gap: 12px; text-align: left">
+            <span style="width: 44px; height: 44px; border-radius: 50%; background: {{f.tint}}; color: #111111; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; flex-shrink: 0">{{f.init}}</span>
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px">
+              <span style="display: flex; justify-content: space-between; font-size: 14px; font-weight: 500"><span>{{f.name}}</span><span style="font-size: 12px; color: #6B6B6B; font-weight: 400">{{f.done}} of {{f.total}} done</span></span>
+              <span style="height: 5px; border-radius: 3px; background: #F0F0F3; overflow: hidden; display: block"><span style="display: block; height: 100%; width: {{f.pct}}; background: {{f.color}}; border-radius: 3px"></span></span>
+              <span style="font-size: 11px; color: #6B6B6B">{{f.streak}}-day streak · {{f.now}}</span>
+            </span>
+          </button>
+          <sc-if value="{{f.open}}" hint-placeholder-val="{{ false }}">
+            <div style="padding: 4px 14px 14px; display: flex; flex-direction: column; gap: 8px; background: #FFFFFF">
+              <div style="font-size: 12px; font-weight: 500; color: #6B6B6B">Today's schedule</div>
+              <sc-for list="{{f.tasks}}" as="t" hint-placeholder-count="4">
+                <div style="display: flex; align-items: center; gap: 10px; font-size: 13px">
+                  <span style="width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: {{t.checkBg}}; box-shadow: {{t.checkRing}}">
+                    <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="{{t.checkFg}}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg>
+                  </span>
+                  <span style="width: 64px; color: #6B6B6B">{{t.time}}</span>
+                  <span style="width: 8px; height: 8px; border-radius: 50%; background: {{t.color}}"></span>
+                  <span style="flex: 1; color: {{t.fg}}">{{t.title}}</span>
+                </div>
+              </sc-for>
+              <a href="FriendDetail.dc.html" style="font-size: 13px; font-weight: 500; color: #2A4FCC; margin-top: 2px">See their full week</a>
+              <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 6px">
+                <button style="height: 40px; border: none; border-radius: 12px; background: #F2F2F4; font-size: 13px; font-weight: 500">Send a nudge</button>
+                <button style="height: 40px; border: none; border-radius: 12px; background: #111111; color: #FFFFFF; font-size: 13px; font-weight: 500">Cheer them on</button>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <nav style="height: 76px; border-top: 1px solid #EFEFF2; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: #FFFFFF; padding-bottom: 8px">
+    <a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #8A8A8F; font-size: 11px; font-weight: 500">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"></path></svg>Home</a>
+    <a href="Calendar.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #8A8A8F; font-size: 11px; font-weight: 500">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Calendar</a>
+    <a href="Friends.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #111111; font-size: 11px; font-weight: 600">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"></path><circle cx="17" cy="9" r="2.8"></circle><path d="M17 14.5c2.4 0 4 1.6 4.6 4.5"></path></svg>Friends</a>
+    <a href="Profile.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #8A8A8F; font-size: 11px; font-weight: 500">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4.2-6 8-6s7 2 8 6"></path></svg>Profile</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = { open: 0, copied: false };
+  renderVals() {
+    const F = [
+      { name: 'Tolu A.', init: 'T', color: '#4F7CFF', streak: 12, now: 'In: Thesis writing', tasks: [
+        ['8:00 AM', 'Morning run', '#22B07D', 1], ['9:30 AM', 'Thesis writing', '#4F7CFF', 1], ['1:00 PM', 'Lab meeting', '#A66CFF', 1], ['3:00 PM', 'Read 2 papers', '#4F7CFF', 0], ['6:00 PM', 'Cook dinner', '#FF5C7A', 0] ] },
+      { name: 'Maya R.', init: 'M', color: '#FF8A3D', streak: 5, now: 'Free until 3 PM', tasks: [
+        ['9:00 AM', 'Stats lecture', '#FF8A3D', 1], ['11:00 AM', 'Problem set', '#FF8A3D', 1], ['3:00 PM', 'Gym', '#22B07D', 0] ] },
+      { name: 'Kemi O.', init: 'K', color: '#22B07D', streak: 21, now: 'In: Gym', tasks: [
+        ['7:00 AM', 'Gym', '#22B07D', 1], ['10:00 AM', 'Client report', '#A66CFF', 1], ['2:00 PM', 'Team call', '#A66CFF', 1], ['5:00 PM', 'Spanish practice', '#E0A100', 0] ] },
+      { name: 'Daniel K.', init: 'D', color: '#A66CFF', streak: 2, now: 'No task right now', tasks: [
+        ['10:00 AM', 'Job applications', '#A66CFF', 0], ['4:00 PM', 'Portfolio update', '#4F7CFF', 0] ] }
+    ];
+    return {
+      copyLabel: this.state.copied ? 'Copied' : 'Copy',
+      copy: () => this.setState({ copied: true }),
+      friends: F.map((f, i) => {
+        const done = f.tasks.filter((t) => t[3]).length;
+        const open = this.state.open === i;
+        return {
+          name: f.name, init: f.init, color: f.color, tint: f.color + '2E', streak: f.streak, now: f.now,
+          done, total: f.tasks.length, pct: Math.round(done / f.tasks.length * 100) + '%',
+          open, border: open ? '#111111' : '#EFEFF2',
+          pick: () => this.setState({ open: open ? -1 : i }),
+          tasks: f.tasks.map((t) => ({ time: t[0], title: t[1], color: t[2],
+            checkBg: t[3] ? '#111111' : '#FFFFFF', checkFg: t[3] ? '#FFFFFF' : 'transparent',
+            checkRing: t[3] ? 'none' : 'inset 0 0 0 1.5px #C4C4CA', fg: t[3] ? '#8A8A8F' : '#111111' }))
+        };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

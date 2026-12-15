@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Desktop · Focus timer</title>
+<!-- Buddy design (static). Focus timer fills the screen, no sidebar. Two states shown. Drawn after Phase 1 in the style of the Desktop*.dc.html files. Opens directly in a browser. -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFFFFF}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+input,textarea{font-family:inherit}
+.frame{width:1440px;height:900px;position:relative;overflow:hidden;display:flex;background:#FFFFFF;font-family:'Poppins',sans-serif;color:#111111}
+.cap{font-family:'Poppins',sans-serif;font-size:13px;color:#6B6B6B;margin:24px 0 8px 4px}
+</style>
+</head>
+<body>
+<p class="cap">Running (started at the time left in the task: 35 min)</p><div class="frame" style="flex-direction: column; align-items: center; justify-content: center; gap: 34px"><div style="position: absolute; top: 28px; left: 36px; right: 36px; display: flex; justify-content: space-between; align-items: center"><a href="DesktopTaskDetail.html" aria-label="Close" style="width: 44px; height: 44px; border-radius: 50%; background: #F2F2F4; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></a><span style="height: 34px; padding: 0 14px; border-radius: 17px; background: #F2F2F4; font-size: 12px; font-weight: 500; display: flex; align-items: center; gap: 6px"><span style="width: 6px; height: 6px; border-radius: 50%; background: #22B07D"></span>Notifications paused</span></div>
+    <div style="text-align: center"><span style="display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 14px; border-radius: 15px; background: #4F7CFF1A; font-size: 13px; font-weight: 500"><span style="width: 8px; height: 8px; border-radius: 50%; background: #4F7CFF"></span>Research</span><h1 style="margin: 12px 0 0; font-size: 28px; font-weight: 600">Literature review</h1><p style="margin: 4px 0 0; font-size: 14px; color: #6B6B6B">Now: Write a summary of each paper</p></div>
+    <div style="position: relative; width: 340px; height: 340px"><svg aria-hidden="true" width="340" height="340" viewBox="0 0 340 340" style="transform: rotate(-90deg)"><circle cx="170" cy="170" r="150" fill="none" stroke="#F0F0F3" stroke-width="16"></circle><circle cx="170" cy="170" r="150" fill="none" stroke="#4F7CFF" stroke-width="16" stroke-linecap="round" stroke-dasharray="942.5" stroke-dashoffset="96.9"></circle></svg>
+      <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center"><span role="timer" style="font-size: 68px; font-weight: 600; letter-spacing: -1px; font-variant-numeric: tabular-nums">31:24</span><span style="font-size: 14px; color: #6B6B6B">Focusing · ends 1:30 PM</span></div></div>
+    <div style="display: flex; align-items: center; gap: 22px"><button style="width: 64px; height: 64px; border: none; border-radius: 50%; background: #F2F2F4; font-size: 14px; font-weight: 600">+5</button><button aria-label="Pause" style="width: 92px; height: 92px; border: none; border-radius: 50%; background: #111111; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="#FFFFFF"><rect x="6" y="5" width="4" height="14" rx="1.2"></rect><rect x="14" y="5" width="4" height="14" rx="1.2"></rect></svg></button><button style="width: 64px; height: 64px; border: none; border-radius: 50%; background: #F2F2F4; font-size: 13px; font-weight: 600">End</button></div>
+  </div><p class="cap">Finished</p><div class="frame" style="flex-direction: column; align-items: center; justify-content: center"><div style="position: absolute; top: 28px; left: 36px; right: 36px; display: flex; justify-content: space-between; align-items: center"><a href="DesktopTaskDetail.html" aria-label="Close" style="width: 44px; height: 44px; border-radius: 50%; background: #F2F2F4; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></a><span style="height: 34px; padding: 0 14px; border-radius: 17px; background: #F2F2F4; font-size: 12px; font-weight: 500; display: flex; align-items: center; gap: 6px"><span style="width: 6px; height: 6px; border-radius: 50%; background: #22B07D"></span>Notifications paused</span></div>
+    <div style="width: 440px; display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center">
+      <span style="width: 104px; height: 104px; border-radius: 50%; background: #4F7CFF; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg></span>
+      <div><h1 style="margin: 0; font-size: 30px; font-weight: 600">Nice work</h1><p style="margin: 6px 0 0; font-size: 15px; color: #4A4A4A; line-height: 1.6">You focused for 35 minutes on Literature review.<br>Tolu will see you finished.</p></div>
+      <div style="display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 12px"><a href="DesktopHome.dc.html" style="height: 54px; border-radius: 16px; background: #111111; color: #FFFFFF; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center">Mark task as done</a><button style="height: 50px; border: 1.5px solid #E6E6EA; border-radius: 16px; background: #FFFFFF; font-size: 14px; font-weight: 500">Take a 5 min break, then continue</button></div>
+    </div>
+  </div>
+</body>
+</html>

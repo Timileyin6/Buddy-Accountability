@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Profile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; display: flex; flex-direction: column; background: #FFFFFF; font-family: 'Poppins', sans-serif; color: #111111; overflow: hidden">
+  <div style="flex: 1; overflow-y: auto; padding: 24px 20px 24px; display: flex; flex-direction: column; gap: 24px">
+    <div style="display: flex; align-items: center; gap: 14px">
+      <span style="width: 64px; height: 64px; border-radius: 50%; background: #F2F2F4; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 600">F</span>
+      <div style="flex: 1">
+        <h1 style="margin: 0; font-size: 22px; font-weight: 600">Fiyin</h1>
+        <p style="margin: 0; font-size: 13px; color: #6B6B6B">fiyin@example.com · Lagos</p>
+      </div>
+      <button style="height: 38px; padding: 0 14px; border: 1.5px solid #E6E6EA; border-radius: 12px; background: #FFFFFF; font-size: 13px; font-weight: 500">Edit</button>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+      <div style="background: #F6F6F8; border-radius: 16px; padding: 14px 12px">
+        <div style="font-size: 22px; font-weight: 600">32</div>
+        <div style="font-size: 11px; color: #6B6B6B; line-height: 1.4">tasks done this week</div>
+      </div>
+      <div style="background: #F6F6F8; border-radius: 16px; padding: 14px 12px">
+        <div style="font-size: 22px; font-weight: 600">21.5h</div>
+        <div style="font-size: 11px; color: #6B6B6B; line-height: 1.4">time on tasks</div>
+      </div>
+      <div style="background: #F6F6F8; border-radius: 16px; padding: 14px 12px">
+        <div style="font-size: 22px; font-weight: 600">5</div>
+        <div style="font-size: 11px; color: #6B6B6B; line-height: 1.4">day streak</div>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <h2 style="margin: 0; font-size: 17px; font-weight: 600">Where your time goes</h2>
+        <span style="font-size: 12px; color: #6B6B6B">This week</span>
+      </div>
+      <div style="display: flex; height: 14px; border-radius: 7px; overflow: hidden; gap: 2px">
+        <sc-for list="{{cats}}" as="c" hint-placeholder-count="5">
+          <span style="width: {{c.pct}}; background: {{c.color}}"></span>
+        </sc-for>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <sc-for list="{{cats}}" as="c" hint-placeholder-count="5">
+          <div style="display: flex; align-items: center; gap: 10px; font-size: 14px">
+            <span style="width: 10px; height: 10px; border-radius: 50%; background: {{c.color}}"></span>
+            <span style="flex: 1">{{c.name}}</span>
+            <span style="color: #6B6B6B; font-size: 13px">{{c.hours}}</span>
+            <span style="width: 40px; text-align: right; font-weight: 500">{{c.pct}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-size: 17px; font-weight: 600">Daily focus</h2>
+      <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; align-items: end; height: 110px">
+        <sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; justify-content: flex-end; height: 100%">
+            <span style="font-size: 10px; color: #6B6B6B">{{d.h}}</span>
+            <span style="width: 100%; border-radius: 8px; height: {{d.bar}}; background: {{d.bg}}"></span>
+            <span style="font-size: 11px; color: #6B6B6B">{{d.l}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-size: 17px; font-weight: 600">Suggestions for you</h2>
+      <sc-for list="{{tips}}" as="t" hint-placeholder-count="3">
+        <div style="border: 1.5px solid #EFEFF2; border-radius: 18px; padding: 14px; display: flex; gap: 12px; align-items: flex-start">
+          <span style="width: 36px; height: 36px; border-radius: 12px; background: {{t.tint}}; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{t.color}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"></path></svg>
+          </span>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 8px">
+            <div style="font-size: 14px; font-weight: 500; line-height: 1.4">{{t.title}}</div>
+            <div style="font-size: 12px; color: #6B6B6B; line-height: 1.5">{{t.body}}</div>
+            <button style="align-self: flex-start; height: 34px; padding: 0 14px; border: none; border-radius: 10px; background: #111111; color: #FFFFFF; font-size: 12px; font-weight: 500">{{t.cta}}</button>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="display: flex; flex-direction: column; border-top: 1px solid #EFEFF2">
+      <a href="TaskColours.dc.html" style="height: 52px; border-bottom: 1px solid #EFEFF2; display: flex; align-items: center; justify-content: space-between; font-size: 14px">Task colours<span style="display: flex; gap: 4px"><span style="width: 12px; height: 12px; border-radius: 50%; background: #4F7CFF"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #FF8A3D"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #22B07D"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #A66CFF"></span></span></a>
+      <a href="Settings.dc.html" style="height: 52px; border-bottom: 1px solid #EFEFF2; display: flex; align-items: center; justify-content: space-between; font-size: 14px">Settings<span style="font-size: 13px; color: #6B6B6B">Account, privacy, AI</span></a>
+      <button style="height: 52px; border: none; border-bottom: 1px solid #EFEFF2; background: none; display: flex; align-items: center; justify-content: space-between; font-size: 14px; padding: 0">Notifications<span style="font-size: 13px; color: #6B6B6B">10 min before</span></button>
+      <button style="height: 52px; border: none; border-bottom: 1px solid #EFEFF2; background: none; display: flex; align-items: center; justify-content: space-between; font-size: 14px; padding: 0">Connect Google or Apple Calendar<span style="font-size: 13px; color: #6B6B6B">Off</span></button>
+      <button style="height: 52px; border: none; background: none; display: flex; align-items: center; font-size: 14px; padding: 0; color: #C2283F">Sign out</button>
+    </div>
+  </div>
+
+  <nav style="height: 76px; border-top: 1px solid #EFEFF2; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: #FFFFFF; padding-bottom: 8px">
+    <a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #8A8A8F; font-size: 11px; font-weight: 500">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"></path></svg>Home</a>
+    <a href="Calendar.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #8A8A8F; font-size: 11px; font-weight: 500">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Calendar</a>
+    <a href="Friends.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #8A8A8F; font-size: 11px; font-weight: 500">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"></path><circle cx="17" cy="9" r="2.8"></circle><path d="M17 14.5c2.4 0 4 1.6 4.6 4.5"></path></svg>Friends</a>
+    <a href="Profile.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #111111; font-size: 11px; font-weight: 600">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4.2-6 8-6s7 2 8 6"></path></svg>Profile</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const cats = [
+      ['Research', '#4F7CFF', 8], ['Classes', '#FF8A3D', 5.5], ['Study', '#E0A100', 4], ['Health', '#22B07D', 2.5], ['Work', '#A66CFF', 1.5]
+    ];
+    const total = cats.reduce((a, c) => a + c[2], 0);
+    const hrs = [4.5, 3, 5, 2.5, 4, 1.5, 1];
+    const max = Math.max(...hrs);
+    return {
+      cats: cats.map((c) => ({ name: c[0], color: c[1], hours: c[2] + 'h', pct: Math.round(c[2] / total * 100) + '%' })),
+      days: ['M','T','W','T','F','S','S'].map((l, i) => ({ l, h: hrs[i] + 'h', bar: Math.round(hrs[i] / max * 64) + 'px', bg: i === 0 ? '#111111' : '#E6E6EA' })),
+      tips: [
+        { color: '#4F7CFF', tint: '#4F7CFF1F', title: 'You focus best between 9 and 11 AM', body: 'Research sessions in that window ran on time 80% of the time. Move your deep work there.', cta: 'Reschedule research' },
+        { color: '#22B07D', tint: '#22B07D1F', title: 'Gym slipped 2 of 3 times this week', body: 'Evening sessions keep getting pushed. Try a 7 AM slot instead.', cta: 'Try mornings' },
+        { color: '#FF8A3D', tint: '#FF8A3D1F', title: 'Classes tasks run 30 min over', body: 'Add a short buffer after each one so the rest of your day stays on track.', cta: 'Add buffers' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

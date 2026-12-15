@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Desktop profile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-wrap: wrap; background: #FFFFFF; font-family: 'Poppins', sans-serif; color: #111111">
+  <aside style="flex: 1 1 232px; max-width: 260px; box-sizing: border-box; padding: 28px 18px; border-right: 1px solid #EFEFF2; display: flex; flex-direction: column; gap: 28px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px"><span style="width: 30px; height: 30px; border-radius: 9px; background: #111111; display: flex; align-items: center; justify-content: center"><span style="width: 12px; height: 12px; border-radius: 4px; background: #FFFFFF"></span></span><span style="font-size: 17px; font-weight: 600">Buddy</span></div>
+    <button style="height: 46px; border: none; border-radius: 14px; background: #111111; color: #FFFFFF; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 500"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFF" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>New task</button>
+    <nav style="display: flex; flex-direction: column; gap: 4px">
+      <a href="DesktopHome.dc.html" style="height: 44px; border-radius: 12px; display: flex; align-items: center; gap: 12px; padding: 0 12px; font-size: 14px; color: #4A4A4A"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"></path></svg>Home</a>
+      <a href="DesktopCalendar.dc.html" style="height: 44px; border-radius: 12px; display: flex; align-items: center; gap: 12px; padding: 0 12px; font-size: 14px; color: #4A4A4A"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Calendar</a>
+      <a href="DesktopFriends.dc.html" style="height: 44px; border-radius: 12px; display: flex; align-items: center; gap: 12px; padding: 0 12px; font-size: 14px; color: #4A4A4A"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"></path><circle cx="17" cy="9" r="2.8"></circle><path d="M17 14.5c2.4 0 4 1.6 4.6 4.5"></path></svg>Friends</a>
+      <a href="DesktopProfile.dc.html" style="height: 44px; border-radius: 12px; background: #F2F2F4; display: flex; align-items: center; gap: 12px; padding: 0 12px; font-size: 14px; font-weight: 600"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4.2-6 8-6s7 2 8 6"></path></svg>Profile</a>
+    </nav>
+  </aside>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 32px 36px; box-sizing: border-box; display: flex; flex-direction: column; gap: 26px">
+    <div style="display: flex; align-items: center; gap: 18px; flex-wrap: wrap">
+      <span style="width: 72px; height: 72px; border-radius: 50%; background: #F2F2F4; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 600">F</span>
+      <div style="flex: 1">
+        <h1 style="margin: 0; font-size: 28px; font-weight: 600">Fiyin</h1>
+        <p style="margin: 0; font-size: 14px; color: #6B6B6B">fiyin@example.com · Lagos · Member since Oct 2026</p>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: #F2F2F4; border-radius: 12px; padding: 4px; width: 280px">
+        <sc-for list="{{ranges}}" as="r" hint-placeholder-count="3">
+          <button onClick="{{r.pick}}" style="height: 34px; border: none; border-radius: 9px; font-size: 13px; font-weight: 500; background: {{r.bg}}; color: {{r.fg}}">{{r.label}}</button>
+        </sc-for>
+      </div>
+      <a href="Settings.dc.html" style="height: 42px; padding: 0 16px; border: 1.5px solid #E6E6EA; border-radius: 12px; box-sizing: border-box; display: flex; align-items: center; font-size: 13px; font-weight: 500">Settings</a>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px">
+      <sc-for list="{{stats}}" as="s" hint-placeholder-count="4">
+        <div style="background: #F6F6F8; border-radius: 18px; padding: 18px 20px">
+          <div style="font-size: 30px; font-weight: 600">{{s.v}}</div>
+          <div style="font-size: 13px; color: #6B6B6B">{{s.l}}</div>
+          <div style="font-size: 12px; color: {{s.trendColor}}; margin-top: 6px">{{s.trend}}</div>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 24px">
+      <section style="border: 1.5px solid #EFEFF2; border-radius: 22px; padding: 22px; display: flex; flex-direction: column; gap: 16px">
+        <h2 style="margin: 0; font-size: 17px; font-weight: 600">Where your time goes</h2>
+        <sc-for list="{{cats}}" as="c" hint-placeholder-count="5">
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <div style="display: flex; justify-content: space-between; font-size: 14px"><span style="display: flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 3px; background: {{c.color}}"></span>{{c.name}}</span><span style="color: #4A4A4A">{{c.hours}} · <b style="font-weight: 600; color: #111">{{c.pct}}</b></span></div>
+            <div style="height: 10px; border-radius: 5px; background: #F2F2F4; overflow: hidden"><div style="height: 100%; width: {{c.bar}}; background: {{c.color}}; border-radius: 5px"></div></div>
+          </div>
+        </sc-for>
+      </section>
+      <section style="border: 1.5px solid #EFEFF2; border-radius: 22px; padding: 22px; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 17px; font-weight: 600">Focus hours per day</h2><span style="font-size: 12px; color: #6B6B6B">Planned vs done</span></div>
+        <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 14px; align-items: end; height: 200px">
+          <sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; height: 100%; justify-content: flex-end">
+              <span style="font-size: 11px; color: #6B6B6B">{{d.h}}</span>
+              <div style="width: 100%; display: flex; gap: 4px; align-items: flex-end; justify-content: center">
+                <span style="width: 40%; border-radius: 6px; height: {{d.plan}}; background: #E6E6EA"></span>
+                <span style="width: 40%; border-radius: 6px; height: {{d.done}}; background: #111111"></span>
+              </div>
+              <span style="font-size: 12px; color: #6B6B6B">{{d.l}}</span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display: flex; gap: 16px; font-size: 12px; color: #4A4A4A"><span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #E6E6EA"></span>Planned</span><span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #111111"></span>Done</span></div>
+      </section>
+    </div>
+
+    <section style="display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-size: 17px; font-weight: 600">Suggestions for you</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px">
+        <sc-for list="{{tips}}" as="t" hint-placeholder-count="3">
+          <div style="background: {{t.tint}}; border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 8px">
+            <div style="font-size: 14px; font-weight: 600; line-height: 1.4">{{t.title}}</div>
+            <div style="font-size: 13px; color: #4A4A4A; line-height: 1.5; flex: 1">{{t.body}}</div>
+            <button style="align-self: flex-start; height: 36px; padding: 0 14px; border: none; border-radius: 10px; background: #111111; color: #FFFFFF; font-size: 12px; font-weight: 500">{{t.cta}}</button>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  state = { range: 'Week' };
+  renderVals() {
+    const r = this.state.range;
+    const cats = [['Research', '#4F7CFF', 8], ['Classes', '#FF8A3D', 5.5], ['Study', '#E0A100', 4], ['Health', '#22B07D', 2.5], ['Work', '#A66CFF', 1.5]];
+    const tot = cats.reduce((a, c) => a + c[2], 0), mx = cats[0][2];
+    const plan = [5, 4, 6, 4, 5, 2, 1.5], done = [4.5, 3, 5, 2.5, 4, 1.5, 1];
+    return {
+      ranges: ['Week', 'Month', 'Year'].map((label) => ({ label, bg: label === r ? '#FFFFFF' : 'transparent', fg: label === r ? '#111111' : '#6B6B6B', pick: () => this.setState({ range: label }) })),
+      stats: [
+        { v: '32', l: 'tasks done', trend: '+6 on last week', trendColor: '#16794F' },
+        { v: '21.5h', l: 'time on tasks', trend: '+2.5h on last week', trendColor: '#16794F' },
+        { v: '78%', l: 'of plans completed', trend: '−4% on last week', trendColor: '#B0213A' },
+        { v: '5 days', l: 'current streak', trend: 'Best: 12 days', trendColor: '#4A4A4A' }
+      ],
+      cats: cats.map((c) => ({ name: c[0], color: c[1], hours: c[2] + 'h', pct: Math.round(c[2] / tot * 100) + '%', bar: Math.round(c[2] / mx * 100) + '%' })),
+      days: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((l, i) => ({ l, h: done[i] + 'h', plan: Math.round(plan[i] / 6 * 140) + 'px', done: Math.round(done[i] / 6 * 140) + 'px' })),
+      tips: [
+        { tint: '#4F7CFF14', title: 'You focus best between 9 and 11 AM', body: 'Research in that window ran on time 80% of the time. Move deep work there.', cta: 'Reschedule research' },
+        { tint: '#22B07D14', title: 'Gym slipped 2 of 3 times', body: 'Evening sessions keep getting pushed. Try a 7 AM slot instead.', cta: 'Try mornings' },
+        { tint: '#FF8A3D14', title: 'Classes tasks run 30 min over', body: 'Add a short buffer after each so the rest of your day stays on track.', cta: 'Add buffers' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

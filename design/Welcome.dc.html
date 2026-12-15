@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Welcome</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; display: flex; flex-direction: column; background: #FFFFFF; font-family: 'Poppins', sans-serif; color: #111111; padding: 24px 24px 32px; box-sizing: border-box">
+  <div style="display: flex; justify-content: flex-end">
+    <a href="SignIn.dc.html" style="font-size: 14px; color: #6B6B6B; padding: 10px 4px">Skip</a>
+  </div>
+
+  <div style="flex: 1; display: flex; align-items: center; justify-content: center">
+    <div style="position: relative; width: 300px; height: 300px">
+      <div style="position: absolute; inset: 20px; border-radius: 50%; background: #F6F6F8"></div>
+      <div style="position: absolute; left: 30px; top: 56px; width: 210px; height: 56px; border-radius: 16px; background: #4F7CFF; transform: rotate(-6deg); display: flex; align-items: center; padding: 0 16px; box-sizing: border-box; color: #FFFFFF; font-size: 14px; font-weight: 500">{{pill1}}</div>
+      <div style="position: absolute; left: 70px; top: 124px; width: 200px; height: 56px; border-radius: 16px; background: #FF8A3D; transform: rotate(4deg); display: flex; align-items: center; padding: 0 16px; box-sizing: border-box; color: #111111; font-size: 14px; font-weight: 500">{{pill2}}</div>
+      <div style="position: absolute; left: 40px; top: 192px; width: 190px; height: 56px; border-radius: 16px; background: #22B07D; transform: rotate(-3deg); display: flex; align-items: center; padding: 0 16px; box-sizing: border-box; color: #111111; font-size: 14px; font-weight: 500">{{pill3}}</div>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 28px">
+    <h1 style="margin: 0; font-size: 30px; font-weight: 600; line-height: 1.2; letter-spacing: -0.5px">{{heading}}</h1>
+    <p style="margin: 0; font-size: 15px; color: #4A4A4A; line-height: 1.6">{{body}}</p>
+  </div>
+
+  <div style="display: flex; gap: 6px; margin-bottom: 24px">
+    <sc-for list="{{dots}}" as="d" hint-placeholder-count="3">
+      <span style="height: 6px; border-radius: 3px; width: {{d.w}}; background: {{d.bg}}"></span>
+    </sc-for>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <button onClick="{{advance}}" style="height: 54px; border: none; border-radius: 16px; background: #111111; color: #FFFFFF; font-size: 15px; font-weight: 600">{{cta}}</button>
+    <a href="SignIn.dc.html" style="height: 48px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500; color: #111111">I already have an account</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = { step: 0 };
+  renderVals() {
+    const S = [
+      { heading: 'Your day, in one calm view', body: 'See what you should be doing right now and what comes next. Colour each kind of task your way.', p: ['Literature review', 'Class at 2 PM', 'Gym'] },
+      { heading: 'Let AI plan your week', body: 'Tell the assistant what matters and it finds the time, moves things around and keeps it realistic.', p: ['Find 6 free hours', 'Block mornings', 'Keep gym on Thu'] },
+      { heading: 'Stay on track together', body: 'Invite a friend as an accountability partner. See each other’s day and cheer each other on.', p: ['Tolu finished 4 tasks', 'Maya cheered you', '5-day streak'] }
+    ];
+    const s = this.state.step, cur = S[s];
+    return {
+      heading: cur.heading, body: cur.body, pill1: cur.p[0], pill2: cur.p[1], pill3: cur.p[2],
+      cta: s < 2 ? 'Next' : 'Get started',
+      advance: () => this.setState({ step: s < 2 ? s + 1 : 0 }),
+      dots: S.map((_, i) => ({ w: i === s ? '24px' : '6px', bg: i === s ? '#111111' : '#D9D9DE' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

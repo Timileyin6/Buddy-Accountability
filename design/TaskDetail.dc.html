@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Task details</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; display: flex; flex-direction: column; background: #FFFFFF; font-family: 'Poppins', sans-serif; color: #111111; overflow: hidden">
+  <div style="background: #4F7CFF1A; padding: 20px 20px 24px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; justify-content: space-between">
+      <a href="Main.dc.html" aria-label="Back" style="width: 40px; height: 40px; border-radius: 50%; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></a>
+      <button style="height: 40px; padding: 0 16px; border: none; border-radius: 20px; background: #FFFFFF; font-size: 13px; font-weight: 500">Edit</button>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <span style="align-self: flex-start; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 14px; background: #FFFFFF; font-size: 12px; font-weight: 500"><span style="width: 8px; height: 8px; border-radius: 50%; background: #4F7CFF"></span>Research</span>
+      <h1 style="margin: 0; font-size: 26px; font-weight: 600; line-height: 1.25">Literature review</h1>
+      <p style="margin: 0; font-size: 14px; color: #4A4A4A">Today · 12:30 – 1:30 PM</p>
+    </div>
+  </div>
+
+  <div style="flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 22px">
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+      <div style="background: #F6F6F8; border-radius: 14px; padding: 12px"><div style="font-size: 11px; color: #6B6B6B">Repeats</div><div style="font-size: 13px; font-weight: 500">Weekdays</div></div>
+      <div style="background: #F6F6F8; border-radius: 14px; padding: 12px"><div style="font-size: 11px; color: #6B6B6B">Reminder</div><div style="font-size: 13px; font-weight: 500">10 min</div></div>
+      <div style="background: #F6F6F8; border-radius: 14px; padding: 12px"><div style="font-size: 11px; color: #6B6B6B">Friends see</div><div style="font-size: 13px; font-weight: 500">Name</div></div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 600">Steps</h2>
+        <span style="font-size: 12px; color: #6B6B6B">{{doneCount}} of {{total}} done</span>
+      </div>
+      <sc-for list="{{steps}}" as="s" hint-placeholder-count="4">
+        <button onClick="{{s.flip}}" role="checkbox" aria-checked="{{s.done}}" style="display: flex; align-items: center; gap: 12px; min-height: 48px; border: none; border-radius: 14px; background: #FAFAFB; padding: 0 14px; text-align: left">
+          <span style="width: 22px; height: 22px; border-radius: 7px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: {{s.boxBg}}; box-shadow: {{s.boxRing}}">
+            <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="{{s.tick}}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg>
+          </span>
+          <span style="font-size: 14px; color: {{s.fg}}; text-decoration: {{s.strike}}">{{s.label}}</span>
+        </button>
+      </sc-for>
+      <button style="height: 44px; border: 1.5px dashed #D2D2D8; border-radius: 14px; background: #FFFFFF; font-size: 13px; color: #4A4A4A">+ Add a step</button>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <h2 style="margin: 0; font-size: 16px; font-weight: 600">Notes</h2>
+      <p style="margin: 0; font-size: 14px; color: #4A4A4A; line-height: 1.6; background: #FAFAFB; border-radius: 14px; padding: 14px">Focus on papers about reliance calibration from 2023 onward. Save quotes to the shared folder.</p>
+    </div>
+
+    <button style="height: 46px; border: none; border-radius: 14px; background: #FFFFFF; color: #B0213A; font-size: 14px; font-weight: 500">Delete task</button>
+  </div>
+
+  <div style="padding: 12px 20px 28px; border-top: 1px solid #EFEFF2; display: flex; gap: 10px">
+    <a href="FocusTimer.dc.html" style="height: 52px; padding: 0 18px; border: 1.5px solid #E6E6EA; box-sizing: border-box; border-radius: 16px; font-size: 14px; font-weight: 500; display: flex; align-items: center">Start focus</a>
+    <button style="flex: 1; height: 52px; border: none; border-radius: 16px; background: #111111; color: #FFFFFF; font-size: 15px; font-weight: 600">Mark as done</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = { done: [true, true, false, false] };
+  renderVals() {
+    const L = ['Pick 5 papers', 'Skim abstracts', 'Write a summary of each', 'Note gaps for chapter 2'];
+    const d = this.state.done;
+    return {
+      total: L.length, doneCount: d.filter(Boolean).length,
+      steps: L.map((label, i) => ({ label, done: d[i],
+        boxBg: d[i] ? '#4F7CFF' : '#FFFFFF', boxRing: d[i] ? 'none' : 'inset 0 0 0 1.5px #C4C4CA', tick: d[i] ? '#FFFFFF' : 'transparent',
+        fg: d[i] ? '#8A8A8F' : '#111111', strike: d[i] ? 'line-through' : 'none',
+        flip: () => { const n = d.slice(); n[i] = !n[i]; this.setState({ done: n }); } }))
+    };
+  }
+}
+</script>
+</body>
+</html>

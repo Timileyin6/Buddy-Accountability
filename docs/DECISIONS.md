@@ -1,0 +1,59 @@
+# Owner decisions
+
+Answers to the Phase 1 review (2026-12-14). These override the design files and DESIGN_SPEC
+where they disagree. Items marked *(default)* were filled in by Claude Code. Change them if you like.
+
+## App
+- The app is called **Buddy**. Use it wherever a design says "[App name]".
+- Invite links use the deployed address (e.g. `https://<project>.vercel.app/join/<code>`) until a
+  custom domain is chosen.
+
+## Design vs spec
+1. **AI never edits directly.** The assistant's reply says "Here's a plan:" (never "Done. I added…"),
+   and shows the proposed tasks with **Keep** and **Undo** buttons on phone AND desktop.
+2. **Invite links use a random code**, e.g. `/join/k7m2q9xd4p`, never the user's name.
+3. **The design wins** on colours, tints and small shadows. The extra colours are listed in DESIGN_SPEC.
+4. **Hidden for now:** "Connect Google or Apple Calendar" (Profile) and "Connect calendar" (empty Calendar).
+   **Build:** task search (desktop), "Add buffer between tasks", "+15 min", "Snooze 15 min",
+   "Quick start" chips, "Take a 5 min break", streak and weekly-summary notifications.
+5. **Who sees what:** Settings → "Friends can see" is your default for all partners. Each partner can
+   be changed on their own (Friend's week → "…" menu). A task marked private is never shown to anyone.
+   Accept invite sets the level for that one partner.
+6. **Welcome comes after sign-up**: new account → Welcome (3 steps) → Home. Signed-out visitors
+   land on Sign in. The Welcome "Skip" and "I already have an account" links: Skip goes to Home;
+   the second link is removed, because the user is already signed in *(default)*.
+7. **Sizes and contrast follow the design**, even where a button is under 44px or grey text is
+   under 4.5:1 contrast.
+
+## Missing screens
+- Desktop layout ("Mix"): Add task = centred dialog; Task details = panel sliding in from the right;
+  Notifications, Settings, Task colours = normal pages beside the sidebar; Friend's week = the right
+  side of DesktopFriends (already designed); Focus timer = full screen.
+  Extra designs: `design/Desktop*.html` (static, open them in a browser).
+- **Focus timer length = the task's length.** If the task has already started, the timer starts at
+  the time left (end − now). +5 adds five minutes.
+
+## Feature details *(defaults)*
+- **+15 min** (Happening now): moves this task's end 15 minutes later (one occurrence only for repeats).
+- **Snooze 15 min**: the reminder comes back 15 minutes later.
+- **Quick start chips** add a task of the default length today, at the next free time. Chip → category
+  (by the colours in the design): Morning routine → Personal, Study block → Research, Gym → Health,
+  Class → Classes, Read → Study, Plan tomorrow → Work. Tapping again removes it.
+- **Add buffer between tasks**: when on, the AI and Quick start leave 10 minutes free after any task
+  longer than one hour.
+- **Take a 5 min break**: a 5-minute break countdown on the same ring screen, then the focus timer
+  continues with the remaining time.
+- **Streak notification** at 3, 5, 7, 14, 21 and 30 days, then every 30 days. **Weekly summary** on
+  Sunday at 6 PM in the user's timezone. Both are controlled by notification toggles.
+- **Task search** (desktop Home) searches titles and notes. Picking a result opens Task details.
+
+## Repeating tasks
+- Repeats are worked out in ONE place: the database (`expand_tasks`). No rrule library.
+- Options: does not repeat, every day, weekdays, weekly on chosen days, monthly on the same date,
+  plus an optional end date and an "every N weeks" interval.
+
+## Reminders and scheduled jobs
+- Run on **Supabase** (pg_cron + an Edge Function), not Vercel cron.
+
+## Free plans
+- Free tiers are fine. This is an MVP for a small evaluation. Groq free tier stays the AI provider.

@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Calendar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; display: flex; flex-direction: column; background: #FFFFFF; font-family: 'Poppins', sans-serif; color: #111111; overflow: hidden">
+  <div style="padding: 24px 20px 12px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.3px">{{title}}</h1>
+      <div style="display: flex; gap: 6px; align-items: center">
+        <button onClick="{{prev}}" aria-label="Previous" style="width: 36px; height: 36px; border: none; border-radius: 50%; background: #F2F2F4; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button>
+        <button onClick="{{today}}" style="height: 36px; padding: 0 12px; border: none; border-radius: 18px; background: #F2F2F4; font-size: 13px; font-weight: 500">Today</button>
+        <button onClick="{{next}}" aria-label="Next" style="width: 36px; height: 36px; border: none; border-radius: 50%; background: #F2F2F4; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></button>
+      </div>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; background: #F2F2F4; border-radius: 14px; padding: 4px">
+      <sc-for list="{{views}}" as="v" hint-placeholder-count="4">
+        <button onClick="{{v.pick}}" style="height: 36px; border: none; border-radius: 10px; font-size: 13px; font-weight: 500; background: {{v.bg}}; color: {{v.fg}}; box-shadow: {{v.shadow}}">{{v.label}}</button>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="flex: 1; overflow-y: auto; padding: 4px 20px 20px">
+    <sc-if value="{{isYear}}" hint-placeholder-val="{{ false }}">
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 14px">
+        <sc-for list="{{months}}" as="mo" hint-placeholder-count="12">
+          <button onClick="{{mo.pick}}" aria-label="{{mo.full}}" style="border: none; background: none; padding: 0; text-align: left; display: flex; flex-direction: column; gap: 4px">
+            <span style="font-size: 13px; font-weight: 600; color: {{mo.color}}">{{mo.name}}</span>
+            <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 1px">
+              <sc-for list="{{mo.cells}}" as="c" hint-placeholder-count="35">
+                <span style="font-size: 7.5px; line-height: 12px; text-align: center; border-radius: 50%; color: {{c.fg}}; background: {{c.bg}}">{{c.n}}</span>
+              </sc-for>
+            </div>
+          </button>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isMonth}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 18px">
+        <div>
+          <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-bottom: 6px">
+            <sc-for list="{{dow}}" as="w" hint-placeholder-count="7">
+              <span style="font-size: 11px; font-weight: 500; color: #8A8A8F; text-align: center">{{w}}</span>
+            </sc-for>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 4px">
+            <sc-for list="{{cells}}" as="c" hint-placeholder-count="35">
+              <button onClick="{{c.pick}}" aria-label="{{c.label}}" style="height: 50px; border: none; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 4px">
+                <span style="width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: {{c.weight}}; background: {{c.bg}}; color: {{c.fg}}; box-shadow: {{c.ring}}">{{c.n}}</span>
+                <span style="display: flex; gap: 3px; height: 5px">
+                  <sc-for list="{{c.dots}}" as="d" hint-placeholder-count="3">
+                    <span style="width: 5px; height: 5px; border-radius: 50%; background: {{d}}"></span>
+                  </sc-for>
+                </span>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+        <div style="height: 1px; background: #EFEFF2"></div>
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 600">{{dayLabel}}</h2>
+          <sc-if value="{{noEvents}}" hint-placeholder-val="{{ false }}">
+            <p style="margin: 0; font-size: 14px; color: #6B6B6B">Nothing planned. Enjoy the free time.</p>
+          </sc-if>
+          <sc-for list="{{events}}" as="e" hint-placeholder-count="4">
+            <div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: {{e.tint}}">
+              <span style="width: 10px; height: 10px; border-radius: 50%; background: {{e.color}}; flex-shrink: 0"></span>
+              <div style="flex: 1">
+                <div style="font-size: 14px; font-weight: 500">{{e.t}}</div>
+                <div style="font-size: 12px; color: #4A4A4A">{{e.time}} · {{e.k}}</div>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isWeek}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column">
+        <div style="display: grid; grid-template-columns: 34px repeat(7, minmax(0, 1fr)); margin-bottom: 8px">
+          <span></span>
+          <sc-for list="{{week}}" as="wd" hint-placeholder-count="7">
+            <button onClick="{{wd.pick}}" style="border: none; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 2px">
+              <span style="font-size: 10px; color: #8A8A8F">{{wd.dow}}</span>
+              <span style="width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; background: {{wd.bg}}; color: {{wd.fg}}">{{wd.n}}</span>
+            </button>
+          </sc-for>
+        </div>
+        <div style="display: grid; grid-template-columns: 34px repeat(7, minmax(0, 1fr)); position: relative">
+          <div style="display: flex; flex-direction: column">
+            <sc-for list="{{hoursW}}" as="h" hint-placeholder-count="13">
+              <span style="height: 40px; font-size: 10px; color: #8A8A8F; line-height: 1; transform: translateY(-5px)">{{h}}</span>
+            </sc-for>
+          </div>
+          <sc-for list="{{week}}" as="wd" hint-placeholder-count="7">
+            <div style="position: relative; height: 520px; border-left: 1px solid #F0F0F3; background: {{wd.colBg}}">
+              <sc-for list="{{wd.events}}" as="e" hint-placeholder-count="3">
+                <div style="position: absolute; left: 2px; right: 2px; top: {{e.top}}; height: {{e.height}}; border-radius: 6px; background: {{e.tint}}; overflow: hidden; padding: 3px 4px; box-sizing: border-box; font-size: 9px; font-weight: 500; line-height: 1.2">
+                  <span style="display: block; width: 100%; height: 3px; border-radius: 2px; background: {{e.color}}; margin-bottom: 2px"></span>{{e.t}}</div>
+              </sc-for>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isDay}}" hint-placeholder-val="{{ false }}">
+      <div style="display: grid; grid-template-columns: 52px minmax(0, 1fr)">
+        <div style="display: flex; flex-direction: column">
+          <sc-for list="{{hoursD}}" as="h" hint-placeholder-count="13">
+            <span style="height: 60px; font-size: 11px; color: #8A8A8F; line-height: 1; transform: translateY(-6px)">{{h}}</span>
+          </sc-for>
+        </div>
+        <div style="position: relative; height: 780px; background: repeating-linear-gradient(#FFFFFF 0 59px, #F0F0F3 59px 60px)">
+          <sc-for list="{{dayEvents}}" as="e" hint-placeholder-count="5">
+            <div style="position: absolute; left: 0; right: 0; top: {{e.top}}; height: {{e.height}}; border-radius: 12px; background: {{e.tint}}; padding: 8px 12px; box-sizing: border-box; overflow: hidden; display: flex; gap: 10px">
+              <span style="width: 4px; border-radius: 2px; background: {{e.color}}; flex-shrink: 0"></span>
+              <div>
+                <div style="font-size: 13px; font-weight: 600; line-height: 1.3">{{e.t}}</div>
+                <div style="font-size: 11px; color: #4A4A4A">{{e.time}}</div>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+
+  <nav style="height: 76px; border-top: 1px solid #EFEFF2; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: #FFFFFF; padding-bottom: 8px">
+    <a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #8A8A8F; font-size: 11px; font-weight: 500">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"></path></svg>Home</a>
+    <a href="Calendar.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #111111; font-size: 11px; font-weight: 600">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Calendar</a>
+    <a href="Friends.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #8A8A8F; font-size: 11px; font-weight: 500">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"></path><circle cx="17" cy="9" r="2.8"></circle><path d="M17 14.5c2.4 0 4 1.6 4.6 4.5"></path></svg>Friends</a>
+    <a href="Profile.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #8A8A8F; font-size: 11px; font-weight: 500">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4.2-6 8-6s7 2 8 6"></path></svg>Profile</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"initialView":{"editor":"enum","options":["year","month","week","day"],"default":"month"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = { view: null, y: 2026, m: 11, d: 14 };
+  renderVals() {
+    const { y, m, d } = this.state;
+    const view = this.state.view || this.props.initialView || 'month';
+    const C = { Research: '#4F7CFF', Classes: '#FF8A3D', Health: '#22B07D', Work: '#A66CFF', Study: '#E0A100', Personal: '#FF5C7A' };
+    const T = [
+      { t: 'Morning planning', s: 8.5, e: 9, k: 'Personal' },
+      { t: 'Advisor meeting', s: 10, e: 11, k: 'Work' },
+      { t: 'Literature review', s: 12.5, e: 13.5, k: 'Research' },
+      { t: 'UPS class', s: 14, e: 15, k: 'Classes' },
+      { t: 'Gym', s: 17, e: 18, k: 'Health' },
+      { t: 'CFA reading', s: 19, e: 20.5, k: 'Study' }
+    ];
+    const MN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const DW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    const isToday = (yy, mm, dd) => yy === 2026 && mm === 11 && dd === 14;
+    const fmt = (h) => { const hh = Math.floor(h), mi = Math.round((h - hh) * 60); const h12 = ((hh + 11) % 12) + 1; return h12 + ':' + String(mi).padStart(2, '0') + (hh < 12 ? ' AM' : ' PM'); };
+    const hourLbl = (h) => (((h + 11) % 12) + 1) + (h < 12 ? 'am' : 'pm');
+    const evFor = (yy, mm, dd, H) => {
+      if (yy !== 2026 || mm !== 11) return [];
+      const dow = new Date(yy, mm, dd).getDay();
+      return T.filter((x, i) => (yy === 2026 && mm === 11 && dd === 14) || ((dd + i) % 3 !== 0 && ((dow !== 0 && dow !== 6) || i >= 4)))
+        .map((x) => ({ ...x, color: C[x.k], tint: C[x.k] + '22', time: fmt(x.s) + ' – ' + fmt(x.e),
+          top: ((x.s - 8) * H + 1) + 'px', height: ((x.e - x.s) * H - 2) + 'px' }));
+    };
+    const go = (patch) => this.setState(patch);
+    const shift = (n) => { const dt = new Date(y, m, d); dt.setDate(dt.getDate() + n); go({ y: dt.getFullYear(), m: dt.getMonth(), d: dt.getDate() }); };
+    const prev = () => view === 'year' ? go({ y: y - 1 }) : view === 'month' ? go({ m: m === 0 ? 11 : m - 1, y: m === 0 ? y - 1 : y, d: 1 }) : shift(view === 'week' ? -7 : -1);
+    const next = () => view === 'year' ? go({ y: y + 1 }) : view === 'month' ? go({ m: m === 11 ? 0 : m + 1, y: m === 11 ? y + 1 : y, d: 1 }) : shift(view === 'week' ? 7 : 1);
+
+    const monthCells = (yy, mm) => {
+      const off = (new Date(yy, mm, 1).getDay() + 6) % 7, n = new Date(yy, mm + 1, 0).getDate();
+      const out = [];
+      for (let i = 0; i < off; i++) out.push({ n: '', blank: true });
+      for (let i = 1; i <= n; i++) out.push({ n: i });
+      return out;
+    };
+
+    const views = ['year', 'month', 'week', 'day'].map((v) => ({
+      label: v[0].toUpperCase() + v.slice(1), bg: v === view ? '#FFFFFF' : 'transparent', fg: v === view ? '#111111' : '#6B6B6B',
+      shadow: v === view ? '0 1px 3px rgba(0,0,0,0.08)' : 'none', pick: () => go({ view: v })
+    }));
+
+    const months = MN.map((name, mi) => ({
+      name: name.slice(0, 3), full: name + ' ' + y, color: (y === 2026 && mi === 11) ? '#FF5C7A' : '#111111',
+      pick: () => go({ view: 'month', m: mi, d: 1 }),
+      cells: monthCells(y, mi).map((c) => ({ n: c.n, fg: isToday(y, mi, c.n) ? '#FFFFFF' : '#4A4A4A', bg: isToday(y, mi, c.n) ? '#111111' : 'transparent' }))
+    }));
+
+    const cells = monthCells(y, m).map((c) => {
+      const tdy = !c.blank && isToday(y, m, c.n), sel = !c.blank && c.n === d;
+      const evs = c.blank ? [] : evFor(y, m, c.n, 1);
+      const seen = []; evs.forEach((e) => { if (!seen.includes(e.color) && seen.length < 3) seen.push(e.color); });
+      return { n: c.n, label: c.blank ? 'Empty' : MN[m] + ' ' + c.n, dots: seen,
+        bg: tdy ? '#111111' : 'transparent', fg: tdy ? '#FFFFFF' : '#111111', weight: tdy || sel ? 600 : 400,
+        ring: sel && !tdy ? 'inset 0 0 0 1.5px #111111' : 'none',
+        pick: c.blank ? () => {} : () => go({ d: c.n }) };
+    });
+
+    const sel = new Date(y, m, d);
+    const events = evFor(y, m, d, 1);
+    const mon = new Date(y, m, d - ((sel.getDay() + 6) % 7));
+    const week = [0,1,2,3,4,5,6].map((i) => {
+      const dt = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i);
+      const yy = dt.getFullYear(), mm = dt.getMonth(), dd = dt.getDate(), tdy = isToday(yy, mm, dd);
+      return { dow: DW[dt.getDay()][0], n: dd, bg: tdy ? '#111111' : 'transparent', fg: tdy ? '#FFFFFF' : '#111111',
+        colBg: tdy ? '#FAFAFB' : '#FFFFFF', events: evFor(yy, mm, dd, 40), pick: () => go({ view: 'day', y: yy, m: mm, d: dd }) };
+    });
+    const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+    const hrs = []; for (let h = 8; h <= 20; h++) hrs.push(hourLbl(h));
+
+    const titles = {
+      year: String(y),
+      month: MN[m] + ' ' + y,
+      week: MN[mon.getMonth()].slice(0, 3) + ' ' + mon.getDate() + ' – ' + (sun.getMonth() !== mon.getMonth() ? MN[sun.getMonth()].slice(0, 3) + ' ' : '') + sun.getDate(),
+      day: DW[sel.getDay()] + ', ' + MN[m].slice(0, 3) + ' ' + d
+    };
+
+    return {
+      title: titles[view], views, prev, next,
+      today: () => go({ y: 2026, m: 11, d: 14 }),
+      isYear: view === 'year', isMonth: view === 'month', isWeek: view === 'week', isDay: view === 'day',
+      months, cells, dow: ['M','T','W','T','F','S','S'],
+      dayLabel: (isToday(y, m, d) ? 'Today · ' : '') + DW[sel.getDay()] + ', ' + MN[m].slice(0, 3) + ' ' + d,
+      events, noEvents: events.length === 0,
+      week, hoursW: hrs, hoursD: hrs, dayEvents: evFor(y, m, d, 60)
+    };
+  }
+}
+</script>
+</body>
+</html>

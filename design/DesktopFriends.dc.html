@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Desktop friends</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-wrap: wrap; background: #FFFFFF; font-family: 'Poppins', sans-serif; color: #111111">
+  <aside style="flex: 1 1 232px; max-width: 260px; box-sizing: border-box; padding: 28px 18px; border-right: 1px solid #EFEFF2; display: flex; flex-direction: column; gap: 28px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px"><span style="width: 30px; height: 30px; border-radius: 9px; background: #111111; display: flex; align-items: center; justify-content: center"><span style="width: 12px; height: 12px; border-radius: 4px; background: #FFFFFF"></span></span><span style="font-size: 17px; font-weight: 600">Buddy</span></div>
+    <button style="height: 46px; border: none; border-radius: 14px; background: #111111; color: #FFFFFF; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 500"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFF" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>New task</button>
+    <nav style="display: flex; flex-direction: column; gap: 4px">
+      <a href="DesktopHome.dc.html" style="height: 44px; border-radius: 12px; display: flex; align-items: center; gap: 12px; padding: 0 12px; font-size: 14px; color: #4A4A4A"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"></path></svg>Home</a>
+      <a href="DesktopCalendar.dc.html" style="height: 44px; border-radius: 12px; display: flex; align-items: center; gap: 12px; padding: 0 12px; font-size: 14px; color: #4A4A4A"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Calendar</a>
+      <a href="DesktopFriends.dc.html" style="height: 44px; border-radius: 12px; background: #F2F2F4; display: flex; align-items: center; gap: 12px; padding: 0 12px; font-size: 14px; font-weight: 600"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"></path><circle cx="17" cy="9" r="2.8"></circle><path d="M17 14.5c2.4 0 4 1.6 4.6 4.5"></path></svg>Friends</a>
+      <a href="DesktopProfile.dc.html" style="height: 44px; border-radius: 12px; display: flex; align-items: center; gap: 12px; padding: 0 12px; font-size: 14px; color: #4A4A4A"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4.2-6 8-6s7 2 8 6"></path></svg>Profile</a>
+    </nav>
+  </aside>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 32px 36px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+    <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px">
+      <div>
+        <h1 style="margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -0.4px">Friends</h1>
+        <p style="margin: 2px 0 0; font-size: 14px; color: #6B6B6B">4 accountability partners · keep each other on track</p>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px; background: #F6F6F8; border-radius: 14px; padding: 6px 6px 6px 16px">
+        <span style="font-size: 13px; color: #4A4A4A">yourapp.link/join/fiyin</span>
+        <button onClick="{{copy}}" style="height: 38px; padding: 0 14px; border: none; border-radius: 10px; background: #FFFFFF; font-size: 13px; font-weight: 500">{{copyLabel}}</button>
+        <button style="height: 38px; padding: 0 16px; border: none; border-radius: 10px; background: #111111; color: #FFFFFF; font-size: 13px; font-weight: 500">Invite a friend</button>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+      <section style="flex: 1 1 300px; max-width: 360px; display: flex; flex-direction: column; gap: 10px">
+        <sc-for list="{{friends}}" as="f" hint-placeholder-count="4">
+          <button onClick="{{f.pick}}" style="width: 100%; border: 1.5px solid {{f.border}}; border-radius: 18px; background: {{f.bg}}; padding: 14px 16px; display: flex; align-items: center; gap: 12px; text-align: left">
+            <span style="width: 44px; height: 44px; border-radius: 50%; background: {{f.tint}}; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; flex-shrink: 0">{{f.init}}</span>
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px">
+              <span style="display: flex; justify-content: space-between; font-size: 14px; font-weight: 500">{{f.name}}<span style="font-size: 12px; color: #6B6B6B; font-weight: 400">{{f.done}} of {{f.total}}</span></span>
+              <span style="height: 5px; border-radius: 3px; background: #ECECEF; display: block; overflow: hidden"><span style="display: block; height: 100%; width: {{f.pct}}; background: {{f.color}}"></span></span>
+              <span style="font-size: 11px; color: #6B6B6B">{{f.now}}</span>
+            </span>
+          </button>
+        </sc-for>
+        <div style="margin-top: 8px; background: #F6F6F8; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+          <span style="font-size: 13px; font-weight: 600">Recent activity</span>
+          <sc-for list="{{feed}}" as="a" hint-placeholder-count="3">
+            <span style="font-size: 12px; color: #4A4A4A; line-height: 1.5">{{a}}</span>
+          </sc-for>
+        </div>
+      </section>
+
+      <section style="flex: 999 1 460px; min-width: 0; border: 1.5px solid #EFEFF2; border-radius: 24px; padding: 24px; display: flex; flex-direction: column; gap: 22px">
+        <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">
+          <span style="width: 60px; height: 60px; border-radius: 50%; background: {{sel.tint}}; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 600">{{sel.init}}</span>
+          <div style="flex: 1">
+            <h2 style="margin: 0; font-size: 22px; font-weight: 600">{{sel.name}}</h2>
+            <p style="margin: 0; font-size: 13px; color: #6B6B6B">{{sel.streak}}-day streak · {{sel.now}}</p>
+          </div>
+          <button style="height: 44px; padding: 0 16px; border: none; border-radius: 12px; background: #F2F2F4; font-size: 13px; font-weight: 500">Send a nudge</button>
+          <button style="height: 44px; padding: 0 18px; border: none; border-radius: 12px; background: #111111; color: #FFFFFF; font-size: 13px; font-weight: 500">Cheer them on</button>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px">
+          <sc-for list="{{sel.week}}" as="d" hint-placeholder-count="7">
+            <div style="border-radius: 14px; padding: 10px 0; background: {{d.bg}}; color: {{d.fg}}; display: flex; flex-direction: column; align-items: center; gap: 6px">
+              <span style="font-size: 11px; opacity: 0.8">{{d.dow}}</span>
+              <span style="font-size: 15px; font-weight: 600">{{d.n}}</span>
+              <span style="width: 60%; height: 5px; border-radius: 3px; background: {{d.track}}; overflow: hidden; display: block"><span style="display: block; height: 100%; width: {{d.pct}}; background: {{d.bar}}"></span></span>
+            </div>
+          </sc-for>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 24px">
+          <div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 8px">
+            <h3 style="margin: 0 0 4px; font-size: 15px; font-weight: 600">Today</h3>
+            <sc-for list="{{sel.tasks}}" as="t" hint-placeholder-count="5">
+              <div style="display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 14px; background: {{t.tint}}">
+                <span style="width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: {{t.checkBg}}; box-shadow: {{t.ring}}"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="{{t.tick}}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg></span>
+                <span style="width: 74px; font-size: 12px; color: #4A4A4A">{{t.time}}</span>
+                <span style="flex: 1; font-size: 14px; font-weight: 500">{{t.title}}</span>
+              </div>
+            </sc-for>
+          </div>
+          <div style="flex: 1 1 240px; background: #F6F6F8; border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 12px; align-self: flex-start">
+            <span style="font-size: 14px; font-weight: 600">Shared goal</span>
+            <span style="font-size: 13px; color: #4A4A4A">{{sel.goal}}</span>
+            <div style="display: flex; align-items: center; gap: 10px; font-size: 12px"><span style="width: 40px">You</span><span style="flex: 1; height: 8px; border-radius: 4px; background: #FFFFFF; overflow: hidden"><span style="display: block; width: {{sel.youPct}}; height: 100%; background: #111111"></span></span><span style="width: 28px; text-align: right">{{sel.you}}</span></div>
+            <div style="display: flex; align-items: center; gap: 10px; font-size: 12px"><span style="width: 40px">{{sel.short}}</span><span style="flex: 1; height: 8px; border-radius: 4px; background: #FFFFFF; overflow: hidden"><span style="display: block; width: {{sel.themPct}}; height: 100%; background: {{sel.color}}"></span></span><span style="width: 28px; text-align: right">{{sel.them}}</span></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  state = { sel: 0, copied: false };
+  renderVals() {
+    const F = [
+      { name: 'Tolu A.', init: 'T', color: '#4F7CFF', streak: 12, now: 'In: Thesis writing', goal: 'Gym 4 times this week', g: [2, 3, 4], week: [60, 0, 0, 0, 0, 0, 0],
+        tasks: [['8:00 AM', 'Morning run', '#22B07D', 1], ['9:30 AM', 'Thesis writing', '#4F7CFF', 1], ['1:00 PM', 'Lab meeting', '#A66CFF', 1], ['3:00 PM', 'Read 2 papers', '#4F7CFF', 0], ['6:00 PM', 'Cook dinner', '#FF5C7A', 0]] },
+      { name: 'Maya R.', init: 'M', color: '#FF8A3D', streak: 5, now: 'Free until 3 PM', goal: 'Finish 10 study blocks', g: [6, 4, 10], week: [67, 0, 0, 0, 0, 0, 0],
+        tasks: [['9:00 AM', 'Stats lecture', '#FF8A3D', 1], ['11:00 AM', 'Problem set', '#FF8A3D', 1], ['3:00 PM', 'Gym', '#22B07D', 0]] },
+      { name: 'Kemi O.', init: 'K', color: '#22B07D', streak: 21, now: 'In: Gym', goal: 'No phone before 9 AM', g: [1, 1, 5], week: [75, 0, 0, 0, 0, 0, 0],
+        tasks: [['7:00 AM', 'Gym', '#22B07D', 1], ['10:00 AM', 'Client report', '#A66CFF', 1], ['2:00 PM', 'Team call', '#A66CFF', 1], ['5:00 PM', 'Spanish practice', '#E0A100', 0]] },
+      { name: 'Daniel K.', init: 'D', color: '#A66CFF', streak: 2, now: 'No task right now', goal: 'Send 5 job applications', g: [1, 0, 5], week: [0, 0, 0, 0, 0, 0, 0],
+        tasks: [['10:00 AM', 'Job applications', '#A66CFF', 0], ['4:00 PM', 'Portfolio update', '#4F7CFF', 0]] }
+    ];
+    const s = this.state.sel, cur = F[s];
+    const DW = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    return {
+      copyLabel: this.state.copied ? 'Copied' : 'Copy',
+      copy: () => this.setState({ copied: true }),
+      feed: ['Tolu finished Lab meeting · 2:05 PM', 'Kemi cheered you on · 1:31 PM', 'Maya added 3 study blocks · 11:40 AM'],
+      friends: F.map((f, i) => {
+        const done = f.tasks.filter((t) => t[3]).length, on = i === s;
+        return { name: f.name, init: f.init, color: f.color, tint: f.color + '2E', now: f.now, done, total: f.tasks.length,
+          pct: Math.round(done / f.tasks.length * 100) + '%', border: on ? '#111111' : '#EFEFF2', bg: on ? '#FFFFFF' : '#FFFFFF',
+          pick: () => this.setState({ sel: i }) };
+      }),
+      sel: {
+        name: cur.name, short: cur.name.split(' ')[0], init: cur.init, color: cur.color, tint: cur.color + '2E', streak: cur.streak, now: cur.now, goal: cur.goal,
+        you: cur.g[0] + '/' + cur.g[2], them: cur.g[1] + '/' + cur.g[2],
+        youPct: Math.round(cur.g[0] / cur.g[2] * 100) + '%', themPct: Math.round(cur.g[1] / cur.g[2] * 100) + '%',
+        week: DW.map((dow, i) => ({ dow, n: 14 + i, bg: i === 0 ? '#111111' : '#F6F6F8', fg: i === 0 ? '#FFFFFF' : '#111111',
+          track: i === 0 ? '#FFFFFF40' : '#E2E2E6', bar: i === 0 ? '#FFFFFF' : cur.color, pct: cur.week[i] + '%' })),
+        tasks: cur.tasks.map((t) => ({ time: t[0], title: t[1], tint: t[2] + '1C',
+          checkBg: t[3] ? '#111111' : '#FFFFFF', ring: t[3] ? 'none' : 'inset 0 0 0 1.5px #C4C4CA', tick: t[3] ? '#FFFFFF' : 'transparent' }))
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

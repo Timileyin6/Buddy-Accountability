@@ -67,6 +67,7 @@ function useStoreValue() {
         tasks((all) => [...all, created]);
         return created.id;
       },
+      updateTask: (id: string, patch: Partial<NewTask>) => task(id, (t) => ({ ...t, ...patch })),
       deleteTask: (id: string) => tasks((all) => all.filter((t) => t.id !== id)),
       setDone: (id: string, done: boolean) => task(id, (t) => ({ ...t, done })),
       /** +15 min: moves this task's end 15 minutes later. */

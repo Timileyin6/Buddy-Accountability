@@ -8,6 +8,8 @@ import { SearchIcon } from "./icons";
  * - "pill": round chat box with a hidden label (phone 48px, desktop 46px on white)
  * - "search": desktop task search, 44px round with a magnifier
  * The design draws no focus ring; the border turns black on focus so keyboard users can see it.
+ * Heights: the design's inputs put the 1.5px border outside the stated height, so a "48px"
+ * field is 51px on screen (50 → 53, 46 → 49). The heights below are the on-screen ones.
  */
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "size" | "className"> & {
   label: string;
@@ -22,7 +24,7 @@ export function TextField({ label, variant = "field", size, className, id, ...in
   const inputId = id ?? autoId;
 
   if (variant === "field") {
-    const h = size === 50 ? "h-12.5 px-4" : "h-12 px-3.5";
+    const h = size === 50 ? "h-13.25 px-4" : "h-12.75 px-3.5";
     return (
       <label htmlFor={inputId} className={cn("flex flex-col gap-1.5 text-12 font-medium text-muted", className)}>
         {label}
@@ -49,7 +51,7 @@ export function TextField({ label, variant = "field", size, className, id, ...in
           id={inputId}
           className={cn(
             "min-w-0 flex-1 border-[1.5px] border-border bg-white text-14 text-primary outline-none placeholder:text-icon focus:border-primary",
-            desktop ? "h-11.5 rounded-full px-4" : "h-12 rounded-full px-4.5",
+            desktop ? "h-12.25 rounded-full px-4" : "h-12.75 rounded-full px-4.5",
           )}
           {...input}
         />

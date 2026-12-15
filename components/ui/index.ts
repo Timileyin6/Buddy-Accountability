@@ -11,7 +11,7 @@ export { ColorSwatchPicker } from "./ColorSwatchPicker";
 export { DayTimeline } from "./DayTimeline";
 export { EmptyState, EmptyIconTile, EmptyBars } from "./EmptyState";
 export { FullScreenModal } from "./FullScreenModal";
-export { IconButton } from "./IconButton";
+export { IconButton, type IconButtonSize, type IconButtonTone } from "./IconButton";
 export * from "./icons";
 export { MonthGrid } from "./MonthGrid";
 export { NowCard } from "./NowCard";

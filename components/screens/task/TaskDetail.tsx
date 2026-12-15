@@ -1,0 +1,195 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { BottomSheet, Button, CategoryPill, Checkbox, EmptyState } from "@/components/ui";
+import { BackButton } from "@/components/screens/BackButton";
+import { AddTaskForm } from "@/components/screens/home/AddTaskForm";
+import { whenLabel } from "@/lib/data/format";
+import { useActions, useNow, useSettings, useTask } from "@/lib/data/store";
+import type { Repeat, TaskView } from "@/lib/data/types";
+import { tint } from "@/lib/utils/color";
+
+const REPEAT: Record<Repeat, string> = {
+  none: "Never",
+  daily: "Every day",
+  weekdays: "Weekdays",
+  weekly: "Weekly",
+  monthly: "Monthly",
+};
+
+/** "Friends see: Name / Busy / Nothing" (DESIGN_SPEC → Privacy). */
+export function useFriendsSee(task: TaskView): string {
+  const { shareLevel } = useSettings();
+  if (task.isPrivate) return "Nothing";
+  return shareLevel === "busy" ? "Busy" : "Name";
+}
+
+/** Shown when the address names a task that doesn't exist (or was just deleted). */
+export function MissingTask() {
+  return (
+    <div className="flex flex-1 items-center justify-center p-5">
+      <EmptyState
+        title="This task isn't here any more"
+        body="It may have been deleted."
+        actions={
+          <Button href="/" size={46}>
+            Go to Home
+          </Button>
+        }
+      />
+    </div>
+  );
+}
+
+/** Repeats / Reminder / Friends see, three grey tiles. */
+export function TaskFacts({ task }: { task: TaskView }) {
+  const friendsSee = useFriendsSee(task);
+  const facts = [
+    ["Repeats", REPEAT[task.repeat]],
+    ["Reminder", task.reminderMinutes === null ? "Off" : `${task.reminderMinutes} min`],
+    ["Friends see", friendsSee],
+  ];
+  return (
+    <dl className="grid grid-cols-3 gap-2.5">
+      {facts.map(([k, v]) => (
+        <div key={k} className="rounded-14 bg-surface p-3">
+          <dt className="text-11 text-muted">{k}</dt>
+          <dd className="text-13 font-medium">{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** The steps checklist with "+ Add a step" (which turns into a text box). */
+export function TaskSteps({ task }: { task: TaskView }) {
+  const { toggleStep, addStep } = useActions();
+  const [adding, setAdding] = useState(false);
+  const [label, setLabel] = useState("");
+  const done = task.steps.filter((s) => s.done).length;
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (label.trim()) addStep(task.id, label.trim());
+    setLabel("");
+    setAdding(false);
+  }
+
+  return (
+    <section className="flex flex-col gap-2.5">
+      <div className="flex items-baseline justify-between">
+        <h2 className="text-16 font-semibold">Steps</h2>
+        {task.steps.length > 0 && (
+          <span className="text-12 text-muted">
+            {done} of {task.steps.length} done
+          </span>
+        )}
+      </div>
+      {task.steps.map((s) => (
+        <Checkbox
+          key={s.id}
+          variant="step"
+          checked={s.done}
+          color={task.category.color}
+          onChange={() => toggleStep(task.id, s.id)}
+        >
+          {s.label}
+        </Checkbox>
+      ))}
+      {adding ? (
+        <form onSubmit={submit}>
+          <label className="sr-only" htmlFor="new-step">
+            New step
+          </label>
+          <input
+            id="new-step"
+            autoFocus
+            value={label}
+            onChange={(e) => setLabel(e.target.value)}
+            onBlur={submit}
+            placeholder="Describe the step, then press Enter"
+            className="h-11 w-full rounded-14 border-[1.5px] border-dashed border-(--color-dashed) bg-white px-3.5 text-13 outline-none placeholder:text-icon focus:border-primary"
+          />
+        </form>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setAdding(true)}
+          className="h-11 rounded-14 border-[1.5px] border-dashed border-(--color-dashed) bg-white text-13 text-secondary"
+        >
+          + Add a step
+        </button>
+      )}
+    </section>
+  );
+}
+
+export function TaskNotes({ notes }: { notes: string }) {
+  if (!notes) return null;
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="text-16 font-semibold">Notes</h2>
+      <p className="rounded-14 bg-row p-3.5 text-14 leading-[1.6] text-secondary">{notes}</p>
+    </section>
+  );
+}
+
+export function TaskDetail({ id }: { id: string }) {
+  const task = useTask(id);
+  return task ? <TaskDetailPhone task={task} /> : <MissingTask />;
+}
+
+function TaskDetailPhone({ task }: { task: TaskView }) {
+  const router = useRouter();
+  const now = useNow();
+  const { setDone, deleteTask } = useActions();
+  const [editing, setEditing] = useState(false);
+
+  return (
+    <div className="flex h-dvh flex-col">
+      <header className="flex flex-col gap-4.5 px-5 pt-5 pb-6" style={{ background: tint(task.category.color, "card") }}>
+        <div className="flex justify-between">
+          <BackButton fallback="/" tone="white" />
+          <Button size={40} variant="white" radius="full" textSize={13} onClick={() => setEditing(true)}>
+            Edit
+          </Button>
+        </div>
+        <div className="flex flex-col gap-2">
+          <CategoryPill name={task.category.name} color={task.category.color} />
+          <h1 className="text-26 leading-[1.25] font-semibold">{task.title}</h1>
+          <p className="text-14 text-secondary">{whenLabel(task.start, task.end, now)}</p>
+        </div>
+      </header>
+
+      <main className="flex min-h-0 flex-1 flex-col gap-5.5 overflow-y-auto p-5">
+        <TaskFacts task={task} />
+        <TaskSteps task={task} />
+        <TaskNotes notes={task.notes} />
+        <Button
+          size={46}
+          variant="dangerText"
+          onClick={() => {
+            deleteTask(task.id);
+            router.push("/");
+          }}
+        >
+          Delete task
+        </Button>
+      </main>
+
+      <footer className="flex gap-2.5 border-t border-divider px-5 pt-3 pb-7">
+        <Button href={`/tasks/${task.id}/focus`} variant="outline" size={52} radius={16} textSize={14} weight="medium" padding="px-4.5">
+          Start focus
+        </Button>
+        <Button size={52} className="flex-1" onClick={() => setDone(task.id, !task.done)}>
+          {task.done ? "Mark as not done" : "Mark as done"}
+        </Button>
+      </footer>
+
+      <BottomSheet open={editing} onClose={() => setEditing(false)} title="Edit task">
+        <AddTaskForm task={task} onDone={() => setEditing(false)} />
+      </BottomSheet>
+    </div>
+  );
+}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { AddAvatar, Avatar, Button, EmptyState, ProgressBar, TaskRow } from "@/components/ui";
 import { AppShell, PageTitle, PhoneBody, SectionTitle } from "@/components/screens/AppShell";
+import { partnerToday } from "@/lib/data/partners";
 import { useActions, usePartners, useSent, useSettings } from "@/lib/data/store";
 import type { Partner } from "@/lib/data/types";
 import { cn } from "@/lib/utils/cn";
@@ -13,41 +14,47 @@ export function FriendsScreen({ empty }: { empty: boolean }) {
   return <AppShell tab="friends" phone={empty ? <EmptyFriendsPhone /> : <FriendsPhone />} />;
 }
 
-/** Today's tasks for a partner, with "Busy" in place of names for busy-only partners. */
-export function partnerToday(p: Partner) {
-  const tasks = p.week[0]?.tasks ?? [];
-  return {
-    tasks: p.shareLevel === "busy" ? tasks.map((t) => ({ ...t, title: "Busy", color: "#B8B8BE" })) : tasks,
-    done: tasks.filter((t) => t.done).length,
-    total: tasks.length,
-  };
-}
-
-/** Nudge / Cheer buttons. After sending, the button says so and can't be sent again today. */
-export function ReactionButtons({ partner, size = 40 }: { partner: Partner; size?: 40 | 42 }) {
+/**
+ * Nudge / Cheer buttons. After sending, the button says so and can't be sent again today.
+ * Size 40 in the Friends list, 52 at the bottom of Friend's week ("Cheer Tolu on").
+ */
+export function ReactionButtons({
+  partner,
+  size = 40,
+  cheerLabel = "Cheer them on",
+}: {
+  partner: Partner;
+  size?: 40 | 42 | 52;
+  cheerLabel?: string;
+}) {
   const sent = useSent()[partner.id] ?? {};
   const { send } = useActions();
   const first = partner.name.split(" ")[0];
+  const big = size === 52;
+  const nudge = sent.nudge ? "Nudge sent" : "Send a nudge";
+  const cheer = sent.cheer ? "Cheer sent" : cheerLabel;
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <div className={cn("grid grid-cols-2", big ? "gap-2.5" : "gap-2")}>
       <Button
         size={size}
         variant="soft"
-        textSize={13}
+        textSize={big ? 14 : 13}
+        weight="medium"
         onClick={() => send(partner.id, "nudge")}
         disabled={sent.nudge}
-        aria-label={`${sent.nudge ? "Nudge sent" : "Send a nudge"}, ${first}`}
+        aria-label={`${nudge}, ${first}`}
       >
-        {sent.nudge ? "Nudge sent" : "Send a nudge"}
+        {nudge}
       </Button>
       <Button
         size={size}
-        textSize={13}
+        textSize={big ? 14 : 13}
+        weight={big ? "semibold" : "medium"}
         onClick={() => send(partner.id, "cheer")}
         disabled={sent.cheer}
-        aria-label={`${sent.cheer ? "Cheer sent" : "Cheer them on"}, ${first}`}
+        aria-label={cheer.includes(first) ? cheer : `${cheer}, ${first}`}
       >
-        {sent.cheer ? "Cheer sent" : "Cheer them on"}
+        {cheer}
       </Button>
     </div>
   );

@@ -26,8 +26,9 @@ import { ChatComposer, ChatMessages } from "./AssistantChat";
 
 type Overlay = "add" | "ai" | null;
 
-export function HomeScreen({ empty }: { empty: boolean }) {
-  const [overlay, setOverlay] = useState<Overlay>(null);
+/** `assistant`: open the planning assistant straight away (from a notification's "Plan it"). */
+export function HomeScreen({ empty, assistant = false }: { empty: boolean; assistant?: boolean }) {
+  const [overlay, setOverlay] = useState<Overlay>(assistant ? "ai" : null);
   const close = () => setOverlay(null);
 
   return (

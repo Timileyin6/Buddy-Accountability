@@ -150,7 +150,8 @@ export const PARTNERS: Partner[] = [
     status: "In: Thesis writing",
     shareLevel: "full",
     week: week(TOLU_WEEK[0], TOLU_WEEK.slice(1)),
-    goal: { title: "Gym 4 times this week", you: 2, them: 3, target: 4 },
+    since: "Oct",
+    goal: { title: "Gym 4 times this week", you: 2, them: 3, target: 4, color: "#22B07D" },
     weekProgress: [60, 0, 0, 0, 0, 0, 0],
   },
   {
@@ -161,7 +162,8 @@ export const PARTNERS: Partner[] = [
     status: "Free until 3 PM",
     shareLevel: "full",
     week: week([T("9:00 AM", "Stats lecture", "#FF8A3D", 1), T("11:00 AM", "Problem set", "#FF8A3D", 1), T("3:00 PM", "Gym", "#22B07D", 0)]),
-    goal: { title: "Finish 10 study blocks", you: 6, them: 4, target: 10 },
+    since: "Nov",
+    goal: { title: "Finish 10 study blocks", you: 6, them: 4, target: 10, color: "#E0A100" },
     weekProgress: [67, 0, 0, 0, 0, 0, 0],
   },
   {
@@ -172,7 +174,8 @@ export const PARTNERS: Partner[] = [
     status: "In: Gym",
     shareLevel: "full",
     week: week([T("7:00 AM", "Gym", "#22B07D", 1), T("10:00 AM", "Client report", "#A66CFF", 1), T("2:00 PM", "Team call", "#A66CFF", 1), T("5:00 PM", "Spanish practice", "#E0A100", 0)]),
-    goal: { title: "No phone before 9 AM", you: 1, them: 1, target: 5 },
+    since: "Sep",
+    goal: { title: "No phone before 9 AM", you: 1, them: 1, target: 5, color: "#FF5C7A" },
     weekProgress: [75, 0, 0, 0, 0, 0, 0],
   },
   {
@@ -183,7 +186,8 @@ export const PARTNERS: Partner[] = [
     status: "No task right now",
     shareLevel: "full",
     week: week([T("10:00 AM", "Job applications", "#A66CFF", 0), T("4:00 PM", "Portfolio update", "#4F7CFF", 0)]),
-    goal: { title: "Send 5 job applications", you: 1, them: 0, target: 5 },
+    since: "Dec",
+    goal: { title: "Send 5 job applications", you: 1, them: 0, target: 5, color: "#A66CFF" },
     weekProgress: [0, 0, 0, 0, 0, 0, 0],
   },
 ];
@@ -301,4 +305,40 @@ export const QUICK_START: { label: string; categoryId: string }[] = [
   { label: "Class", categoryId: "classes" },
   { label: "Read", categoryId: "study" },
   { label: "Plan tomorrow", categoryId: "work" },
+];
+
+/** "14 tasks" etc. on Task colours (counting real tasks arrives in Phase 7). */
+export const CATEGORY_TASK_COUNTS: Record<string, number> = {
+  research: 14,
+  classes: 9,
+  study: 7,
+  health: 5,
+  work: 4,
+  personal: 6,
+};
+
+/** Accept invite: the preview of what the inviter will see of your day. */
+export const INVITE_PREVIEW: PartnerTask[] = [
+  { time: "9:00 AM", title: "Advisor meeting", color: "#A66CFF", done: false },
+  { time: "12:30 PM", title: "Literature review", color: "#4F7CFF", done: false },
+  { time: "5:00 PM", title: "Gym", color: "#22B07D", done: false },
+];
+
+/** Welcome: the three onboarding steps. */
+export const WELCOME_STEPS = [
+  {
+    heading: "Your day, in one calm view",
+    body: "See what you should be doing right now and what comes next. Colour each kind of task your way.",
+    pills: ["Literature review", "Class at 2 PM", "Gym"],
+  },
+  {
+    heading: "Let AI plan your week",
+    body: "Tell the assistant what matters and it finds the time, moves things around and keeps it realistic.",
+    pills: ["Find 6 free hours", "Block mornings", "Keep gym on Thu"],
+  },
+  {
+    heading: "Stay on track together",
+    body: "Invite a friend as an accountability partner. See each other’s day and cheer each other on.",
+    pills: ["Tolu finished 4 tasks", "Maya cheered you", "5-day streak"],
+  },
 ];

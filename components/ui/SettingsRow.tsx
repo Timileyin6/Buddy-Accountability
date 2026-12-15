@@ -10,7 +10,8 @@ import { Toggle } from "./Toggle";
  * Settings rows.
  * - Inside <SettingsGroup> (grey card, Settings screen): a value with a chevron, or a toggle,
  *   with an optional grey hint under the label.
- * - variant "list" (Profile): plain 52px rows with a divider, value or extra content on the right.
+ * - variant "list" (Profile): plain 53px rows (52 + the divider, as the design renders) with a
+ *   value or extra content on the right. Rows in a group are 55px (54 + divider) for the same reason.
  */
 export function SettingsGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -39,7 +40,7 @@ type ListRow = {
 export function SettingsRow(props: ValueRow | ToggleRow | ListRow) {
   if (props.kind === "list") {
     const cls = cn(
-      "flex h-13 w-full items-center justify-between border-b border-divider text-left text-14 last:border-b-0",
+      "flex h-13.25 w-full items-center justify-between border-b border-divider text-left text-14 last:border-b-0",
       props.tone === "signOut" && "text-sign-out",
     );
     const right =
@@ -66,7 +67,7 @@ export function SettingsRow(props: ValueRow | ToggleRow | ListRow) {
 
   if (props.kind === "toggle") {
     return (
-      <div className="flex min-h-13.5 items-center gap-3">
+      <div className="flex min-h-13.75 items-center gap-3">
         {text}
         <Toggle label={props.label} checked={props.checked} onChange={props.onChange} />
       </div>
@@ -79,7 +80,7 @@ export function SettingsRow(props: ValueRow | ToggleRow | ListRow) {
       <ChevronRightIcon size={14} className="text-icon" />
     </span>
   );
-  const cls = "flex min-h-13.5 w-full items-center gap-3 text-left";
+  const cls = "flex min-h-13.75 w-full items-center gap-3 text-left";
   return props.href ? (
     <Link href={props.href} className={cls}>
       {text}

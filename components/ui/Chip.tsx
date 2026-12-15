@@ -76,7 +76,8 @@ export function CategoryPill({ name, color, background = "white" }: PillProps) {
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 self-start rounded-full px-3 text-12 font-medium",
+        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 text-12 font-medium",
+        !status && "self-start",
         status ? "h-8 bg-chip" : "h-7",
         background === "white" && "bg-white",
       )}

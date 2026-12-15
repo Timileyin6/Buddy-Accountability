@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils/cn";
  * `weight` override those defaults where a design differs (e.g. the round "Edit" button).
  */
 export type ButtonVariant = "primary" | "outline" | "soft" | "white" | "danger" | "dangerText";
-export type ButtonSize = 32 | 34 | 38 | 40 | 42 | 44 | 46 | 48 | 50 | 52 | 54;
+export type ButtonSize = 32 | 34 | 36 | 38 | 40 | 42 | 44 | 46 | 48 | 50 | 52 | 54;
 type Radius = 9 | 10 | 12 | 14 | 16 | "full";
 type TextSize = 12 | 13 | 14 | 15;
 type Weight = "normal" | "medium" | "semibold";
@@ -25,6 +25,7 @@ const VARIANT: Record<ButtonVariant, string> = {
 const SIZE: Record<ButtonSize, { h: string; px: string; radius: Radius; text: TextSize; weight: Weight }> = {
   32: { h: "h-8", px: "px-3", radius: 9, text: 12, weight: "normal" },
   34: { h: "h-8.5", px: "px-3.5", radius: 10, text: 12, weight: "medium" },
+  36: { h: "h-9", px: "px-3", radius: "full", text: 12, weight: "medium" },
   38: { h: "h-9.5", px: "px-3.5", radius: 10, text: 13, weight: "medium" },
   40: { h: "h-10", px: "px-4", radius: 12, text: 13, weight: "medium" },
   42: { h: "h-10.5", px: "px-4", radius: 12, text: 13, weight: "medium" },

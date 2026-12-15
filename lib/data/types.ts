@@ -43,7 +43,9 @@ export type Partner = {
   shareLevel: ShareLevel;
   /** Mon 14 … Sun 20 December; index 0 is today */
   week: PartnerDay[];
-  goal: { title: string; you: number; them: number; target: number };
+  /** "Oct": shown as "partners since Oct" */
+  since: string;
+  goal: { title: string; you: number; them: number; target: number; color: string };
   /** Share of each day done, as on desktop Friends (0–100) */
   weekProgress: number[];
 };

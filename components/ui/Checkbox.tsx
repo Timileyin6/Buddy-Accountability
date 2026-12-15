@@ -13,17 +13,18 @@ import { CheckIcon } from "./icons";
  *   (desktop calendar → Show categories).
  */
 
-type MarkProps = { shape: "task" | "step"; checked: boolean; color?: string };
+/** `large`: the 22px round check on Friend's week rows. */
+type MarkProps = { shape: "task" | "step"; checked: boolean; color?: string; large?: boolean };
 
 /** The box on its own, with no behaviour (e.g. a partner's task that you can only look at). */
-export function CheckMark({ shape, checked, color = "#111111" }: MarkProps) {
+export function CheckMark({ shape, checked, color = "#111111", large }: MarkProps) {
   const round = shape === "task";
   return (
     <span
       aria-hidden="true"
       className={cn(
         "flex shrink-0 items-center justify-center",
-        round ? "size-5 rounded-full" : "size-5.5 rounded-7",
+        round ? (large ? "size-5.5 rounded-full" : "size-5 rounded-full") : "size-5.5 rounded-7",
         !checked && "bg-white shadow-check",
       )}
       style={checked ? { background: color } : undefined}

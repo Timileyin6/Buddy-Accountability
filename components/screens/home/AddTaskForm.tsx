@@ -74,9 +74,17 @@ export function AddTaskForm({ onDone, day, task }: { onDone: () => void; day?: D
           {error}
         </p>
       )}
-      <Button type="submit" size={52} fullWidth>
-        Save task
-      </Button>
+      {/* The desktop dialog has Cancel beside Save; the phone sheet has only Save. */}
+      <div className="flex gap-2.5 lg:mt-1">
+        <div className="hidden lg:flex">
+          <Button variant="outline" size={52} textSize={14} weight="medium" padding="px-5.5" onClick={onDone}>
+            Cancel
+          </Button>
+        </div>
+        <Button type="submit" size={52} className="flex-1">
+          Save task
+        </Button>
+      </div>
     </form>
   );
 }

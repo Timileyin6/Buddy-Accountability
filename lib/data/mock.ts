@@ -34,6 +34,7 @@ export const SETTINGS: Settings = {
   name: "Fiyin",
   email: "fiyin@example.com",
   location: "Lagos",
+  memberSince: "Oct 2026",
   weekStart: "mon",
   defaultTaskMinutes: 60,
   workStart: "8 AM",

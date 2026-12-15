@@ -21,6 +21,7 @@ import {
 } from "@/components/ui";
 import { AppShell, PageTitle, PhoneBody } from "@/components/screens/AppShell";
 import { AddTaskForm } from "@/components/screens/home/AddTaskForm";
+import { CalendarDesktop } from "./CalendarDesktop";
 import { dayEvents, monthDots, step, VIEWS, viewTitle, weekDates, type CalendarView } from "@/lib/data/calendar";
 import { isoDay, rangeLabelFull } from "@/lib/data/format";
 import { tasksOnDay } from "@/lib/data/schedule";
@@ -29,7 +30,8 @@ import type { TaskView } from "@/lib/data/types";
 
 const LABELS: Record<CalendarView, string> = { year: "Year", month: "Month", week: "Week", day: "Day" };
 
-type Props = { view: CalendarView; date: Date | null; empty: boolean };
+/** `view` null = not in the address: Month on the phone, Week on desktop (as the designs open). */
+type Props = { view: CalendarView | null; date: Date | null; empty: boolean };
 
 /**
  * Calendar: Year / Month / Week / Day. The view and date are kept in the address
@@ -37,7 +39,7 @@ type Props = { view: CalendarView; date: Date | null; empty: boolean };
  */
 export function CalendarScreen({ view: initialView, date: initialDate, empty }: Props) {
   const now = useNow();
-  const [view, setView] = useState<CalendarView>(initialView);
+  const [view, setView] = useState<CalendarView | null>(initialView);
   const [date, setDate] = useState<Date>(initialDate ?? now);
   const [addFor, setAddFor] = useState<Date | null>(null);
 
@@ -49,11 +51,15 @@ export function CalendarScreen({ view: initialView, date: initialDate, empty }: 
     window.history.replaceState(null, "", `?${q}`);
   }
 
-  const nav = { view, date, go, empty, add: (d: Date) => setAddFor(d) };
+  const nav = { date, go, empty, add: (d: Date) => setAddFor(d) };
 
   return (
     <>
-      <AppShell tab="calendar" phone={<CalendarPhone {...nav} />} />
+      <AppShell
+        tab="calendar"
+        phone={<CalendarPhone {...nav} view={view ?? "month"} />}
+        desktop={<CalendarDesktop {...nav} view={view ?? "week"} />}
+      />
       <BottomSheet open={addFor !== null} onClose={() => setAddFor(null)} title="New task">
         {addFor && <AddTaskForm day={addFor} onDone={() => setAddFor(null)} />}
       </BottomSheet>

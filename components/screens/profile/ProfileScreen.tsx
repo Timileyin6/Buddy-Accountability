@@ -6,10 +6,11 @@ import { hoursLabel } from "@/lib/data/format";
 import { STATS, SUGGESTIONS } from "@/lib/data/mock";
 import { useCategories, useSettings } from "@/lib/data/store";
 import { cn } from "@/lib/utils/cn";
+import { ProfileDesktop } from "./ProfileDesktop";
 import { SuggestionCard, useCategoryShares } from "./ProfileParts";
 
 export function ProfileScreen() {
-  return <AppShell tab="profile" phone={<ProfilePhone />} />;
+  return <AppShell tab="profile" phone={<ProfilePhone />} desktop={<ProfileDesktop />} />;
 }
 
 const DAY_LETTERS = ["M", "T", "W", "T", "F", "S", "S"];

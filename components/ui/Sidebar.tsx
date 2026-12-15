@@ -9,6 +9,8 @@ import type { Tab } from "./BottomTabBar";
  * Desktop left sidebar: logo, New task, the four pages, then page-specific sections
  * (`children`): e.g. <SidebarCategories> on Home, a mini month and <SidebarSection> with
  * category filters on Calendar. Calendar uses `compact` (24px gaps instead of 28px).
+ * 232px wide: the main desktop designs size it `flex: 1 1 232px` beside a main column that
+ * takes all spare room, so it stays 232px (the later static designs draw 260px).
  */
 const NAV: { id: Tab; label: string; href: string; Icon: typeof HomeIcon }[] = [
   { id: "home", label: "Home", href: "/", Icon: HomeIcon },
@@ -39,7 +41,7 @@ export function Sidebar({ active, onNewTask, compact, children }: Props) {
   return (
     <aside
       className={cn(
-        "flex w-65 shrink-0 flex-col border-r border-divider px-4.5 py-7",
+        "flex w-58 shrink-0 flex-col border-r border-divider px-4.5 py-7",
         compact ? "gap-6" : "gap-7",
       )}
     >

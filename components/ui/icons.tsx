@@ -56,6 +56,13 @@ export const SendIcon = (p: IconProps) => (
     <path d="M12 19V5M5 12l7-7 7 7" />
   </Svg>
 );
+/** One four-point star: the "Plan with AI" tile on desktop Home. */
+export const SparkleOneIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z" />
+  </Svg>
+);
+
 export const SparkleIcon = (p: IconProps) => (
   <Svg {...p}>
     <path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z" />

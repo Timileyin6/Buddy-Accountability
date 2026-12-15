@@ -22,18 +22,18 @@ export function weekDates(d: Date, weekStart: "mon" | "sun"): Date[] {
 
 /**
  * Titles as the designs write them: "2026", "December 2026", "Dec 14 – 20" (or
- * "Dec 28 – Jan 3"), "Mon, Dec 14". Desktop week: "December 14 – 20, 2026".
+ * "Dec 28 – Jan 3"), "Mon, Dec 14". Desktop: "Dec 14 – 20, 2026" and "Monday, Dec 14".
  */
 export function viewTitle(view: CalendarView, d: Date, weekStart: "mon" | "sun", desktop = false): string {
   if (view === "year") return format(d, "yyyy");
   if (view === "month") return format(d, "MMMM yyyy");
-  if (view === "day") return desktop ? format(d, "EEEE, d MMMM yyyy") : format(d, "EEE, MMM d");
+  if (view === "day") return desktop ? format(d, "EEEE, MMM d") : format(d, "EEE, MMM d");
   const [first, last] = [weekStartOf(d, weekStart), addDays(weekStartOf(d, weekStart), 6)];
   const sameMonth = first.getMonth() === last.getMonth();
   if (desktop) {
     return sameMonth
-      ? `${format(first, "MMMM d")} – ${format(last, "d, yyyy")}`
-      : `${format(first, "MMMM d")} – ${format(last, "MMMM d, yyyy")}`;
+      ? `${format(first, "MMM d")} – ${format(last, "d, yyyy")}`
+      : `${format(first, "MMM d")} – ${format(last, "MMM d, yyyy")}`;
   }
   return `${format(first, "MMM d")} – ${sameMonth ? format(last, "d") : format(last, "MMM d")}`;
 }
@@ -48,15 +48,20 @@ export function step(view: CalendarView, d: Date, by: 1 | -1): Date {
   return addDays(d, view === "week" ? 7 * by : by);
 }
 
-/** A task as a calendar block. Phone labels read "10:00 AM – 11:00 AM", desktop "10:00 am – 11:00 am". */
-export function toEvent(t: TaskView, style: "phone" | "desktop" = "phone"): CalendarEvent {
+/**
+ * A task as a calendar block. Phone labels read "10:00 AM – 11:00 AM", desktop "10:00 am – 11:00 am";
+ * `withCategory` adds " · Work" (desktop Day view).
+ */
+export function toEvent(t: TaskView, style: "phone" | "desktop" = "phone", withCategory = false): CalendarEvent {
   return {
     id: t.id,
     title: t.title,
     color: t.category.color,
     start: decimalHours(t.start),
     end: decimalHours(t.end),
-    timeLabel: style === "phone" ? rangeLabelFull(t.start, t.end) : rangeLabelLower(t.start, t.end),
+    timeLabel:
+      (style === "phone" ? rangeLabelFull(t.start, t.end) : rangeLabelLower(t.start, t.end)) +
+      (withCategory ? ` · ${t.category.name}` : ""),
     href: `/tasks/${t.id}`,
   };
 }
@@ -68,12 +73,12 @@ export function toEvent(t: TaskView, style: "phone" | "desktop" = "phone"): Cale
 export function dayEvents(
   tasks: TaskView[],
   day: Date,
-  opts: { firstHour: number; lastHour: number; style?: "phone" | "desktop" },
+  opts: { firstHour: number; lastHour: number; style?: "phone" | "desktop"; withCategory?: boolean },
 ): CalendarEvent[] {
   return tasks
     .filter((t) => isSameDay(t.start, day))
     .sort((a, b) => a.start.getTime() - b.start.getTime())
-    .map((t) => toEvent(t, opts.style))
+    .map((t) => toEvent(t, opts.style, opts.withCategory))
     .filter((e) => e.end > opts.firstHour && e.start < opts.lastHour + 1);
 }
 

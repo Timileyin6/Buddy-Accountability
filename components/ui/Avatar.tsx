@@ -5,13 +5,15 @@ import { PlusIcon } from "./icons";
 /**
  * A person's initial on a circle. With `color` the circle is that colour's avatar tint (2E),
  * otherwise grey (#F2F2F4), as for your own avatar.
- * Sizes from the designs: 38 (desktop partners), 44 (phone), 64 (Profile), 72 (desktop Profile).
+ * Sizes from the designs: 38 (desktop partners), 44 (phone), 60 (desktop Friends), 64 (Profile),
+ * 72 (desktop Profile).
  */
-export type AvatarSize = 38 | 44 | 64 | 72;
+export type AvatarSize = 38 | 44 | 60 | 64 | 72;
 
 const SIZE: Record<AvatarSize, string> = {
   38: "size-9.5 text-14",
   44: "size-11 text-15",
+  60: "size-15 text-22",
   64: "size-16 text-24",
   72: "size-18 text-26",
 };

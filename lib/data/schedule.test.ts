@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { durationLabel, rangeLabel, clockLabel, parseIsoDay } from "./format";
 import { MOCK_NOW, TASKS } from "./mock";
-import { focusSeconds, happeningNow, minutesLeft, nextFreeSlot, progress, upNext } from "./schedule";
+import { focusSeconds, happeningNow, minutesLeft, nextFreeSlot, progress, searchTasks, upNext } from "./schedule";
 
 const d = (h: number, m = 0) => new Date(2026, 11, 14, h, m);
 const task = (sh: number, sm: number, eh: number, em: number, done = false) => ({
@@ -83,5 +83,19 @@ describe("Add task fields", () => {
     expect(parseShortDate("Mon, 14 Dec", day)).toEqual(day);
     expect(parseShortDate("2 January", day)).toEqual(new Date(2026, 0, 2));
     expect(parseShortDate("31 Feb", day)).toBeNull();
+  });
+});
+
+describe("task search", () => {
+  it("finds titles and notes once each, at the next time", () => {
+    const hits = searchTasks(TASKS, "review", MOCK_NOW);
+    expect(hits.map((t) => t.title)).toEqual(["Literature review"]);
+    expect(hits[0].start.getDate()).toBe(14); // today's is still running
+    expect(searchTasks(TASKS, "reliance", MOCK_NOW).map((t) => t.title)).toEqual(["Literature review"]);
+    expect(searchTasks(TASKS, "advisor", MOCK_NOW)[0].start.getDate()).toBe(15); // today's is over
+  });
+
+  it("finds nothing for an empty query", () => {
+    expect(searchTasks(TASKS, "  ", MOCK_NOW)).toEqual([]);
   });
 });

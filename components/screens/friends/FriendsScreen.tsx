@@ -8,15 +8,23 @@ import { partnerToday } from "@/lib/data/partners";
 import { useActions, usePartners, useSent, useSettings } from "@/lib/data/store";
 import type { Partner } from "@/lib/data/types";
 import { cn } from "@/lib/utils/cn";
+import { FriendsDesktop } from "./FriendsDesktop";
 import { InviteCard, InviteLinkRow, useCopyInvite } from "./Invite";
 
 export function FriendsScreen({ empty }: { empty: boolean }) {
-  return <AppShell tab="friends" phone={empty ? <EmptyFriendsPhone /> : <FriendsPhone />} />;
+  return (
+    <AppShell
+      tab="friends"
+      phone={empty ? <EmptyFriendsPhone /> : <FriendsPhone />}
+      desktop={<FriendsDesktop empty={empty} />}
+    />
+  );
 }
 
 /**
  * Nudge / Cheer buttons. After sending, the button says so and can't be sent again today.
- * Size 40 in the Friends list, 52 at the bottom of Friend's week ("Cheer Tolu on").
+ * Size 40 in the Friends list, 52 at the bottom of Friend's week ("Cheer Tolu on"),
+ * 44 on desktop Friends (side by side at their own widths, 12px corners).
  */
 export function ReactionButtons({
   partner,
@@ -24,20 +32,22 @@ export function ReactionButtons({
   cheerLabel = "Cheer them on",
 }: {
   partner: Partner;
-  size?: 40 | 42 | 52;
+  size?: 40 | 42 | 44 | 52;
   cheerLabel?: string;
 }) {
   const sent = useSent()[partner.id] ?? {};
   const { send } = useActions();
   const first = partner.name.split(" ")[0];
   const big = size === 52;
+  const desktop = size === 44;
   const nudge = sent.nudge ? "Nudge sent" : "Send a nudge";
   const cheer = sent.cheer ? "Cheer sent" : cheerLabel;
   return (
-    <div className={cn("grid grid-cols-2", big ? "gap-2.5" : "gap-2")}>
+    <div className={desktop ? "flex gap-4" : cn("grid grid-cols-2", big ? "gap-2.5" : "gap-2")}>
       <Button
         size={size}
         variant="soft"
+        radius={desktop ? 12 : undefined}
         textSize={big ? 14 : 13}
         weight="medium"
         onClick={() => send(partner.id, "nudge")}
@@ -50,6 +60,8 @@ export function ReactionButtons({
         size={size}
         textSize={big ? 14 : 13}
         weight={big ? "semibold" : "medium"}
+        radius={desktop ? 12 : undefined}
+        padding={desktop ? "px-4.5" : undefined}
         onClick={() => send(partner.id, "cheer")}
         disabled={sent.cheer}
         aria-label={cheer.includes(first) ? cheer : `${cheer}, ${first}`}
@@ -133,11 +145,20 @@ const STEPS = [
 
 /** First run, no partners yet (EmptyFriends). */
 export function EmptyFriendsPhone() {
-  const { name } = useSettings();
-  const { copied, copy, share } = useCopyInvite();
   return (
     <PhoneBody className="gap-6 pt-6 pb-5">
       <PageTitle title="Friends" subtitle="Keep each other on track" />
+      <EmptyFriendsBody />
+    </PhoneBody>
+  );
+}
+
+/** The empty Friends content under the title; desktop shows the same (it has no design of its own). */
+export function EmptyFriendsBody() {
+  const { name } = useSettings();
+  const { copied, copy, share } = useCopyInvite();
+  return (
+    <>
       <EmptyState
         size="lg"
         picture={
@@ -176,6 +197,6 @@ export function EmptyFriendsPhone() {
           Share invite link
         </Button>
       </div>
-    </PhoneBody>
+    </>
   );
 }

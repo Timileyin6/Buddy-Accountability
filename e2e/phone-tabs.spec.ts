@@ -109,7 +109,7 @@ test("Friends: partners expand one at a time; cheer is sent once", async ({ page
   await expect(tolu).toHaveAttribute("aria-expanded", "false");
   await page.getByRole("button", { name: "Cheer them on, Maya" }).click();
   await expect(page.getByRole("button", { name: "Cheer sent, Maya" })).toBeDisabled();
-  await expect(page.getByText(/\/join\/k7m2q9xd4p$/)).toBeVisible();
+  await expect(page.getByRole("main").getByText(/\/join\/k7m2q9xd4p$/)).toBeVisible();
 });
 
 test("Empty states: Quick start adds and removes a task", async ({ page }) => {

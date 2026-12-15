@@ -136,9 +136,15 @@ async function references(browser) {
       continue;
     }
     // Chromium does not paint frames far off screen: scroll to it and let it paint first.
+    // A blank capture is a tiny PNG: wait and try again.
     await frame.first().scrollIntoViewIfNeeded();
-    await page.waitForTimeout(1200);
-    await frame.first().screenshot({ path: join(dir, `${name}.png`) });
+    let shot;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await page.waitForTimeout(1200);
+      shot = await frame.first().screenshot();
+      if (shot.length > 15_000) break;
+    }
+    await writeFile(join(dir, `${name}.png`), shot);
     console.log(`  reference ${name}`);
   }
   await page.close();

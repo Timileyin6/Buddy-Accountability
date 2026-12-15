@@ -81,6 +81,8 @@ export type Settings = {
   name: string;
   email: string;
   location: string;
+  /** "Oct 2026" (desktop Profile); from profiles.created_at later */
+  memberSince: string;
   weekStart: "mon" | "sun";
   defaultTaskMinutes: number;
   workStart: string;

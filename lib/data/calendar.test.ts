@@ -12,7 +12,8 @@ describe("calendar views", () => {
     expect(viewTitle("week", day, "mon")).toBe("Dec 14 – 20");
     expect(viewTitle("week", new Date(2026, 11, 30), "mon")).toBe("Dec 28 – Jan 3");
     expect(viewTitle("day", day, "mon")).toBe("Mon, Dec 14");
-    expect(viewTitle("week", day, "mon", true)).toBe("December 14 – 20, 2026");
+    expect(viewTitle("week", day, "mon", true)).toBe("Dec 14 – 20, 2026");
+    expect(viewTitle("day", day, "mon", true)).toBe("Monday, Dec 14");
   });
 
   it("respects the week start", () => {

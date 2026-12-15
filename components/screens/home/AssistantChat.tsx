@@ -41,7 +41,8 @@ export function ChatMessages({ surface }: { surface: "phone" | "desktop" }) {
   );
 }
 
-export function ChatComposer({ surface }: { surface: "phone" | "desktop" }) {
+/** Desktop shows only "Plan my week" and "Find free time" (DesktopHome); `autoFocus` puts the cursor in the box. */
+export function ChatComposer({ surface, autoFocus }: { surface: "phone" | "desktop"; autoFocus?: boolean }) {
   const [text, setText] = useState("");
   const { sendMessage, undoProposal } = useActions();
   const lastKept = useLastKept();
@@ -63,16 +64,19 @@ export function ChatComposer({ surface }: { surface: "phone" | "desktop" }) {
         <Chip size={surface} onClick={() => sendMessage("Find free time")}>
           Find free time
         </Chip>
-        <Chip size={surface} onClick={() => lastKept && undoProposal(lastKept)}>
-          Undo changes
-        </Chip>
+        {!desktop && (
+          <Chip size={surface} onClick={() => lastKept && undoProposal(lastKept)}>
+            Undo changes
+          </Chip>
+        )}
       </div>
       <form onSubmit={submit} className={desktop ? "flex items-center gap-2" : "flex items-center gap-2.5"}>
         <TextField
           variant="pill"
           size={desktop ? 46 : 48}
           label="Message"
-          placeholder={desktop ? "Ask the assistant" : "Ask anything about your week"}
+          placeholder={desktop ? "Ask about your week" : "Ask anything about your week"}
+          autoFocus={autoFocus}
           value={text}
           onChange={(e) => setText(e.target.value)}
         />

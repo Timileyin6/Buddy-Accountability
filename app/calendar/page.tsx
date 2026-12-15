@@ -16,7 +16,7 @@ async function Calendar({ searchParams }: Pick<PageProps<"/calendar">, "searchPa
   const { view, date, empty } = await searchParams;
   return (
     <CalendarScreen
-      view={isView(view) ? view : "month"}
+      view={isView(view) ? view : null}
       date={parseIsoDay(typeof date === "string" ? date : null)}
       empty={empty === "1"}
     />

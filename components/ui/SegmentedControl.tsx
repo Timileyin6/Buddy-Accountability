@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils/cn";
  * - "desktop": desktop calendar views and Profile ranges (34px items, 12px track radius)
  * - "dark": Accept invite's white track with a black selected segment (40px items, 13px text)
  * `shadow={false}` drops the small shadow on the selected segment (desktop Profile has none).
+ * Widths: the designs give the track's width without its 4px padding, so "320px" is 328px on screen.
  */
 type Option<T extends string> = { value: T; label: string };
 

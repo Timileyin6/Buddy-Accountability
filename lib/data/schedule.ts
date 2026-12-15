@@ -72,3 +72,31 @@ export function nextFreeSlot(
   }
   return { start: s, end: new Date(s.getTime() + minutes * 60000) };
 }
+
+/**
+ * Desktop task search (DECISIONS → Task search): titles and notes, case ignored.
+ * A repeating task matches once: its next time from now, or its latest if all are past.
+ */
+export function searchTasks<T extends Pick<Task, "title" | "notes" | "start" | "end">>(
+  tasks: T[],
+  query: string,
+  now: Date,
+  limit = 6,
+): T[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  const best = new Map<string, T>();
+  for (const t of tasks) {
+    if (!t.title.toLowerCase().includes(q) && !t.notes.toLowerCase().includes(q)) continue;
+    const have = best.get(t.title);
+    const upcoming = t.end >= now;
+    if (
+      !have ||
+      (upcoming && (have.end < now || t.start < have.start)) ||
+      (!upcoming && have.end < now && t.start > have.start)
+    ) {
+      best.set(t.title, t);
+    }
+  }
+  return [...best.values()].sort(byStart).slice(0, limit);
+}

@@ -26,6 +26,7 @@ type Props = {
   };
 };
 
+// The designs' max-widths leave out the 14px side padding (content-box), hence "+ 28px".
 export function ChatBubble({ from, surface = "phone", children, proposal }: Props) {
   const desktop = surface === "desktop";
 
@@ -34,7 +35,7 @@ export function ChatBubble({ from, surface = "phone", children, proposal }: Prop
       <div
         className={cn(
           "self-end rounded-[18px_18px_6px_18px] bg-primary px-3.5 py-3 text-14 text-white",
-          desktop ? "max-w-[88%] leading-[1.55]" : "max-w-[82%] leading-[1.5]",
+          desktop ? "max-w-[calc(88%+28px)] leading-[1.55]" : "max-w-[calc(82%+28px)] leading-[1.5]",
         )}
       >
         {children}
@@ -47,7 +48,7 @@ export function ChatBubble({ from, surface = "phone", children, proposal }: Prop
       className={cn(
         "flex flex-col self-start rounded-[18px_18px_18px_6px] px-3.5 py-3 text-14",
         desktop ? "gap-2 bg-white leading-[1.55]" : "gap-2.5 bg-bubble leading-[1.5]",
-        proposal ? (desktop ? "max-w-[92%]" : "max-w-[86%]") : desktop ? "max-w-[88%]" : "max-w-[82%]",
+        proposal ? (desktop ? "max-w-[calc(92%+28px)]" : "max-w-[calc(86%+28px)]") : desktop ? "max-w-[calc(88%+28px)]" : "max-w-[calc(82%+28px)]",
       )}
     >
       <span>{children}</span>

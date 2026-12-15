@@ -21,8 +21,10 @@ import { durationLabel, longDate, minutesBetween, rangeLabel, timeLabel } from "
 import { QUICK_START } from "@/lib/data/mock";
 import { happeningNow, minutesLeft, progress, upNext } from "@/lib/data/schedule";
 import { useActions, useCategories, useHasUnread, useNow, useQuickStart, useSettings, useTasks } from "@/lib/data/store";
+import { useIsDesktop } from "@/lib/utils/use-desktop";
 import { AddTaskForm } from "./AddTaskForm";
 import { ChatComposer, ChatMessages } from "./AssistantChat";
+import { HomeDesktop } from "./HomeDesktop";
 
 type Overlay = "add" | "ai" | null;
 
@@ -30,18 +32,21 @@ type Overlay = "add" | "ai" | null;
 export function HomeScreen({ empty, assistant = false }: { empty: boolean; assistant?: boolean }) {
   const [overlay, setOverlay] = useState<Overlay>(assistant ? "ai" : null);
   const close = () => setOverlay(null);
+  // On desktop the assistant is always on the right, so the phone's full-screen chat never opens.
+  const desktop = useIsDesktop();
 
   return (
     <>
       <AppShell
         tab="home"
         phone={empty ? <EmptyHomePhone open={setOverlay} /> : <HomePhone open={setOverlay} />}
+        desktop={<HomeDesktop empty={empty} focusChat={assistant} />}
       />
       <BottomSheet open={overlay === "add"} onClose={close} title="New task">
         <AddTaskForm onDone={close} />
       </BottomSheet>
       <FullScreenModal
-        open={overlay === "ai"}
+        open={overlay === "ai" && !desktop}
         onClose={close}
         title="Planning assistant"
         subtitle="Knows your calendar and habits"

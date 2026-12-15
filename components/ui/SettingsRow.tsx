@@ -1,0 +1,99 @@
+"use client";
+
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { cn } from "@/lib/utils/cn";
+import { ChevronRightIcon } from "./icons";
+import { Toggle } from "./Toggle";
+
+/**
+ * Settings rows.
+ * - Inside <SettingsGroup> (grey card, Settings screen): a value with a chevron, or a toggle,
+ *   with an optional grey hint under the label.
+ * - variant "list" (Profile): plain 52px rows with a divider, value or extra content on the right.
+ */
+export function SettingsGroup({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-1.5">
+      <h2 className="text-12 font-semibold tracking-[0.5px] text-muted uppercase">{title}</h2>
+      <div className="rounded-18 bg-surface px-4 [&>*:not(:last-child)]:border-b [&>*:not(:last-child)]:border-grid-e9">
+        {children}
+      </div>
+    </section>
+  );
+}
+
+type Base = { label: string; hint?: string };
+type ValueRow = Base & { kind: "value"; value?: string; href?: string; onClick?: () => void };
+type ToggleRow = Base & { kind: "toggle"; checked: boolean; onChange: (checked: boolean) => void };
+type ListRow = {
+  kind: "list";
+  label: string;
+  /** Right side: text or e.g. colour dots */
+  right?: ReactNode;
+  href?: string;
+  onClick?: () => void;
+  tone?: "default" | "signOut";
+};
+
+export function SettingsRow(props: ValueRow | ToggleRow | ListRow) {
+  if (props.kind === "list") {
+    const cls = cn(
+      "flex h-13 w-full items-center justify-between border-b border-divider text-left text-14 last:border-b-0",
+      props.tone === "signOut" && "text-sign-out",
+    );
+    const right =
+      typeof props.right === "string" ? <span className="text-13 text-muted">{props.right}</span> : props.right;
+    return props.href ? (
+      <Link href={props.href} className={cls}>
+        {props.label}
+        {right}
+      </Link>
+    ) : (
+      <button type="button" onClick={props.onClick} className={cls}>
+        {props.label}
+        {right}
+      </button>
+    );
+  }
+
+  const text = (
+    <span className="flex-1 py-2">
+      <span className="block text-14">{props.label}</span>
+      {props.hint && <span className="block text-11 leading-[1.4] text-muted">{props.hint}</span>}
+    </span>
+  );
+
+  if (props.kind === "toggle") {
+    return (
+      <div className="flex min-h-13.5 items-center gap-3">
+        {text}
+        <Toggle label={props.label} checked={props.checked} onChange={props.onChange} />
+      </div>
+    );
+  }
+
+  const value = (
+    <span className="flex items-center gap-1 text-13 text-muted">
+      {props.value}
+      <ChevronRightIcon size={14} className="text-icon" />
+    </span>
+  );
+  const cls = "flex min-h-13.5 w-full items-center gap-3 text-left";
+  return props.href ? (
+    <Link href={props.href} className={cls}>
+      {text}
+      {value}
+    </Link>
+  ) : (
+    <button type="button" onClick={props.onClick} className={cls}>
+      {text}
+      {value}
+    </button>
+  );
+}
+
+/** Profile list container: a top divider above the rows. */
+export function SettingsList({ children }: { children: ReactNode }) {
+  return <div className="flex flex-col border-t border-divider">{children}</div>;
+}

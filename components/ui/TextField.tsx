@@ -1,0 +1,79 @@
+import { useId, type InputHTMLAttributes } from "react";
+import { cn } from "@/lib/utils/cn";
+import { SearchIcon } from "./icons";
+
+/**
+ * Text input.
+ * - "field": visible label above a 48 or 50px box (Add task, Sign in)
+ * - "pill": round chat box with a hidden label (phone 48px, desktop 46px on white)
+ * - "search": desktop task search, 44px round with a magnifier
+ * The design draws no focus ring; the border turns black on focus so keyboard users can see it.
+ */
+type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "size" | "className"> & {
+  label: string;
+  variant?: "field" | "pill" | "search";
+  /** field: 48 (Add task) or 50 (Sign in). pill: 48 (phone) or 46 (desktop). */
+  size?: 46 | 48 | 50;
+  className?: string;
+};
+
+export function TextField({ label, variant = "field", size, className, id, ...input }: Props) {
+  const autoId = useId();
+  const inputId = id ?? autoId;
+
+  if (variant === "field") {
+    const h = size === 50 ? "h-12.5 px-4" : "h-12 px-3.5";
+    return (
+      <label htmlFor={inputId} className={cn("flex flex-col gap-1.5 text-12 font-medium text-muted", className)}>
+        {label}
+        <input
+          id={inputId}
+          className={cn(
+            h,
+            "w-full rounded-14 border-[1.5px] border-border bg-white text-15 font-normal text-primary outline-none placeholder:text-icon focus:border-primary",
+          )}
+          {...input}
+        />
+      </label>
+    );
+  }
+
+  if (variant === "pill") {
+    const desktop = size === 46;
+    return (
+      <div className={cn("flex flex-1", className)}>
+        <label htmlFor={inputId} className="sr-only">
+          {label}
+        </label>
+        <input
+          id={inputId}
+          className={cn(
+            "min-w-0 flex-1 border-[1.5px] border-border bg-white text-14 text-primary outline-none placeholder:text-icon focus:border-primary",
+            desktop ? "h-11.5 rounded-full px-4" : "h-12 rounded-full px-4.5",
+          )}
+          {...input}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={cn(
+        "flex h-11 w-65 items-center gap-2 rounded-full border-[1.5px] border-border bg-white px-4 focus-within:border-primary",
+        className,
+      )}
+    >
+      <SearchIcon size={16} className="shrink-0 text-icon" />
+      <label htmlFor={inputId} className="sr-only">
+        {label}
+      </label>
+      <input
+        id={inputId}
+        type="search"
+        className="min-w-0 flex-1 border-none bg-transparent text-14 text-primary outline-none placeholder:text-icon"
+        {...input}
+      />
+    </div>
+  );
+}

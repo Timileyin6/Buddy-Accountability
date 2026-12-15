@@ -5,9 +5,9 @@ import { cn } from "@/lib/utils/cn";
 /**
  * Round icon-only button. `label` is required: it becomes the aria-label.
  * Sizes from the designs: 36 (calendar arrows, close), 40 (back), 44 (bell, avatar link),
- * 46/48 (send), 60 (+5 / End), 84 (play / pause).
+ * 46/48 (send), 60 (+5 / End), 84 (play / pause); desktop focus timer 64 and 92.
  */
-export type IconButtonSize = 36 | 40 | 44 | 46 | 48 | 60 | 84;
+export type IconButtonSize = 36 | 40 | 44 | 46 | 48 | 60 | 64 | 84 | 92;
 export type IconButtonTone = "soft" | "white" | "primary";
 
 const SIZE: Record<IconButtonSize, string> = {
@@ -17,7 +17,9 @@ const SIZE: Record<IconButtonSize, string> = {
   46: "size-11.5",
   48: "size-12",
   60: "size-15",
+  64: "size-16",
   84: "size-21",
+  92: "size-23",
 };
 
 const TONE: Record<IconButtonTone, string> = {

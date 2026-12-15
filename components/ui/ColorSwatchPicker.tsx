@@ -7,7 +7,8 @@ import { PlusIcon } from "./icons";
 /**
  * Pick one colour.
  * - "row": 34px swatches 14px apart, plus an optional dashed "Custom colour" button (Add task sheet)
- * - "grid": 6 columns, square swatches filling the width (Task colours palette)
+ * - "grid": 6 columns, square swatches filling the width (Task colours palette); 10px gaps,
+ *   12px on desktop (`wide`)
  * The selected swatch gets a white gap and a ring in its own colour (allowed by the spec).
  */
 type Props = {
@@ -16,18 +17,19 @@ type Props = {
   value: string;
   onChange: (hex: string) => void;
   layout?: "row" | "grid";
+  wide?: boolean;
   /** Shows the dashed + button after the swatches (row layout only). */
   onCustom?: () => void;
   /** Accessible names; defaults to the palette name ("Blue"). */
   names?: readonly string[];
 };
 
-export function ColorSwatchPicker({ label, colors, value, onChange, layout = "row", onCustom, names }: Props) {
+export function ColorSwatchPicker({ label, colors, value, onChange, layout = "row", wide, onCustom, names }: Props) {
   return (
     <div
       role="radiogroup"
       aria-label={label}
-      className={cn(layout === "row" ? "flex flex-wrap gap-3.5" : "grid grid-cols-6 gap-2.5")}
+      className={cn(layout === "row" ? "flex flex-wrap gap-3.5" : cn("grid grid-cols-6", wide ? "gap-3" : "gap-2.5"))}
     >
       {colors.map((hex, i) => {
         const selected = hex.toLowerCase() === value.toLowerCase();

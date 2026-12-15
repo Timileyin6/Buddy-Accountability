@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import { cn } from "@/lib/utils/cn";
 import { ChevronRightIcon } from "./icons";
 import { Toggle } from "./Toggle";
@@ -9,16 +9,24 @@ import { Toggle } from "./Toggle";
 /**
  * Settings rows.
  * - Inside <SettingsGroup> (grey card, Settings screen): a value with a chevron, or a toggle,
- *   with an optional grey hint under the label.
+ *   with an optional grey hint under the label. `desktop` (DesktopSettings): 18px sides, 8px under
+ *   the heading, 57px rows (56 + divider) and 12px hints; the rows read it from the group.
  * - variant "list" (Profile): plain 53px rows (52 + the divider, as the design renders) with a
  *   value or extra content on the right. Rows in a group are 55px (54 + divider) for the same reason.
  */
-export function SettingsGroup({ title, children }: { title: string; children: ReactNode }) {
+const DesktopGroup = createContext(false);
+
+export function SettingsGroup({ title, desktop = false, children }: { title: string; desktop?: boolean; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-1.5">
+    <section className={cn("flex flex-col", desktop ? "gap-2" : "gap-1.5")}>
       <h2 className="text-12 font-semibold tracking-[0.5px] text-muted uppercase">{title}</h2>
-      <div className="rounded-18 bg-surface px-4 [&>*:not(:last-child)]:border-b [&>*:not(:last-child)]:border-grid-e9">
-        {children}
+      <div
+        className={cn(
+          "rounded-18 bg-surface [&>*:not(:last-child)]:border-b [&>*:not(:last-child)]:border-grid-e9",
+          desktop ? "px-4.5" : "px-4",
+        )}
+      >
+        <DesktopGroup.Provider value={desktop}>{children}</DesktopGroup.Provider>
       </div>
     </section>
   );
@@ -38,6 +46,7 @@ type ListRow = {
 };
 
 export function SettingsRow(props: ValueRow | ToggleRow | ListRow) {
+  const desktop = useContext(DesktopGroup);
   if (props.kind === "list") {
     const cls = cn(
       "flex h-13.25 w-full items-center justify-between border-b border-divider text-left text-14 last:border-b-0",
@@ -61,13 +70,15 @@ export function SettingsRow(props: ValueRow | ToggleRow | ListRow) {
   const text = (
     <span className="flex-1 py-2">
       <span className="block text-14">{props.label}</span>
-      {props.hint && <span className="block text-11 leading-[1.4] text-muted">{props.hint}</span>}
+      {props.hint && (
+        <span className={cn("block leading-[1.4] text-muted", desktop ? "text-12" : "text-11")}>{props.hint}</span>
+      )}
     </span>
   );
 
   if (props.kind === "toggle") {
     return (
-      <div className="flex min-h-13.75 items-center gap-3">
+      <div className={cn("flex items-center gap-3", desktop ? "min-h-14.25" : "min-h-13.75")}>
         {text}
         <Toggle label={props.label} checked={props.checked} onChange={props.onChange} />
       </div>
@@ -80,7 +91,7 @@ export function SettingsRow(props: ValueRow | ToggleRow | ListRow) {
       <ChevronRightIcon size={14} className="text-icon" />
     </span>
   );
-  const cls = "flex min-h-13.75 w-full items-center gap-3 text-left";
+  const cls = cn("flex w-full items-center gap-3 text-left", desktop ? "min-h-14.25" : "min-h-13.75");
   return props.href ? (
     <Link href={props.href} className={cls}>
       {text}

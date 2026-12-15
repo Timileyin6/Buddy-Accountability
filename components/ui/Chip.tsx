@@ -64,21 +64,26 @@ export function Chip({ variant = "outline", size = "phone", color, selected, onC
  * Category label with a dot.
  * - background "white" on tinted headers (Task details), "tint" on white (focus timer)
  * - "status": the grey "Notifications paused" pill (32px) with a small dot
+ * `large`: the desktop focus timer's sizes (tint 30px / 13px text, status 34px).
+ * `center`: centred in a column (focus timer); otherwise it keeps its own width at the start.
  */
 type PillProps = {
   name: string;
   color: string;
   background?: "white" | "tint" | "status";
+  large?: boolean;
+  center?: boolean;
 };
 
-export function CategoryPill({ name, color, background = "white" }: PillProps) {
+export function CategoryPill({ name, color, background = "white", large, center }: PillProps) {
   const status = background === "status";
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 text-12 font-medium",
-        !status && "self-start",
-        status ? "h-8 bg-chip" : "h-7",
+        "inline-flex shrink-0 items-center gap-1.5 rounded-full font-medium",
+        !status && (center ? "self-center" : "self-start"),
+        large ? "px-3.5" : "px-3",
+        status ? (large ? "h-8.5 bg-chip text-12" : "h-8 bg-chip text-12") : large ? "h-7.5 text-13" : "h-7 text-12",
         background === "white" && "bg-white",
       )}
       style={background === "tint" ? { background: tint(color, "card") } : undefined}

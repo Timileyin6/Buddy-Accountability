@@ -1,8 +1,10 @@
 "use client";
 
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { BottomSheet, Sidebar, type Tab } from "@/components/ui";
+import { BottomSheet, Sidebar, SidebarCategories, type Tab } from "@/components/ui";
+import { BackButton } from "@/components/screens/BackButton";
 import { AddTaskForm } from "@/components/screens/home/AddTaskForm";
+import { useCategories } from "@/lib/data/store";
 import { cn } from "@/lib/utils/cn";
 
 /**
@@ -47,5 +49,47 @@ export function DesktopFrame({ active, compact, sidebar, onNewTask, children }: 
 export function DesktopMain({ className, children }: { className?: string; children: ReactNode }) {
   return (
     <main className={cn("flex min-w-0 flex-1 flex-col overflow-y-auto", className ?? "gap-6.5 px-9 py-8")}>{children}</main>
+  );
+}
+
+/**
+ * Notifications, Settings and Task colours on desktop: a normal page beside the sidebar
+ * (DECISIONS → Missing screens) with Back, a 30px title and the content up to `width` wide.
+ */
+export function DesktopSubpage({
+  active,
+  title,
+  subtitle,
+  fallback,
+  right,
+  width,
+  children,
+}: {
+  active: Tab;
+  title: string;
+  subtitle?: string;
+  fallback: string;
+  right?: ReactNode;
+  /** 760px (Notifications) or 980px (Settings, Task colours) */
+  width: 760 | 980;
+  children: ReactNode;
+}) {
+  const categories = useCategories();
+  return (
+    <DesktopFrame active={active} sidebar={<SidebarCategories categories={categories} />}>
+      <DesktopMain className="px-9 py-8">
+        <div className={cn("flex flex-col", width === 760 ? "max-w-190 gap-6" : "max-w-245 gap-6.5")}>
+          <div className="flex items-center gap-3.5">
+            <BackButton fallback={fallback} />
+            <div className="flex-1">
+              <h1 className="text-30 font-semibold tracking-[-0.4px]">{title}</h1>
+              {subtitle && <p className="text-14 text-muted">{subtitle}</p>}
+            </div>
+            {right}
+          </div>
+          {children}
+        </div>
+      </DesktopMain>
+    </DesktopFrame>
   );
 }

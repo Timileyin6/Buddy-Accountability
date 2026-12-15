@@ -118,3 +118,59 @@ test("Profile: range switch and Settings link", async ({ page }) => {
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page).toHaveURL(/\/settings$/);
 });
+
+const TASK = "/tasks/t-12-14-2";
+
+test("Task details: side panel over Home; Esc closes Edit first, then the panel", async ({ page }) => {
+  await page.goto("/");
+  await page.goto(TASK);
+  const panel = page.getByRole("dialog", { name: "Literature review" });
+  await expect(panel).toBeVisible();
+  expect(Math.round((await panel.boundingBox())!.width)).toBe(440);
+  await expect(page.getByRole("heading", { name: "Good afternoon, Fiyin" })).toBeVisible();
+
+  await panel.getByRole("button", { name: "Edit" }).click();
+  const edit = page.getByRole("dialog", { name: "Edit task" });
+  await expect(edit).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(edit).toBeHidden();
+  await expect(panel).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await expect(page).toHaveURL(/\/$/);
+
+  await page.goto(TASK);
+  await expect(panel).toBeVisible();
+  await page.mouse.click(200, 450);
+  await expect(panel).toBeHidden();
+});
+
+test("Focus timer: desktop view runs, pauses and ends", async ({ page }) => {
+  await page.goto(`${TASK}/focus`);
+  await expect(page.getByText(/^Focusing · ends/)).toBeVisible();
+  await page.getByRole("button", { name: "Pause" }).click();
+  await expect(page.getByRole("button", { name: "Start" })).toBeVisible();
+  await page.getByRole("button", { name: "End", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Nice work" })).toBeVisible();
+});
+
+test("Notifications, Settings and Task colours use the sidebar layout", async ({ page }) => {
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await page.goto("/notifications");
+  await expect(nav).toBeVisible();
+  const unread = page.getByText("Unread").filter({ visible: true });
+  await expect(unread).toHaveCount(3);
+  await page.getByRole("button", { name: "Mark all read" }).click();
+  await expect(unread).toHaveCount(0);
+
+  await page.goto("/settings");
+  await expect(nav.getByRole("link", { name: "Profile" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("switch", { name: "Weekly summary" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign out" })).toHaveAttribute("href", "/sign-in");
+
+  await page.goto("/settings/colours");
+  await expect(page.getByText("Click a category to change its colour")).toBeVisible();
+  await page.getByRole("radio", { name: "Teal" }).click();
+  await expect(page.getByRole("radio", { name: "Teal" })).toHaveAttribute("aria-checked", "true");
+});

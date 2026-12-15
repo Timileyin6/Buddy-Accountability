@@ -10,9 +10,9 @@ const TASK = "/tasks/t-12-14-2";
 test("Task details: steps, add a step, edit, focus link", async ({ page }) => {
   await page.goto(TASK);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Literature review");
-  await expect(page.getByText("2 of 4 done")).toBeVisible();
+  await expect(page.getByText("2 of 4 done").filter({ visible: true })).toBeVisible();
   await page.getByRole("checkbox", { name: "Write a summary of each" }).click();
-  await expect(page.getByText("3 of 4 done")).toBeVisible();
+  await expect(page.getByText("3 of 4 done").filter({ visible: true })).toBeVisible();
 
   await page.getByRole("button", { name: "+ Add a step" }).click();
   await page.getByLabel("New step").fill("Email advisor");
@@ -31,23 +31,26 @@ test("Task details: steps, add a step, edit, focus link", async ({ page }) => {
 test("Focus timer: starts at the time left, +5, play/pause, End, break", async ({ page }) => {
   await page.goto(`${TASK}/focus`);
   const timer = page.getByRole("timer");
-  // 12:30–1:30 PM task at 12:55 → 35 minutes left (DECISIONS → Focus timer length)
-  await expect(timer).toHaveText("35:00");
-  await page.getByRole("button", { name: "Add 5 minutes" }).click();
-  await expect(timer).toHaveText("40:00");
-  await page.getByRole("button", { name: "Start" }).click();
-  await expect(page.getByText("Focusing")).toBeVisible();
-  await expect(timer).not.toHaveText("40:00", { timeout: 3000 });
+  // 12:30–1:30 PM task at 12:55 → 35 minutes left (DECISIONS → Focus timer length).
+  // It starts running straight away, as in the design.
+  await expect(timer).toHaveText(/^(35:00|34:5\d)$/);
+  await expect(page.getByText("Focusing").filter({ visible: true })).toBeVisible();
   await page.getByRole("button", { name: "Pause" }).click();
-  await expect(page.getByText("Paused · tap play")).toBeVisible();
+  await expect(page.getByText("Paused · tap play").filter({ visible: true })).toBeVisible();
+  const paused = await timer.textContent();
+  await page.getByRole("button", { name: "Add 5 minutes" }).click();
+  const [m, sec] = paused!.split(":").map(Number);
+  await expect(timer).toHaveText(`${m + 5}:${String(sec).padStart(2, "0")}`);
+  await page.getByRole("button", { name: "Start" }).click();
+  await expect(page.getByText("Focusing").filter({ visible: true })).toBeVisible();
 
   await page.getByRole("button", { name: "End", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Nice work" })).toBeVisible();
   await page.getByRole("button", { name: "Take a 5 min break, then continue" }).click();
   await expect(timer).toHaveText(/^0[45]:\d\d$/);
-  await expect(page.getByText("On a break")).toBeVisible();
+  await expect(page.getByText("On a break").filter({ visible: true })).toBeVisible();
   await page.getByRole("button", { name: "End break" }).click();
-  await expect(page.getByText("Focusing")).toBeVisible();
+  await expect(page.getByText("Focusing").filter({ visible: true })).toBeVisible();
 });
 
 test("Focus timer: Mark task as done goes Home", async ({ page }) => {
@@ -59,11 +62,11 @@ test("Focus timer: Mark task as done goes Home", async ({ page }) => {
 
 test("Notifications: mark all read and inline actions", async ({ page }) => {
   await page.goto("/notifications");
-  await expect(page.getByText("Unread")).toHaveCount(3);
+  await expect(page.getByText("Unread").filter({ visible: true })).toHaveCount(3);
   await page.getByRole("button", { name: "Not now" }).click();
   await expect(page.getByRole("button", { name: "Plan it" })).toHaveCount(0);
   await page.getByRole("button", { name: "Mark all read" }).click();
-  await expect(page.getByText("Unread")).toHaveCount(0);
+  await expect(page.getByText("Unread").filter({ visible: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Start" }).click();
   await expect(page).toHaveURL(/\/tasks\/t-12-14-4\/focus$/);
 });

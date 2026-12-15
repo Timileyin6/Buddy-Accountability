@@ -5,8 +5,11 @@ import { useEffect, useRef } from "react";
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/** Open modals, newest last: only the top one answers Esc and Tab (e.g. Edit over Task details). */
+const stack: object[] = [];
+
 /**
- * Behaviour shared by BottomSheet and FullScreenModal while open:
+ * Behaviour shared by BottomSheet, FullScreenModal and SidePanel while open:
  * focus moves inside, Tab stays inside, Esc closes, the page behind doesn't scroll,
  * and focus returns to whatever opened it.
  */
@@ -20,12 +23,15 @@ export function useModal<T extends HTMLElement>(open: boolean, onClose: () => vo
 
   useEffect(() => {
     if (!open) return;
+    const me = {};
+    stack.push(me);
     const opener = document.activeElement as HTMLElement | null;
     const box = ref.current;
     const items = () => Array.from(box?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []);
     (items()[0] ?? box)?.focus();
 
     const onKey = (e: KeyboardEvent) => {
+      if (stack[stack.length - 1] !== me) return;
       if (e.key === "Escape") {
         e.stopPropagation();
         onCloseRef.current();
@@ -50,6 +56,7 @@ export function useModal<T extends HTMLElement>(open: boolean, onClose: () => vo
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
+      stack.splice(stack.indexOf(me), 1);
       document.body.style.overflow = prevOverflow;
       opener?.focus?.();
     };

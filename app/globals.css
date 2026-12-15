@@ -115,6 +115,7 @@
   --text-28: 28px;
   --text-30: 30px;
   --text-54: 54px; /* focus timer clock */
+  --text-68: 68px; /* desktop focus timer clock */
 
   /* Only the three weights in the spec */
   --font-weight-*: initial;

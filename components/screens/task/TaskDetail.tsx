@@ -2,13 +2,17 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { BottomSheet, Button, CategoryPill, Checkbox, EmptyState } from "@/components/ui";
-import { BackButton } from "@/components/screens/BackButton";
+import { BottomSheet, Button, CategoryPill, Checkbox, CloseIcon, EmptyState, SidePanel } from "@/components/ui";
+import { AppShell } from "@/components/screens/AppShell";
+import { BackButton, useGoBack } from "@/components/screens/BackButton";
 import { AddTaskForm } from "@/components/screens/home/AddTaskForm";
+import { HomeDesktop } from "@/components/screens/home/HomeDesktop";
 import { whenLabel } from "@/lib/data/format";
 import { useActions, useNow, useSettings, useTask } from "@/lib/data/store";
 import type { Repeat, TaskView } from "@/lib/data/types";
+import { cn } from "@/lib/utils/cn";
 import { tint } from "@/lib/utils/color";
+import { useIsDesktop } from "@/lib/utils/use-desktop";
 
 const REPEAT: Record<Repeat, string> = {
   none: "Never",
@@ -137,32 +141,61 @@ export function TaskNotes({ notes }: { notes: string }) {
 
 export function TaskDetail({ id }: { id: string }) {
   const task = useTask(id);
-  return task ? <TaskDetailPhone task={task} /> : <MissingTask />;
+  const desktop = useIsDesktop();
+  const close = useGoBack("/");
+  if (!task) return <MissingTask />;
+  // Desktop: a panel from the right over Home (DECISIONS → Missing screens, DesktopTaskDetail).
+  return (
+    <AppShell
+      phone={<TaskDetailBody task={task} size="phone" />}
+      desktop={
+        <>
+          <HomeDesktop empty={false} focusChat={false} />
+          <SidePanel open={desktop} onClose={close} label={task.title}>
+            <TaskDetailBody task={task} size="desktop" />
+          </SidePanel>
+        </>
+      }
+    />
+  );
 }
 
-function TaskDetailPhone({ task }: { task: TaskView }) {
+/** Header on the category tint, facts, steps, notes, Delete; Start focus and Mark as done at the bottom. */
+function TaskDetailBody({ task, size }: { task: TaskView; size: "phone" | "desktop" }) {
   const router = useRouter();
   const now = useNow();
   const { setDone, deleteTask } = useActions();
   const [editing, setEditing] = useState(false);
+  const desktop = size === "desktop";
 
   return (
-    <div className="flex h-dvh flex-col">
-      <header className="flex flex-col gap-4.5 px-5 pt-5 pb-6" style={{ background: tint(task.category.color, "card") }}>
+    <div className={cn("flex flex-col", desktop ? "h-full" : "h-dvh")}>
+      <header
+        className={cn("flex flex-col gap-4.5", desktop ? "px-7 py-6" : "px-5 pt-5 pb-6")}
+        style={{ background: tint(task.category.color, "card") }}
+      >
         <div className="flex justify-between">
-          <BackButton fallback="/" tone="white" />
+          {desktop ? (
+            <BackButton fallback="/" label="Close" tone="white" icon={<CloseIcon size={16} />} />
+          ) : (
+            <BackButton fallback="/" tone="white" />
+          )}
           <Button size={40} variant="white" radius="full" textSize={13} onClick={() => setEditing(true)}>
             Edit
           </Button>
         </div>
         <div className="flex flex-col gap-2">
           <CategoryPill name={task.category.name} color={task.category.color} />
-          <h1 className="text-26 leading-[1.25] font-semibold">{task.title}</h1>
+          {desktop ? (
+            <h2 className="text-26 leading-[1.25] font-semibold">{task.title}</h2>
+          ) : (
+            <h1 className="text-26 leading-[1.25] font-semibold">{task.title}</h1>
+          )}
           <p className="text-14 text-secondary">{whenLabel(task.start, task.end, now)}</p>
         </div>
       </header>
 
-      <main className="flex min-h-0 flex-1 flex-col gap-5.5 overflow-y-auto p-5">
+      <main className={cn("flex min-h-0 flex-1 flex-col gap-5.5 overflow-y-auto", desktop ? "px-7 py-5.5" : "p-5")}>
         <TaskFacts task={task} />
         <TaskSteps task={task} />
         <TaskNotes notes={task.notes} />
@@ -178,7 +211,7 @@ function TaskDetailPhone({ task }: { task: TaskView }) {
         </Button>
       </main>
 
-      <footer className="flex gap-2.5 border-t border-divider px-5 pt-3 pb-7">
+      <footer className={cn("flex gap-2.5 border-t border-divider", desktop ? "px-7 pt-3.5 pb-6" : "px-5 pt-3 pb-7")}>
         <Button href={`/tasks/${task.id}/focus`} variant="outline" size={52} radius={16} textSize={14} weight="medium" padding="px-4.5">
           Start focus
         </Button>

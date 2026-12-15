@@ -2,7 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui";
+import { AppShell } from "@/components/screens/AppShell";
 import { SubpageHeader } from "@/components/screens/BackButton";
+import { DesktopSubpage } from "@/components/screens/DesktopFrame";
 import { useActions, useNotifications } from "@/lib/data/store";
 import type { AppNotification } from "@/lib/data/types";
 import { cn } from "@/lib/utils/cn";
@@ -39,17 +41,28 @@ export function NotificationList({ surface = "phone" }: { surface?: "phone" | "d
               <h2 className="text-12 font-semibold tracking-[0.5px] text-muted uppercase">{g.title}</h2>
               <ul className="flex flex-col gap-2">
                 {g.items.map((n) => (
-                  <li key={n.id} className={cn("flex gap-3 rounded-18 p-3.5", n.unread ? "bg-surface" : "bg-white", desktop && "items-start gap-3.5 px-4.5 py-4")}>
+                  <li
+                    key={n.id}
+                    className={cn(
+                      "flex rounded-18",
+                      desktop ? "gap-3.5 px-4.5 py-4" : "gap-3 p-3.5",
+                      n.unread ? "bg-surface" : "bg-white",
+                    )}
+                  >
                     <span
                       aria-hidden="true"
-                      className={cn("flex size-10 shrink-0 items-center justify-center rounded-full text-14 font-semibold", !n.color && "bg-chip")}
+                      className={cn(
+                        "flex shrink-0 items-center justify-center rounded-full text-14 font-semibold",
+                        desktop ? "size-11" : "size-10",
+                        !n.color && "bg-chip",
+                      )}
                       style={n.color ? { background: tint(n.color, "avatar") } : undefined}
                     >
                       {n.mark}
                     </span>
                     <div className="flex flex-1 flex-col gap-1">
                       <p className="text-14 leading-[1.45]">{n.text}</p>
-                      <p className="text-11 text-muted">{n.when}</p>
+                      <p className={cn("text-muted", desktop ? "text-12" : "text-11")}>{n.when}</p>
                       {n.actions && (
                         <div className="mt-1.5 flex gap-2">
                           <Button size={34} onClick={() => act(n, 0)}>
@@ -76,10 +89,11 @@ export function NotificationList({ surface = "phone" }: { surface?: "phone" | "d
   );
 }
 
-export function MarkAllRead() {
+/** Phone 36px; desktop 40px, round, 13px text. */
+export function MarkAllRead({ desktop }: { desktop?: boolean }) {
   const { markAllRead } = useActions();
   return (
-    <Button size={36} variant="soft" onClick={markAllRead}>
+    <Button size={desktop ? 40 : 36} variant="soft" radius="full" textSize={desktop ? 13 : undefined} onClick={markAllRead}>
       Mark all read
     </Button>
   );
@@ -87,11 +101,20 @@ export function MarkAllRead() {
 
 export function NotificationsScreen() {
   return (
-    <div className="flex h-dvh flex-col">
-      <SubpageHeader title="Notifications" fallback="/" right={<MarkAllRead />} />
-      <main className="flex min-h-0 flex-1 flex-col gap-4.5 overflow-y-auto px-5 pb-6">
-        <NotificationList />
-      </main>
-    </div>
+    <AppShell
+      phone={
+        <div className="flex h-dvh flex-col">
+          <SubpageHeader title="Notifications" fallback="/" right={<MarkAllRead />} />
+          <main className="flex min-h-0 flex-1 flex-col gap-4.5 overflow-y-auto px-5 pb-6">
+            <NotificationList />
+          </main>
+        </div>
+      }
+      desktop={
+        <DesktopSubpage active="home" title="Notifications" fallback="/" width={760} right={<MarkAllRead desktop />}>
+          <NotificationList surface="desktop" />
+        </DesktopSubpage>
+      }
+    />
   );
 }

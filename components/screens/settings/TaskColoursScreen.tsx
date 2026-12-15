@@ -2,7 +2,9 @@
 
 import { useState, type FormEvent } from "react";
 import { BottomSheet, Button, ColorSwatchPicker, TextField } from "@/components/ui";
+import { AppShell } from "@/components/screens/AppShell";
 import { SubpageHeader } from "@/components/screens/BackButton";
+import { DesktopSubpage } from "@/components/screens/DesktopFrame";
 import { CATEGORY_TASK_COUNTS } from "@/lib/data/mock";
 import { useActions, useCategories } from "@/lib/data/store";
 import type { Category } from "@/lib/data/types";
@@ -12,16 +14,17 @@ import { PALETTE, tint } from "@/lib/utils/color";
 const COLORS: string[] = PALETTE.map((p) => p.hex);
 const NAMES = PALETTE.map((p) => p.name);
 
-function CategoryCard({ c, open, onToggle }: { c: Category; open: boolean; onToggle: () => void }) {
+/** Desktop: 64px rows, 18px sides, 12px between swatches (DesktopTaskColours). */
+function CategoryCard({ c, open, onToggle, desktop }: { c: Category; open: boolean; onToggle: () => void; desktop: boolean }) {
   const { setCategoryColor } = useActions();
   const count = CATEGORY_TASK_COUNTS[c.id] ?? 0;
   return (
-    <div className={cn("overflow-hidden rounded-18 border-[1.5px]", open ? "border-primary" : "border-divider")}>
+    <div className={cn("overflow-hidden rounded-18 border-[1.5px]", open ? "border-primary" : "border-divider", desktop && "self-start")}>
       <button
         type="button"
         aria-expanded={open}
         onClick={onToggle}
-        className="flex min-h-15 w-full items-center gap-3.5 bg-white px-4 text-left"
+        className={cn("flex w-full items-center gap-3.5 bg-white text-left", desktop ? "min-h-16 px-4.5" : "min-h-15 px-4")}
       >
         <span aria-hidden="true" className="size-7 rounded-9" style={{ background: c.color }} />
         <span className="flex-1 text-15 font-medium">{c.name}</span>
@@ -30,9 +33,10 @@ function CategoryCard({ c, open, onToggle }: { c: Category; open: boolean; onTog
         </span>
       </button>
       {open && (
-        <div className="flex flex-col gap-3 px-4 pt-1 pb-4">
+        <div className={cn("flex flex-col pt-1", desktop ? "gap-3.5 px-4.5 pb-4.5" : "gap-3 px-4 pb-4")}>
           <ColorSwatchPicker
             layout="grid"
+            wide={desktop}
             label={`Colour for ${c.name}`}
             colors={COLORS}
             names={NAMES}
@@ -83,19 +87,29 @@ export function NewCategorySheet({ open, onClose }: { open: boolean; onClose: ()
   );
 }
 
-export function CategoryList() {
+export function CategoryList({ desktop = false }: { desktop?: boolean }) {
   const categories = useCategories();
   const [open, setOpen] = useState<string | null>(categories[0]?.id ?? null);
   const [adding, setAdding] = useState(false);
   return (
     <>
       {categories.map((c) => (
-        <CategoryCard key={c.id} c={c} open={open === c.id} onToggle={() => setOpen(open === c.id ? null : c.id)} />
+        <CategoryCard
+          key={c.id}
+          c={c}
+          desktop={desktop}
+          open={open === c.id}
+          onToggle={() => setOpen(open === c.id ? null : c.id)}
+        />
       ))}
       <button
         type="button"
         onClick={() => setAdding(true)}
-        className="h-14 shrink-0 rounded-18 border-[1.5px] border-dashed border-(--color-dashed) bg-white text-14 font-medium text-secondary"
+        className={cn(
+          "shrink-0 rounded-18 border-[1.5px] border-dashed border-(--color-dashed) bg-white text-14 font-medium text-secondary",
+          // The design's 64px leaves out the border: 67px on screen.
+          desktop ? "h-16.75" : "h-14",
+        )}
       >
         + New category
       </button>
@@ -106,11 +120,28 @@ export function CategoryList() {
 
 export function TaskColoursScreen() {
   return (
-    <div className="flex h-dvh flex-col">
-      <SubpageHeader title="Task colours" subtitle="Tap a category to change its colour" fallback="/profile" />
-      <main className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-5 pb-6">
-        <CategoryList />
-      </main>
-    </div>
+    <AppShell
+      phone={
+        <div className="flex h-dvh flex-col">
+          <SubpageHeader title="Task colours" subtitle="Tap a category to change its colour" fallback="/profile" />
+          <main className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-5 pb-6">
+            <CategoryList />
+          </main>
+        </div>
+      }
+      desktop={
+        <DesktopSubpage
+          active="profile"
+          title="Task colours"
+          subtitle="Click a category to change its colour"
+          fallback="/profile"
+          width={980}
+        >
+          <div className="grid grid-cols-2 gap-3.5">
+            <CategoryList desktop />
+          </div>
+        </DesktopSubpage>
+      }
+    />
   );
 }

@@ -18,6 +18,7 @@ export { NowCard } from "./NowCard";
 export { ProgressBar } from "./ProgressBar";
 export { SegmentedControl } from "./SegmentedControl";
 export { SettingsGroup, SettingsList, SettingsRow } from "./SettingsRow";
+export { SidePanel } from "./SidePanel";
 export { Sidebar, SidebarCategories, SidebarSection, Logo } from "./Sidebar";
 export { StatTile } from "./StatTile";
 export { TaskRow } from "./TaskRow";

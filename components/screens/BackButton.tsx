@@ -4,6 +4,12 @@ import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { BackIcon, IconButton, type IconButtonTone } from "@/components/ui";
 
+/** Back to the previous page, or to `fallback` when the page was opened directly. */
+export function useGoBack(fallback: string) {
+  const router = useRouter();
+  return () => (window.history.length > 1 ? router.back() : router.push(fallback));
+}
+
 /**
  * Round Back (or Close) button for screens opened from several places (Task details can be
  * opened from Home, Calendar or Notifications). Goes back in history, or to `fallback` when
@@ -14,20 +20,18 @@ export function BackButton({
   label = "Back",
   tone = "soft",
   icon,
+  size = 40,
 }: {
   fallback: string;
   label?: string;
   tone?: IconButtonTone;
   icon?: ReactNode;
+  /** 44 on the desktop focus timer */
+  size?: 40 | 44;
 }) {
-  const router = useRouter();
+  const goBack = useGoBack(fallback);
   return (
-    <IconButton
-      label={label}
-      size={40}
-      tone={tone}
-      onClick={() => (window.history.length > 1 ? router.back() : router.push(fallback))}
-    >
+    <IconButton label={label} size={size} tone={tone} onClick={goBack}>
       {icon ?? <BackIcon size={18} />}
     </IconButton>
   );

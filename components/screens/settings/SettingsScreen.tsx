@@ -1,7 +1,9 @@
 "use client";
 
 import { Button, SettingsGroup, SettingsRow } from "@/components/ui";
+import { AppShell } from "@/components/screens/AppShell";
 import { SubpageHeader } from "@/components/screens/BackButton";
+import { DesktopSubpage } from "@/components/screens/DesktopFrame";
 import { durationLabel } from "@/lib/data/format";
 import { useActions, useSettings } from "@/lib/data/store";
 import type { Settings } from "@/lib/data/types";
@@ -13,21 +15,21 @@ const LENGTHS = [30, 45, 60, 90, 120];
  * start, default length, what friends see, every toggle); name, email, password, working
  * hours, download and delete are finished in Phase 14.
  */
-export function useSettingsGroups() {
+export function useSettingsGroups(desktop = false) {
   const s = useSettings();
   const { updateSettings } = useActions();
   const toggle = (key: keyof Settings) => (on: boolean) => updateSettings({ [key]: on });
 
   return {
     account: (
-      <SettingsGroup title="Account">
+      <SettingsGroup title="Account" desktop={desktop}>
         <SettingsRow kind="value" label="Name" value={s.name} />
         <SettingsRow kind="value" label="Email" value={s.email} />
         <SettingsRow kind="value" label="Password" value="Change" />
       </SettingsGroup>
     ),
     planning: (
-      <SettingsGroup title="Planning">
+      <SettingsGroup title="Planning" desktop={desktop}>
         <SettingsRow
           kind="value"
           label="Week starts on"
@@ -53,7 +55,7 @@ export function useSettingsGroups() {
       </SettingsGroup>
     ),
     notifications: (
-      <SettingsGroup title="Notifications">
+      <SettingsGroup title="Notifications" desktop={desktop}>
         <SettingsRow
           kind="toggle"
           label="Task reminders"
@@ -62,14 +64,24 @@ export function useSettingsGroups() {
           onChange={toggle("reminders")}
         />
         <SettingsRow kind="toggle" label="Morning summary" hint="Your day at a glance at 7 AM" checked={s.morningSummary} onChange={toggle("morningSummary")} />
+        {/* DECISIONS #4: weekly summary and streak notifications, each with a toggle (as DesktopSettings). */}
+        <SettingsRow
+          kind="toggle"
+          label="Weekly summary"
+          hint="Your week in review, Sundays at 6 PM"
+          checked={s.weeklySummary}
+          onChange={toggle("weeklySummary")}
+        />
+        <SettingsRow kind="toggle" label="Streak alerts" hint="When you reach a new streak" checked={s.streakAlerts} onChange={toggle("streakAlerts")} />
         <SettingsRow kind="toggle" label="Friend activity" hint="Cheers, nudges and new partners" checked={s.friendActivity} onChange={toggle("friendActivity")} />
       </SettingsGroup>
     ),
     privacy: (
-      <SettingsGroup title="Privacy and AI">
+      <SettingsGroup title="Privacy and AI" desktop={desktop}>
         <SettingsRow
           kind="value"
           label="Friends can see"
+          hint={desktop ? "Default for all partners. Change one partner from their page." : undefined}
           value={s.shareLevel === "full" ? "Task names" : "Busy or free only"}
           onClick={() => updateSettings({ shareLevel: s.shareLevel === "full" ? "busy" : "full" })}
         />
@@ -84,7 +96,7 @@ export function useSettingsGroups() {
       </SettingsGroup>
     ),
     remove: (
-      <Button size={50} variant="danger" fullWidth>
+      <Button size={50} variant="danger" fullWidth={!desktop} padding={desktop ? "px-6" : undefined}>
         Delete account
       </Button>
     ),
@@ -92,6 +104,10 @@ export function useSettingsGroups() {
 }
 
 export function SettingsScreen() {
+  return <AppShell phone={<SettingsPhone />} desktop={<SettingsDesktop />} />;
+}
+
+function SettingsPhone() {
   const g = useSettingsGroups();
   return (
     <div className="flex h-dvh flex-col">
@@ -104,5 +120,30 @@ export function SettingsScreen() {
         {g.remove}
       </main>
     </div>
+  );
+}
+
+/** DesktopSettings: two columns, then Sign out and Delete account. */
+function SettingsDesktop() {
+  const g = useSettingsGroups(true);
+  return (
+    <DesktopSubpage active="profile" title="Settings" fallback="/profile" width={980}>
+      <div className="grid grid-cols-2 items-start gap-6">
+        <div className="flex flex-col gap-6">
+          {g.account}
+          {g.planning}
+        </div>
+        <div className="flex flex-col gap-6">
+          {g.notifications}
+          {g.privacy}
+        </div>
+      </div>
+      <div className="flex gap-3">
+        <Button href="/sign-in" variant="outline" size={50} padding="px-6">
+          Sign out
+        </Button>
+        {g.remove}
+      </div>
+    </DesktopSubpage>
   );
 }

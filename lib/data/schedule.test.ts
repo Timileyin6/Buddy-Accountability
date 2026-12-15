@@ -1,0 +1,87 @@
+import { describe, expect, it } from "vitest";
+import { durationLabel, rangeLabel, clockLabel, parseIsoDay } from "./format";
+import { MOCK_NOW, TASKS } from "./mock";
+import { focusSeconds, happeningNow, minutesLeft, nextFreeSlot, progress, upNext } from "./schedule";
+
+const d = (h: number, m = 0) => new Date(2026, 11, 14, h, m);
+const task = (sh: number, sm: number, eh: number, em: number, done = false) => ({
+  start: d(sh, sm),
+  end: d(eh, em),
+  done,
+});
+
+describe("happening now and up next", () => {
+  it("matches the Home design with the sample data", () => {
+    const now = happeningNow(TASKS, MOCK_NOW);
+    expect(now?.title).toBe("Literature review");
+    expect(minutesLeft(now!, MOCK_NOW)).toBe(35);
+    expect(Math.round(progress(now!, MOCK_NOW) * 100)).toBe(42);
+    expect(upNext(TASKS, MOCK_NOW).map((t) => t.title)).toEqual(["UPS class", "Gym", "CFA reading", "Call home"]);
+  });
+
+  it("start is inclusive and end is exclusive", () => {
+    const t = task(12, 0, 13, 0);
+    expect(happeningNow([t], d(12))).toBe(t);
+    expect(happeningNow([t], d(13))).toBeNull();
+  });
+
+  it("skips done tasks", () => {
+    expect(happeningNow([task(12, 0, 13, 0, true)], d(12, 30))).toBeNull();
+    expect(upNext([task(14, 0, 15, 0, true)], d(12))).toEqual([]);
+  });
+});
+
+describe("focus timer length", () => {
+  it("is the task's length before it starts", () => {
+    expect(focusSeconds(task(14, 0, 15, 0), d(12))).toBe(3600);
+  });
+  it("is the time left once it has started", () => {
+    expect(focusSeconds(task(12, 30, 13, 30), d(12, 55))).toBe(35 * 60);
+  });
+});
+
+describe("next free slot", () => {
+  const busy = [task(13, 0, 14, 0), task(14, 0, 15, 30)];
+  it("starts at the next half hour after any clash", () => {
+    const s = nextFreeSlot(busy, d(12, 40), 60);
+    expect(s.start).toEqual(d(15, 30));
+  });
+  it("leaves 10 minutes after long tasks when buffer is on", () => {
+    const s = nextFreeSlot(busy, d(12, 40), 60, true);
+    expect(s.start).toEqual(d(15, 40));
+  });
+});
+
+describe("format", () => {
+  it("writes ranges and lengths like the designs", () => {
+    expect(rangeLabel(d(12, 30), d(13, 30))).toBe("12:30 – 1:30 PM");
+    expect(rangeLabel(d(11, 30), d(12, 30))).toBe("11:30 AM – 12:30 PM");
+    expect(durationLabel(90)).toBe("1 hr 30 min");
+    expect(durationLabel(90, "desktop")).toBe("1 hr 30");
+    expect(durationLabel(30)).toBe("30 min");
+    expect(clockLabel(1104)).toBe("18:24");
+  });
+  it("parses only real dates", () => {
+    expect(parseIsoDay("2026-12-14")).toEqual(new Date(2026, 11, 14));
+    expect(parseIsoDay("2026-02-31")).toBeNull();
+    expect(parseIsoDay("nope")).toBeNull();
+  });
+});
+
+describe("Add task fields", () => {
+  const day = new Date(2026, 11, 14);
+  it("reads time ranges", async () => {
+    const { parseTimeRange } = await import("./format");
+    expect(parseTimeRange("3:00 – 4:00 PM", day)).toEqual({ start: d(15), end: d(16) });
+    expect(parseTimeRange("11:30 – 12:30 PM", day)).toEqual({ start: d(11, 30), end: d(12, 30) });
+    expect(parseTimeRange("9 AM - 10:30 AM", day)).toEqual({ start: d(9), end: d(10, 30) });
+    expect(parseTimeRange("4 – 3 PM", day)).toBeNull();
+    expect(parseTimeRange("soon", day)).toBeNull();
+  });
+  it("reads dates", async () => {
+    const { parseShortDate } = await import("./format");
+    expect(parseShortDate("Mon, 14 Dec", day)).toEqual(day);
+    expect(parseShortDate("2 January", day)).toEqual(new Date(2026, 0, 2));
+    expect(parseShortDate("31 Feb", day)).toBeNull();
+  });
+});

@@ -1,0 +1,74 @@
+/**
+ * Rules from DESIGN_SPEC → Behaviours, as pure functions so they can be tested.
+ * - Happening now = the task whose start ≤ now < end. Progress = elapsed / duration.
+ * - Up next = the rest of today's tasks after now, in time order.
+ */
+import { isSameDay } from "date-fns";
+import type { Task } from "./types";
+
+export function byStart<T extends Pick<Task, "start">>(a: T, b: T): number {
+  return a.start.getTime() - b.start.getTime();
+}
+
+export function tasksOnDay<T extends Pick<Task, "start">>(tasks: T[], day: Date): T[] {
+  return tasks.filter((t) => isSameDay(t.start, day)).sort(byStart);
+}
+
+export function happeningNow<T extends Pick<Task, "start" | "end" | "done">>(tasks: T[], now: Date): T | null {
+  return tasks.find((t) => !t.done && t.start <= now && now < t.end) ?? null;
+}
+
+export function upNext<T extends Pick<Task, "start" | "done">>(tasks: T[], now: Date): T[] {
+  return tasksOnDay(tasks, now).filter((t) => t.start > now && !t.done);
+}
+
+/** 0 to 1 */
+export function progress(task: Pick<Task, "start" | "end">, now: Date): number {
+  const total = task.end.getTime() - task.start.getTime();
+  if (total <= 0) return 1;
+  return Math.min(1, Math.max(0, (now.getTime() - task.start.getTime()) / total));
+}
+
+/** Whole minutes until the end, never negative. */
+export function minutesLeft(task: Pick<Task, "end">, now: Date): number {
+  return Math.max(0, Math.round((task.end.getTime() - now.getTime()) / 60000));
+}
+
+/**
+ * Focus timer length in seconds (DECISIONS → Focus timer length): the task's length,
+ * or the time left if it has already started.
+ */
+export function focusSeconds(task: Pick<Task, "start" | "end">, now: Date): number {
+  const from = now > task.start && now < task.end ? now : task.start;
+  return Math.max(60, Math.round((task.end.getTime() - from.getTime()) / 1000));
+}
+
+/**
+ * Quick start (DECISIONS): the next free slot today of `minutes`, starting at the next
+ * half hour after now and skipping past tasks that overlap. With `buffer`, leave 10 minutes
+ * free after any task longer than an hour.
+ */
+export function nextFreeSlot(
+  tasks: Pick<Task, "start" | "end">[],
+  now: Date,
+  minutes: number,
+  buffer = false,
+): { start: Date; end: Date } {
+  const start = new Date(now);
+  start.setSeconds(0, 0);
+  start.setMinutes(start.getMinutes() <= 30 && start.getMinutes() > 0 ? 30 : start.getMinutes() === 0 ? 0 : 60);
+  const today = tasksOnDay(tasks, now);
+  let s = start;
+  for (let guard = 0; guard < 100; guard++) {
+    const e = new Date(s.getTime() + minutes * 60000);
+    const clash = today.find((t) => {
+      const long = t.end.getTime() - t.start.getTime() > 3600000;
+      const tEnd = new Date(t.end.getTime() + (buffer && long ? 10 * 60000 : 0));
+      return t.start < e && s < tEnd;
+    });
+    if (!clash) return { start: s, end: e };
+    const long = clash.end.getTime() - clash.start.getTime() > 3600000;
+    s = new Date(clash.end.getTime() + (buffer && long ? 10 * 60000 : 0));
+  }
+  return { start: s, end: new Date(s.getTime() + minutes * 60000) };
+}

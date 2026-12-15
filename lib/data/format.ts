@@ -1,0 +1,112 @@
+/** Date and time wording used across the screens, in the exact styles the designs use. */
+import { differenceInMinutes, format, isSameDay } from "date-fns";
+
+/** "2:00 PM" */
+export function timeLabel(d: Date): string {
+  return format(d, "h:mm a");
+}
+
+/** "12:30 – 1:30 PM", or "11:30 AM – 12:30 PM" when the halves differ. */
+export function rangeLabel(start: Date, end: Date): string {
+  const same = format(start, "a") === format(end, "a");
+  return `${format(start, same ? "h:mm" : "h:mm a")} – ${format(end, "h:mm a")}`;
+}
+
+/** Calendar blocks: "12:30 pm – 1:30 pm" (desktop) */
+export function rangeLabelLower(start: Date, end: Date): string {
+  return `${format(start, "h:mm")} ${format(start, "a").toLowerCase()} – ${format(end, "h:mm")} ${format(end, "a").toLowerCase()}`;
+}
+
+/** Calendar day lists: "12:30 PM – 1:30 PM" */
+export function rangeLabelFull(start: Date, end: Date): string {
+  return `${format(start, "h:mm a")} – ${format(end, "h:mm a")}`;
+}
+
+/** Up next on the phone: "1 hr", "1 hr 30 min", "30 min". Desktop drops "min" after hours ("1 hr 30"). */
+export function durationLabel(minutes: number, style: "phone" | "desktop" = "phone"): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h === 0) return `${m} min`;
+  if (m === 0) return `${h} hr`;
+  return style === "phone" ? `${h} hr ${m} min` : `${h} hr ${m}`;
+}
+
+export function minutesBetween(start: Date, end: Date): number {
+  return differenceInMinutes(end, start);
+}
+
+/** "Monday, 14 December" */
+export function longDate(d: Date): string {
+  return format(d, "EEEE, d MMMM");
+}
+
+/** "Mon, 14 Dec" (Add task date field) */
+export function shortDate(d: Date): string {
+  return format(d, "EEE, d MMM");
+}
+
+/** Task details: "Today · 12:30 – 1:30 PM" or "Tue 15 Dec · 9:00 – 10:30 AM" */
+export function whenLabel(start: Date, end: Date, now: Date): string {
+  const day = isSameDay(start, now) ? "Today" : format(start, "EEE d MMM");
+  return `${day} · ${rangeLabel(start, end)}`;
+}
+
+/** Decimal hours in the day: 12:30 → 12.5 (for the calendar grids). */
+export function decimalHours(d: Date): number {
+  return d.getHours() + d.getMinutes() / 60;
+}
+
+/** "18:24" from seconds. */
+export function clockLabel(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/** "21.5h", "8h" */
+export function hoursLabel(h: number): string {
+  return `${Number.isInteger(h) ? h : h.toFixed(1)}h`;
+}
+
+/** yyyy-MM-dd, for addresses like /calendar?date=2026-12-14 */
+export function isoDay(d: Date): string {
+  return format(d, "yyyy-MM-dd");
+}
+
+/** Parses yyyy-MM-dd as a local date; null if it is not one. */
+export function parseIsoDay(s: string | undefined | null): Date | null {
+  if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+  const [y, m, d] = s.split("-").map(Number);
+  const date = new Date(y, m - 1, d);
+  return date.getMonth() === m - 1 ? date : null;
+}
+
+/**
+ * Reads the Add task "Time" field: "3:00 – 4:00 PM", "9 – 10:30 AM", "11:30 AM – 12:30 PM".
+ * Returns start and end on `day`, or null if it can't be read or ends before it starts.
+ */
+export function parseTimeRange(text: string, day: Date): { start: Date; end: Date } | null {
+  const m = text
+    .trim()
+    .match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*[–—-]\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)$/i);
+  if (!m) return null;
+  const [, sh, sm = "0", sMer, eh, em = "0", eMer] = m;
+  const to24 = (h: number, mer: string) => (h % 12) + (mer.toLowerCase() === "pm" ? 12 : 0);
+  const make = (h: number, mi: number) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, mi);
+  if (+sh > 12 || +eh > 12 || +sm > 59 || +em > 59) return null;
+  const end = make(to24(+eh, eMer), +em);
+  let start = make(to24(+sh, sMer ?? eMer), +sm);
+  // "11:30 – 12:30 PM" means 11:30 AM.
+  if (!sMer && start >= end && +eh === 12) start = make(to24(+sh, eMer.toLowerCase() === "pm" ? "am" : "pm"), +sm);
+  return start < end ? { start, end } : null;
+}
+
+/** Reads the Add task "Date" field ("Mon, 14 Dec" or "14 Dec") in the year of `ref`. */
+export function parseShortDate(text: string, ref: Date): Date | null {
+  const m = text.trim().match(/^(?:[a-z]{3},?\s*)?(\d{1,2})\s+([a-z]{3})[a-z]*$/i);
+  if (!m) return null;
+  const months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+  const month = months.indexOf(m[2].toLowerCase());
+  if (month < 0) return null;
+  const d = new Date(ref.getFullYear(), month, +m[1]);
+  return d.getMonth() === month ? d : null;
+}

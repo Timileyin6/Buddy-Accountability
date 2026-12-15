@@ -28,6 +28,8 @@ type Props = {
   tasks?: Record<number, DayTask[]>;
   /** mini: first and last day of the highlighted week */
   range?: [number, number];
+  /** phone: 42px cells without the dots row (empty Calendar) */
+  compact?: boolean;
 };
 
 const MONTHS = [
@@ -46,6 +48,7 @@ export function MonthGrid({
   dots,
   tasks,
   range,
+  compact,
 }: Props) {
   const cells = monthCells(year, month, weekStart);
   const name = MONTHS[month];
@@ -168,7 +171,7 @@ export function MonthGrid({
               aria-pressed={isSelected}
               aria-current={isToday ? "date" : undefined}
               onClick={() => onSelect?.(d)}
-              className="flex h-12.5 flex-col items-center gap-1"
+              className={cn("flex flex-col items-center", compact ? "h-10.5 justify-center" : "h-12.5 gap-1")}
             >
               <span
                 className={cn(
@@ -180,11 +183,13 @@ export function MonthGrid({
               >
                 {d}
               </span>
-              <span aria-hidden="true" className="flex h-1.25 gap-0.75">
-                {dayDots.map((c) => (
-                  <span key={c} className="size-1.25 rounded-full" style={{ background: c }} />
-                ))}
-              </span>
+              {!compact && (
+                <span aria-hidden="true" className="flex h-1.25 gap-0.75">
+                  {dayDots.map((c) => (
+                    <span key={c} className="size-1.25 rounded-full" style={{ background: c }} />
+                  ))}
+                </span>
+              )}
             </button>
           );
         })}

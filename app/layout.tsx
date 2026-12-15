@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Poppins } from "next/font/google";
+import { DataProvider } from "@/lib/data/store";
 import "./globals.css";
 
 const poppins = Poppins({
@@ -31,7 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${poppins.variable} h-full antialiased`}>
       <body className="min-h-full bg-background font-sans text-primary">
-        {children}
+        <DataProvider>{children}</DataProvider>
       </body>
     </html>
   );

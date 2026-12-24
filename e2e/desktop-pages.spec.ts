@@ -167,7 +167,7 @@ test("Notifications, Settings and Task colours use the sidebar layout", async ({
   await page.goto("/settings");
   await expect(nav.getByRole("link", { name: "Profile" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("switch", { name: "Weekly summary" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Sign out" })).toHaveAttribute("href", "/sign-in");
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 
   await page.goto("/settings/colours");
   await expect(page.getByText("Click a category to change its colour")).toBeVisible();

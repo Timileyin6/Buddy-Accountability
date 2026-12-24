@@ -104,28 +104,7 @@ test("Friend's week: pick a day and change what they see", async ({ page }) => {
   await expect(page.getByText("Busy").first()).toBeVisible();
 });
 
-test("Welcome: three steps then Home; Skip goes Home", async ({ page }) => {
-  await page.goto("/welcome");
-  await expect(page.getByText("I already have an account")).toHaveCount(0);
-  await page.getByRole("button", { name: "Next" }).click();
-  await expect(page.getByRole("heading", { name: "Let AI plan your week" })).toBeVisible();
-  await page.getByRole("button", { name: "Next" }).click();
-  await page.getByRole("button", { name: "Get started" }).click();
-  await expect(page).toHaveURL(/\/$/);
-  await page.goto("/welcome");
-  await page.getByRole("link", { name: "Skip" }).click();
-  await expect(page).toHaveURL(/\/$/);
-});
-
-test("Sign in: no Apple; Create account goes to Welcome", async ({ page }) => {
-  await page.goto("/sign-in");
-  await expect(page.getByRole("button", { name: /Apple/ })).toHaveCount(0);
-  await page.getByRole("button", { name: "Create account" }).first().click();
-  await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
-  await expect(page.getByLabel("Your name")).toBeVisible();
-  await page.getByRole("button", { name: "Create account" }).last().click();
-  await expect(page).toHaveURL(/\/welcome$/);
-});
+// Welcome and Sign in are tested in auth.spec.ts (they need a signed-out visitor).
 
 test("Accept invite: busy-only preview, then join", async ({ page }) => {
   await page.goto("/join/k7m2q9xd4p");

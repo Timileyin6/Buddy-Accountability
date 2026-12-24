@@ -18,8 +18,6 @@ const PAGES = [
   "/settings/colours",
   "/tasks/t-12-14-2",
   "/tasks/t-12-14-2/focus",
-  "/sign-in",
-  "/welcome",
   "/join/k7m2q9xd4p",
 ];
 

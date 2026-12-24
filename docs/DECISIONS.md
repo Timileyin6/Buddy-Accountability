@@ -57,3 +57,10 @@ where they disagree. Items marked *(default)* were filled in by Claude Code. Cha
 
 ## Free plans
 - Free tiers are fine. This is an MVP for a small evaluation. Groq free tier stays the AI provider.
+
+## Sign in (Phase 6, 2026-12-24)
+- **Forgot password is built**: an email link, then a "Choose a new password" page in the Sign in style.
+- **Email confirmation is off** for now (Supabase's free email sender is slow and limited). Turn it on
+  with a proper email service before going live.
+- Google sign-in stays in **Testing** mode in Google Cloud (only listed test users) until Phase 16,
+  when the app has a live address, privacy page and can be published.

@@ -1,9 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/ui";
+import { Button, FormMessage } from "@/components/ui";
+import { finishWelcome } from "@/lib/data/auth";
+import { useHydrated } from "@/lib/utils/use-hydrated";
 import { WELCOME_STEPS } from "@/lib/data/mock";
 import { cn } from "@/lib/utils/cn";
 
@@ -16,21 +17,36 @@ const PILLS = [
 
 /**
  * Welcome: three steps, shown once after a new account is created (DECISIONS #6).
- * Skip and "Get started" go to Home. "I already have an account" is left out: the person
- * has just signed up.
+ * Skip and "Get started" mark Welcome as done (so it never shows again) and go to Home, or to
+ * `?next=` (e.g. an invite link opened before signing up). "I already have an account" is left
+ * out: the person has just signed up.
  */
 export function WelcomeScreen() {
-  const router = useRouter();
+  const next = useSearchParams().get("next") ?? "/";
   const [step, setStep] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const ready = useHydrated();
   const cur = WELCOME_STEPS[step];
   const last = step === WELCOME_STEPS.length - 1;
+
+  async function finish() {
+    if (busy) return;
+    setBusy(true);
+    setError(undefined);
+    const r = await finishWelcome(next);
+    if (r.error) {
+      setError(r.error);
+      setBusy(false);
+    }
+  }
 
   return (
     <div className="mx-auto flex h-dvh max-w-120 flex-col px-6 pt-6 pb-8">
       <div className="flex justify-end">
-        <Link href="/" className="px-1 py-2.5 text-14 text-muted">
+        <button type="button" onClick={finish} disabled={busy || !ready} className="px-1 py-2.5 text-14 text-muted">
           Skip
-        </Link>
+        </button>
       </div>
 
       <div aria-hidden="true" className="flex flex-1 items-center justify-center">
@@ -55,7 +71,13 @@ export function WelcomeScreen() {
         ))}
       </div>
 
-      <Button size={54} fullWidth onClick={() => (last ? router.push("/") : setStep(step + 1))}>
+      {error && (
+        <div className="mb-3">
+          <FormMessage error={error} />
+        </div>
+      )}
+
+      <Button size={54} fullWidth disabled={busy || !ready} onClick={() => (last ? finish() : setStep(step + 1))}>
         {last ? "Get started" : "Next"}
       </Button>
     </div>

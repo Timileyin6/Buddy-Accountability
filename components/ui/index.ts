@@ -10,6 +10,7 @@ export { Chip, CategoryPill } from "./Chip";
 export { ColorSwatchPicker } from "./ColorSwatchPicker";
 export { DayTimeline } from "./DayTimeline";
 export { EmptyState, EmptyIconTile, EmptyBars } from "./EmptyState";
+export { FormMessage } from "./FormMessage";
 export { FullScreenModal } from "./FullScreenModal";
 export { IconButton, type IconButtonSize, type IconButtonTone } from "./IconButton";
 export * from "./icons";

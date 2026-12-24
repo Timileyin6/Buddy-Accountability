@@ -2,6 +2,7 @@
 
 import { Avatar, Button, SettingsList, SettingsRow, StatTile } from "@/components/ui";
 import { AppShell, PhoneBody, SectionTitle } from "@/components/screens/AppShell";
+import { signOut } from "@/lib/data/auth";
 import { hoursLabel } from "@/lib/data/format";
 import { STATS, SUGGESTIONS } from "@/lib/data/mock";
 import { useCategories, useSettings } from "@/lib/data/store";
@@ -109,7 +110,7 @@ function ProfilePhone() {
           href="/notifications"
           right={settings.reminders ? `${settings.reminderMinutes} min before` : "Off"}
         />
-        <SettingsRow kind="list" label="Sign out" href="/sign-in" tone="signOut" />
+        <SettingsRow kind="list" label="Sign out" onClick={() => void signOut()} tone="signOut" />
       </SettingsList>
     </PhoneBody>
   );

@@ -4,6 +4,7 @@ import { Button, SettingsGroup, SettingsRow } from "@/components/ui";
 import { AppShell } from "@/components/screens/AppShell";
 import { SubpageHeader } from "@/components/screens/BackButton";
 import { DesktopSubpage } from "@/components/screens/DesktopFrame";
+import { signOut } from "@/lib/data/auth";
 import { durationLabel } from "@/lib/data/format";
 import { useActions, useSettings } from "@/lib/data/store";
 import type { Settings } from "@/lib/data/types";
@@ -139,7 +140,7 @@ function SettingsDesktop() {
         </div>
       </div>
       <div className="flex gap-3">
-        <Button href="/sign-in" variant="outline" size={50} padding="px-6">
+        <Button onClick={() => void signOut()} variant="outline" size={50} padding="px-6">
           Sign out
         </Button>
         {g.remove}

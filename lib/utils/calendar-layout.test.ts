@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blockPosition, distinctColors, hourLabels, monthCells, nowLineTop, weekdayLabels } from "./calendar-layout";
+import { blockPosition, distinctColors, gridHours, hourLabels, layoutLanes, monthCells, nowLineTop, weekdayLabels } from "./calendar-layout";
 
 describe("blockPosition", () => {
   it("places a 12:30–1:30 block on the phone week grid like the design (40px/hour, 1px inset)", () => {
@@ -70,5 +70,45 @@ describe("hourLabels", () => {
   it("writes phone and desktop labels like the designs", () => {
     expect(hourLabels(8, 13, false)).toEqual(["8am", "9am", "10am", "11am", "12pm", "1pm"]);
     expect(hourLabels(20, 21, true)).toEqual(["8 pm", "9 pm"]);
+  });
+});
+
+describe("gridHours", () => {
+  const base = { firstHour: 8, lastHour: 20 };
+  it("keeps the base hours when everything fits", () => {
+    expect(gridHours([{ start: 9, end: 21 }], base)).toEqual(base);
+  });
+  it("starts earlier and ends later to fit blocks", () => {
+    expect(gridHours([{ start: 5.75, end: 6.5 }, { start: 21, end: 22.25 }], base)).toEqual({ firstHour: 5, lastHour: 22 });
+  });
+  it("stays within the day", () => {
+    expect(gridHours([{ start: 0, end: 24 }], base)).toEqual({ firstHour: 0, lastHour: 23 });
+  });
+  it("draws the current-time line in a widened grid", () => {
+    const { firstHour, lastHour } = gridHours([{ start: 6, end: 7 }], base);
+    expect(nowLineTop(6.5, { firstHour, lastHour, hourHeight: 48 })).toBe(24);
+  });
+});
+
+describe("layoutLanes", () => {
+  it("gives a lone block the whole column", () => {
+    expect(layoutLanes([{ start: 9, end: 10 }])).toEqual([{ start: 9, end: 10, lane: 0, lanes: 1 }]);
+  });
+  it("blocks that only touch don't share", () => {
+    expect(layoutLanes([{ start: 9, end: 10 }, { start: 10, end: 11 }]).map((e) => e.lanes)).toEqual([1, 1]);
+  });
+  it("three overlapping blocks get three lanes; a free lane is reused", () => {
+    const out = layoutLanes([
+      { start: 9, end: 12 },
+      { start: 9.5, end: 10 },
+      { start: 9.75, end: 11 },
+      { start: 10, end: 10.5 },
+    ]);
+    expect(out.map((e) => [e.start, e.lane, e.lanes])).toEqual([
+      [9, 0, 3],
+      [9.5, 1, 3],
+      [9.75, 2, 3],
+      [10, 1, 3],
+    ]);
   });
 });

@@ -74,3 +74,17 @@ where they disagree. Items marked *(default)* were filled in by Claude Code. Cha
 - **Steps on a repeating task are shared by all its days** (one set of steps per task in the database).
 - "This one" can change only the date and time of one day; a new name or colour applies to
   "This and future" or "All".
+
+## Calendar (Phase 8, 2026-12-24)
+- **Timezone follows the device.** Times show in the phone's or computer's timezone, and the timezone
+  saved in the profile is updated to match each time the app opens, so repeating tasks and reminders
+  (worked out by the database) match the clock you see. Travelling: a daily 9 AM task stays at 9 AM local.
+  No timezone picker in Settings.
+- **Current-time line on desktop only**, as the designs show.
+- **Grid hours** start from the working hours in Settings (8 AM – 8 PM by default; desktop Day to 9 PM,
+  as designed) and grow to fit any earlier or later task. A task past midnight is drawn up to midnight
+  on its first day.
+- **Overlapping tasks** sit side by side in their column *(default; the designs show no overlaps)*.
+- **Empty calendar** (EmptyCalendar) shows on the phone's Month view when you have no tasks at all.
+  A day without tasks keeps "Nothing planned. Enjoy the free time."
+- **Desktop "Show categories"** choices are kept while the app is open (not saved to the account).

@@ -70,29 +70,41 @@ test.describe("with the design's tasks", () => {
     await chat.getByRole("button", { name: "Send" }).click();
     await expect(chat).toContainText("Thanks");
   });
-});
 
-test("Calendar: Year → month → date, Week → day, Today", async ({ page }) => {
-  await page.goto("/calendar");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("December 2026");
+  test("Calendar: Year → month → date, Week → day, Today", async ({ page }) => {
+    await page.goto("/calendar");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("December 2026");
 
-  await page.getByRole("button", { name: "Year" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("2026");
-  await page.getByRole("button", { name: "March 2026" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("March 2026");
-  await expect(page).toHaveURL(/view=month&date=2026-03-01/);
+    await page.getByRole("button", { name: "Year" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("2026");
+    await page.getByRole("button", { name: "March 2026" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("March 2026");
+    await expect(page).toHaveURL(/view=month&date=2026-03-01/);
 
-  await page.getByRole("button", { name: "Today" }).click();
-  await page.getByRole("button", { name: "December 16" }).click();
-  await expect(page.getByRole("heading", { level: 2, name: "Wed, Dec 16" })).toBeVisible();
+    await page.getByRole("button", { name: "Today" }).click();
+    await page.getByRole("button", { name: "December 16" }).click();
+    await expect(page.getByRole("heading", { level: 2, name: "Wed, Dec 16" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Week" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dec 14 – 20");
-  await page.getByRole("button", { name: "Next", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dec 21 – 27");
-  await page.getByRole("button", { name: "Tuesday 22 December" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tue, Dec 22");
-  await expect(page.getByRole("button", { name: "Day", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Week" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dec 14 – 20");
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dec 21 – 27");
+    await page.getByRole("button", { name: "Tuesday 22 December" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tue, Dec 22");
+    await expect(page.getByRole("button", { name: "Day", exact: true })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("Calendar: a 9 PM task shows (the grid grows); far months load as you go", async ({ page }) => {
+    await page.goto("/calendar?view=day&date=2026-12-14");
+    await expect(page.getByRole("link", { name: /^Call home, 9:00 PM/ })).toBeVisible();
+    // May is beyond the months loaded at start; the weekday repeat must still appear.
+    await page.goto("/calendar?view=week&date=2027-05-03");
+    const monday = page.getByRole("group", { name: "Monday 3 May" });
+    await expect(monday.getByRole("link", { name: /^Literature review/ })).toBeVisible();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(page.getByRole("group", { name: "Friday 14 May" }).getByRole("link", { name: /^Literature review/ })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Saturday 15 May" }).getByRole("link")).toHaveCount(0);
+  });
 });
 
 test("Calendar: the address opens a view directly", async ({ page }) => {
@@ -125,9 +137,15 @@ test("Empty states: Quick start adds and removes a task", async ({ page }) => {
   await page.getByRole("button", { name: "Gym added" }).click();
   await expect(gym).toHaveAttribute("aria-pressed", "false");
 
-  await page.goto("/calendar?empty=1");
+  await saved(page);
+
+  // With no tasks at all, the calendar opens on its first-run version.
+  await page.goto("/calendar");
   await expect(page.getByRole("heading", { name: "Nothing planned for today" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Connect calendar" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Next", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Add a task" }).click();
+  await expect(page.getByRole("dialog", { name: "New task" })).toBeVisible();
 
   await page.goto("/friends?empty=1");
   await expect(page.getByRole("heading", { name: "Plans stick better with a partner" })).toBeVisible();

@@ -66,3 +66,57 @@ export function hourLabels(firstHour: number, lastHour: number, spaced: boolean)
   }
   return out;
 }
+
+/**
+ * The hours a Week or Day grid shows: `base` (the working hours) widened to fit every
+ * block, so a 7 AM or 10 PM task is never cut off. `lastHour` is the last hour label;
+ * the grid runs to the end of that hour. Blocks end at 24 at most (midnight).
+ */
+export function gridHours(
+  events: { start: number; end: number }[],
+  base: { firstHour: number; lastHour: number },
+): { firstHour: number; lastHour: number } {
+  let first = base.firstHour;
+  let last = base.lastHour;
+  for (const e of events) {
+    first = Math.min(first, Math.floor(e.start));
+    last = Math.max(last, Math.ceil(e.end) - 1);
+  }
+  first = Math.max(0, Math.min(23, first));
+  last = Math.max(first, Math.min(23, last));
+  return { firstHour: first, lastHour: last };
+}
+
+/**
+ * Overlapping blocks share their column side by side. Each block gets a `lane` (0 = left)
+ * and `lanes`, how many lanes its group of overlapping blocks needs. Blocks that only touch
+ * (one ends as the next starts) don't overlap.
+ */
+export function layoutLanes<T extends { start: number; end: number }>(events: T[]): (T & { lane: number; lanes: number })[] {
+  const sorted = [...events].sort((a, b) => a.start - b.start || b.end - a.end);
+  const out: (T & { lane: number; lanes: number })[] = [];
+  let group: (T & { lane: number; lanes: number })[] = [];
+  let laneEnds: number[] = [];
+  let groupEnd = -Infinity;
+  const flush = () => {
+    for (const e of group) e.lanes = laneEnds.length;
+    out.push(...group);
+    group = [];
+    laneEnds = [];
+    groupEnd = -Infinity;
+  };
+  for (const e of sorted) {
+    if (e.start >= groupEnd) flush();
+    let lane = laneEnds.findIndex((end) => end <= e.start);
+    if (lane < 0) {
+      lane = laneEnds.length;
+      laneEnds.push(e.end);
+    } else {
+      laneEnds[lane] = e.end;
+    }
+    group.push({ ...e, lane, lanes: 1 });
+    groupEnd = Math.max(groupEnd, e.end);
+  }
+  flush();
+  return out;
+}

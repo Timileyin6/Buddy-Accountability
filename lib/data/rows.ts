@@ -155,3 +155,32 @@ export function profilePatch(patch: Partial<Settings>): TableUpdate<"profiles"> 
   if (patch.streakAlerts !== undefined) out.notify_streak_alerts = patch.streakAlerts;
   return out;
 }
+
+/* ---------- Occurrences ---------- */
+
+/** Occurrences from several loads joined, one per task and day (a later load wins). */
+export function mergeOccs(...lists: OccurrenceRow[][]): OccurrenceRow[] {
+  const byKey = new Map<string, OccurrenceRow>();
+  for (const list of lists) for (const o of list) byKey.set(occurrenceKey(o.task_id, o.occurrence_date), o);
+  return [...byKey.values()];
+}
+
+/* ---------- Timezone ---------- */
+
+/** The device's timezone name, e.g. "Africa/Lagos" ("" if the browser doesn't say). */
+export function deviceTimezone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone ?? "";
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Times show in the device's timezone, and the profile's timezone (which the database uses to
+ * work out repeating tasks and reminders) follows it (owner's decision, Phase 8). Returns the
+ * timezone to save, or null when it is already right or the device doesn't say.
+ */
+export function timezoneToSave(profileTimezone: string, device: string): string | null {
+  return device && device !== profileTimezone ? device : null;
+}

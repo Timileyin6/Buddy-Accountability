@@ -3,11 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   countByCategory,
   hourLabel,
+  mergeOccs,
   NO_CATEGORY,
   occurrenceKey,
   parseOccurrenceKey,
   profilePatch,
   settingsFromProfile,
+  timezoneToSave,
   toTaskViews,
   type ProfileRow,
   type TaskRowWithSteps,
@@ -145,5 +147,30 @@ describe("settings", () => {
       auto_buffer: true,
       default_task_minutes: 90,
     });
+  });
+});
+
+describe("mergeOccs", () => {
+  const occ = (task_id: string, occurrence_date: string, status = "todo") => ({
+    task_id,
+    occurrence_date,
+    start_at: `${occurrence_date}T09:00:00Z`,
+    end_at: `${occurrence_date}T10:00:00Z`,
+    status,
+  });
+  it("keeps one row per task and day when two loaded months both return it", () => {
+    const merged = mergeOccs([occ("a", "2026-12-31"), occ("b", "2026-12-30")], [occ("a", "2026-12-31", "done"), occ("a", "2027-01-01")]);
+    expect(merged).toHaveLength(3);
+    expect(merged.find((o) => o.occurrence_date === "2026-12-31")?.status).toBe("done");
+  });
+});
+
+describe("timezoneToSave (the profile follows the device)", () => {
+  it("saves the device's timezone when the profile has another (e.g. UTC after Google sign-up)", () => {
+    expect(timezoneToSave("UTC", "Africa/Lagos")).toBe("Africa/Lagos");
+  });
+  it("saves nothing when they match or the device doesn't say", () => {
+    expect(timezoneToSave("Africa/Lagos", "Africa/Lagos")).toBeNull();
+    expect(timezoneToSave("UTC", "")).toBeNull();
   });
 });

@@ -12,16 +12,20 @@
  * their phases (10, 11 and 12).
  */
 import { addDays, format, startOfDay } from "date-fns";
+import { monthKeys, monthRuns } from "./calendar";
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { OccurrenceRow } from "./db";
 import { CHAT, INVITE_CODE, NOTIFICATIONS, PARTNERS } from "./mock";
 import {
   countByCategory,
   DEFAULT_SETTINGS,
+  deviceTimezone,
+  mergeOccs,
   occurrenceKey,
   parseOccurrenceKey,
   profilePatch,
   settingsFromProfile,
+  timezoneToSave,
   toTaskViews,
   type TaskRowWithSteps,
 } from "./rows";
@@ -57,6 +61,8 @@ type State = {
   error: string | null;
   /** Quick start label → id of the task it added (this visit only) */
   quick: Record<string, string>;
+  /** Categories unticked under "Show categories" (desktop Calendar), kept while the app is open */
+  hiddenCategories: string[];
 
   // Sample data until Phases 10–12
   notifications: AppNotification[];
@@ -76,16 +82,20 @@ const initialState: State = {
   pending: 0,
   error: null,
   quick: {},
+  hiddenCategories: [],
   notifications: NOTIFICATIONS,
   chat: CHAT,
   partners: PARTNERS,
   sent: {},
 };
 
-/** The days loaded: 30 days back to 60 days ahead (Phase 8 loads whatever the calendar shows). */
-function loadedRange(now = new Date()): { from: Date; to: Date } {
+/**
+ * The months loaded when the app opens: those touching 30 days back to 60 days ahead (Home,
+ * search and Quick start use these). The calendar loads more months as you move around it.
+ */
+function firstMonths(now = new Date()): string[] {
   const today = startOfDay(now);
-  return { from: addDays(today, -30), to: addDays(today, 61) };
+  return monthKeys(addDays(today, -30), addDays(today, 61));
 }
 
 const localDay = (d: Date) => format(d, "yyyy-MM-dd");
@@ -132,13 +142,43 @@ function createStore() {
   const fail = (e: unknown) =>
     set((s) => ({ ...s, error: e instanceof Error ? e.message : "Something went wrong. Please try again." }));
 
+  /** Months whose tasks are in `state.occs`. */
+  const loadedMonths = new Set<string>();
+  /**
+   * Loads run one at a time, in order, so a slower load can never overwrite a newer one or
+   * drop a month another load just added.
+   */
+  let loads: Promise<unknown> = Promise.resolve();
+  function serial<T>(fn: () => Promise<T>): Promise<T> {
+    const run = loads.then(fn);
+    loads = run.catch(() => {});
+    return run;
+  }
+
+  /** Task rows and the occurrences of every loaded month. */
+  async function fetchLoaded(userId: string): Promise<db.TaskData> {
+    const parts = await Promise.all(monthRuns(loadedMonths).map((r) => db.loadTasks(userId, r.from, r.to)));
+    return { rows: parts.at(-1)?.rows ?? {}, occs: mergeOccs(...parts.map((p) => p.occs)) };
+  }
+
+  const loadAll = () => serial(() => loadAllNow());
+
   /** Loads everything; a failed load is tried twice more (a weak connection often recovers). */
-  async function loadAll(attempt = 1): Promise<void> {
+  async function loadAllNow(attempt = 1): Promise<void> {
     try {
       const account = await db.loadAccount();
       if (!account) return set((s) => ({ ...s, status: "signed-out" }));
-      const { from, to } = loadedRange();
-      const tasks = await db.loadTasks(account.userId, from, to);
+      // The database works out repeating tasks in the profile's timezone: keep it the device's.
+      const tz = timezoneToSave(account.profile.timezone, deviceTimezone());
+      if (tz) {
+        try {
+          await db.saveProfile(account.userId, { timezone: tz });
+        } catch {
+          // Not fatal: times still show in the device's timezone. It is tried again next time.
+        }
+      }
+      firstMonths().forEach((m) => loadedMonths.add(m));
+      const tasks = await fetchLoaded(account.userId);
       set((s) => ({
         ...s,
         status: "ready",
@@ -151,25 +191,45 @@ function createStore() {
     } catch (e) {
       if (attempt < 3) {
         await new Promise((r) => setTimeout(r, 1000 * attempt));
-        return loadAll(attempt + 1);
+        return loadAllNow(attempt + 1);
       }
       set((s) => ({ ...s, status: "error" }));
       fail(e);
     }
   }
 
-  async function reloadTasks() {
-    const { userId } = state;
-    if (!userId) return;
-    const { from, to } = loadedRange();
-    try {
-      const tasks = await db.loadTasks(userId, from, to);
-      // A save that started while loading reloads again when it ends.
-      if (state.pending === 0) set((s) => ({ ...s, rows: tasks.rows, occs: tasks.occs }));
-    } catch (e) {
-      fail(e);
-    }
-  }
+  const reloadTasks = () =>
+    serial(async () => {
+      const { userId } = state;
+      if (!userId) return;
+      try {
+        const tasks = await fetchLoaded(userId);
+        // A save that started while loading reloads again when it ends.
+        if (state.pending === 0) set((s) => ({ ...s, rows: tasks.rows, occs: tasks.occs }));
+      } catch (e) {
+        fail(e);
+      }
+    });
+
+  /** Loads the months of [from, to) that aren't loaded yet (the calendar calls this as you move). */
+  const ensureRange = (from: Date, to: Date) =>
+    serial(async () => {
+      const { userId } = state;
+      if (!userId) return;
+      const missing = monthKeys(from, to).filter((m) => !loadedMonths.has(m));
+      if (missing.length === 0) return;
+      // Marked first, so the reload after a save that is running now includes them.
+      missing.forEach((m) => loadedMonths.add(m));
+      try {
+        const parts = await Promise.all(monthRuns(missing).map((r) => db.loadTasks(userId, r.from, r.to)));
+        // While a save runs, its reload (which includes these months) brings them in instead.
+        if (state.pending > 0) return;
+        set((s) => ({ ...s, rows: parts.at(-1)?.rows ?? s.rows, occs: mergeOccs(s.occs, ...parts.map((p) => p.occs)) }));
+      } catch (e) {
+        missing.forEach((m) => loadedMonths.delete(m));
+        fail(e);
+      }
+    });
 
   /**
    * Show a change at once (`optimistic`), save it (`save`), then reload. On failure the
@@ -371,6 +431,13 @@ function createStore() {
 
     dismissError: () => set((s) => ({ ...s, error: null })),
 
+    /** Desktop Calendar "Show categories": tick or untick one. */
+    showCategory: (id: string, shown: boolean) =>
+      set((s) => ({
+        ...s,
+        hiddenCategories: shown ? s.hiddenCategories.filter((c) => c !== id) : [...new Set([...s.hiddenCategories, id])],
+      })),
+
     /* ----- Sample data (Phases 10–12) ----- */
     markAllRead: () => set((s) => ({ ...s, notifications: s.notifications.map((n) => ({ ...n, unread: false })) })),
     /** An inline action was used: the buttons go away and it counts as read. */
@@ -389,7 +456,7 @@ function createStore() {
       set((s) => ({ ...s, sent: { ...s.sent, [partnerId]: { ...s.sent[partnerId], [kind]: true } } })),
   };
 
-  return { get, subscribe, loadAll, actions };
+  return { get, subscribe, loadAll, ensureRange, actions };
 }
 
 function setProposal(chat: ChatMessage[], id: string, status: "kept" | "undone"): ChatMessage[] {
@@ -524,13 +591,39 @@ export function useCategoryCounts(): Record<string, number> {
 
 /**
  * Every loaded task occurrence with its category, in time order.
- * `empty: true` (the Calendar's `?empty=1` preview, until Phase 8) gives none.
+ * `empty: true` (the Calendar's `?empty=1` preview of the first-run version) gives none.
  */
 export function useTasks({ empty = false }: { empty?: boolean } = {}): TaskView[] {
   const all = useStoreState(views);
   return empty ? NONE : all;
 }
 const NONE: TaskView[] = [];
+
+/**
+ * Makes sure the tasks of [from, to) are loaded (the calendar passes the days it shows).
+ * Months already loaded aren't loaded again; null loads nothing.
+ */
+export function useLoadRange(range: { from: Date; to: Date } | null): void {
+  const store = useStore();
+  const ready = useStoreState((s) => s.status === "ready");
+  const from = range?.from.getTime();
+  const to = range?.to.getTime();
+  useEffect(() => {
+    if (ready && from !== undefined && to !== undefined) void store.ensureRange(new Date(from), new Date(to));
+  }, [store, ready, from, to]);
+}
+
+/** Loaded, and how many tasks (task rows) the user has, for the first-run calendar. */
+export function useTaskCount(): { ready: boolean; count: number } {
+  const ready = useStoreState((s) => s.status === "ready");
+  const count = useStoreState((s) => Object.keys(s.rows).length);
+  return { ready, count };
+}
+
+/** Category ids unticked under "Show categories" (desktop Calendar). */
+export function useHiddenCategories(): string[] {
+  return useStoreState((s) => s.hiddenCategories);
+}
 
 /**
  * One occurrence by its key (`<task id>_<yyyy-MM-dd>`), or a plain task id (its next time).

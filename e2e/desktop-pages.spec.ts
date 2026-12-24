@@ -85,6 +85,12 @@ test.describe("with the design's tasks", () => {
     await expect(gym).toBeVisible();
     await page.getByRole("checkbox", { name: "Health" }).click();
     await expect(gym).toBeHidden();
+    // The filter is kept when you leave the Calendar and come back.
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).click();
+    await expect(page.getByRole("heading", { name: "Good afternoon, Fiyin" })).toBeVisible();
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Calendar" }).click();
+    await expect(page.getByRole("checkbox", { name: "Health" })).not.toBeChecked();
+    await expect(gym).toBeHidden();
     await page.getByRole("checkbox", { name: "Health" }).click();
     await expect(gym).toBeVisible();
 

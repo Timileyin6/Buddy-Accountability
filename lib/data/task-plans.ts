@@ -78,7 +78,7 @@ export function onlyTimeChanged(task: Pick<TaskView, "title" | "categoryId" | "n
 
 /**
  * When this day would start if it had not been moved: its date at the series' time of day.
- * (Shown in the device's timezone, like everything else until Phase 8.)
+ * (In the device's timezone, which the profile's timezone follows: see rows.ts → timezoneToSave.)
  */
 export function plannedStart(task: Pick<PlanTask, "occurrenceDate" | "seriesStart">): Date {
   const d = parseIsoDay(task.occurrenceDate);

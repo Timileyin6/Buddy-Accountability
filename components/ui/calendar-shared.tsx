@@ -12,7 +12,24 @@ export type CalendarEvent = {
   timeLabel: string;
   /** Link to Task details */
   href?: string;
+  /** Overlapping blocks sit side by side: this block's lane (0 = left) of `lanes` */
+  lane?: number;
+  lanes?: number;
 };
+
+/**
+ * Left and width of a block in its column: the whole column, or its share when it overlaps
+ * others. `inset` px are kept free on each side (at least 1px between blocks side by side).
+ */
+export function laneStyle(e: Pick<CalendarEvent, "lane" | "lanes">, inset: number): CSSProperties {
+  const lanes = e.lanes ?? 1;
+  const lane = e.lane ?? 0;
+  const side = lanes > 1 ? Math.max(inset, 1) : inset;
+  return {
+    left: `calc(${(lane / lanes) * 100}% + ${side}px)`,
+    width: `calc(${100 / lanes}% - ${side * 2}px)`,
+  };
+}
 
 /** A block that is a link when it has an href, otherwise a plain box. */
 export function EventBox({

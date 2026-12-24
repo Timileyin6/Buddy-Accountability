@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils/cn";
 import { blockPosition, hourLabels, nowLineTop } from "@/lib/utils/calendar-layout";
 import { tint } from "@/lib/utils/color";
-import { EventBox, NowLine, hourLines, type CalendarEvent } from "./calendar-shared";
+import { EventBox, NowLine, hourLines, laneStyle, type CalendarEvent } from "./calendar-shared";
 
 /**
  * One day, blocks sized by time.
@@ -51,11 +51,8 @@ export function DayTimeline({ events, size = "phone", firstHour = 8, lastHour, n
               key={e.id}
               href={e.href}
               label={`${e.title}, ${e.timeLabel}`}
-              className={cn(
-                "absolute flex gap-2.5 overflow-hidden rounded-12 px-3 py-2",
-                desktop ? "inset-x-2" : "inset-x-0",
-              )}
-              style={{ top: pos.top, height: pos.height, background: tint(e.color, "block") }}
+              className="absolute flex gap-2.5 overflow-hidden rounded-12 px-3 py-2"
+              style={{ top: pos.top, height: pos.height, ...laneStyle(e, desktop ? 8 : 0), background: tint(e.color, "block") }}
             >
               <span aria-hidden="true" className="w-1 shrink-0 rounded-[2px]" style={{ background: e.color }} />
               {desktop ? (

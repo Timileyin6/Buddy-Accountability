@@ -1,7 +1,6 @@
 "use client";
 
 import { addDays, format, isSameDay } from "date-fns";
-import { useState } from "react";
 import {
   BackIcon,
   Button,
@@ -17,10 +16,21 @@ import {
   YearGrid,
 } from "@/components/ui";
 import { DesktopFrame, DesktopMain } from "@/components/screens/DesktopFrame";
-import { dayEvents, monthTasks, step, VIEWS, viewTitle, weekDates, weekStartOf, type CalendarView } from "@/lib/data/calendar";
+import {
+  dayEvents,
+  hoursFor,
+  monthTasks,
+  step,
+  VIEWS,
+  viewTitle,
+  visibleRange,
+  weekDates,
+  weekStartOf,
+  type CalendarView,
+} from "@/lib/data/calendar";
 import { decimalHours, minutesBetween } from "@/lib/data/format";
 import { tasksOnDay } from "@/lib/data/schedule";
-import { useCategories, useNow, useSettings, useTasks } from "@/lib/data/store";
+import { useActions, useCategories, useHiddenCategories, useLoadRange, useNow, useSettings, useTasks } from "@/lib/data/store";
 import type { TaskView } from "@/lib/data/types";
 import type { CalendarNav } from "./CalendarScreen";
 
@@ -33,11 +43,20 @@ const UNIT: Record<CalendarView, string> = { year: "year", month: "month", week:
  */
 export function CalendarDesktop({ view, date, go, empty, add }: CalendarNav) {
   const now = useNow();
-  const { weekStart } = useSettings();
+  const settings = useSettings();
+  const { weekStart } = settings;
   const categories = useCategories();
   const all = useTasks({ empty });
-  const [hidden, setHidden] = useState<string[]>([]);
+  const hidden = useHiddenCategories();
+  const { showCategory } = useActions();
   const tasks = all.filter((t) => !hidden.includes(t.categoryId));
+  useLoadRange(visibleRange(view, date, weekStart));
+
+  const week = weekDates(date, weekStart).map((d) => ({ d, events: dayEvents(tasks, d, { style: "desktop" }) }));
+  const weekHours = hoursFor(week.flatMap((w) => w.events), settings);
+  const today = dayEvents(tasks, date, { style: "desktop", withCategory: true });
+  // The desktop Day design runs an hour longer than Week (8 AM – 9 PM).
+  const dayHours = hoursFor(today, settings, 1);
 
   const y = date.getFullYear();
   const m = date.getMonth();
@@ -70,7 +89,7 @@ export function CalendarDesktop({ view, date, go, empty, add }: CalendarNav) {
             variant="filter"
             color={c.color}
             checked={!hidden.includes(c.id)}
-            onChange={(on) => setHidden(on ? hidden.filter((id) => id !== c.id) : [...hidden, c.id])}
+            onChange={(on) => showCategory(c.id, on)}
           >
             {c.name}
           </Checkbox>
@@ -132,15 +151,16 @@ export function CalendarDesktop({ view, date, go, empty, add }: CalendarNav) {
             <div className="min-w-190">
               <WeekGrid
                 size="desktop"
+                {...weekHours}
                 now={decimalHours(now)}
-                days={weekDates(date, weekStart).map((d) => ({
+                days={week.map(({ d, events }) => ({
                   dow: format(d, "EEE"),
                   date: d.getDate(),
                   fullLabel: format(d, "EEEE d MMMM"),
                   isToday: isSameDay(d, now),
-                  events: dayEvents(tasks, d, { firstHour: 8, lastHour: 20, style: "desktop" }),
+                  events,
                 }))}
-                onSelectDay={(i) => go("day", weekDates(date, weekStart)[i])}
+                onSelectDay={(i) => go("day", week[i].d)}
               />
             </div>
           </div>
@@ -151,8 +171,9 @@ export function CalendarDesktop({ view, date, go, empty, add }: CalendarNav) {
               <DayTimeline
                 size="desktop"
                 label={format(date, "EEEE d MMMM")}
+                {...dayHours}
                 now={isSameDay(date, now) ? decimalHours(now) : undefined}
-                events={dayEvents(tasks, date, { firstHour: 8, lastHour: 21, style: "desktop", withCategory: true })}
+                events={today}
               />
             </div>
             <DaySummary date={date} tasks={tasksOnDay(tasks, date)} onAdd={() => add(date)} />

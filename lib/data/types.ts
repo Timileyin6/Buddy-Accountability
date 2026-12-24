@@ -18,7 +18,7 @@ export type Step = { id: string; label: string; done: boolean };
 
 /**
  * One task occurrence: a one-off task, or one day of a repeating task (from expand_tasks).
- * Times are JavaScript Dates, shown in the device's timezone.
+ * Times are JavaScript Dates, shown in the device's timezone (the profile's timezone is kept the same).
  */
 export type Task = {
   /** The occurrence key, `<task id>_<yyyy-MM-dd>`: unique per day, and used in /tasks/<id> addresses. */

@@ -22,10 +22,21 @@ import {
 import { AppShell, PageTitle, PhoneBody } from "@/components/screens/AppShell";
 import { AddTaskForm } from "@/components/screens/home/AddTaskForm";
 import { CalendarDesktop } from "./CalendarDesktop";
-import { dayEvents, monthDots, step, VIEWS, viewTitle, weekDates, type CalendarView } from "@/lib/data/calendar";
+import {
+  dayEvents,
+  hoursFor,
+  monthDots,
+  showsEmptyCalendar,
+  step,
+  VIEWS,
+  viewTitle,
+  visibleRange,
+  weekDates,
+  type CalendarView,
+} from "@/lib/data/calendar";
 import { isoDay, rangeLabelFull } from "@/lib/data/format";
 import { tasksOnDay } from "@/lib/data/schedule";
-import { useNow, useSettings, useTasks } from "@/lib/data/store";
+import { useLoadRange, useNow, useSettings, useTaskCount, useTasks } from "@/lib/data/store";
 import type { TaskView } from "@/lib/data/types";
 
 const LABELS: Record<CalendarView, string> = { year: "Year", month: "Month", week: "Week", day: "Day" };
@@ -79,9 +90,17 @@ export type CalendarNav = {
 
 function CalendarPhone({ view, date, go, empty, add }: CalendarNav) {
   const now = useNow();
-  const { weekStart } = useSettings();
+  const settings = useSettings();
+  const { weekStart } = settings;
   const tasks = useTasks({ empty });
-  const nothingPlanned = empty && tasks.length === 0;
+  const { ready, count } = useTaskCount();
+  useLoadRange(visibleRange(view, date, weekStart));
+  const nothingPlanned = showsEmptyCalendar({ view, preview: empty, ready, taskCount: count });
+
+  const week = weekDates(date, weekStart).map((d) => ({ d, events: dayEvents(tasks, d) }));
+  const weekHours = hoursFor(week.flatMap((w) => w.events), settings);
+  const today = dayEvents(tasks, date);
+  const dayHours = hoursFor(today, settings);
 
   return (
     <>
@@ -126,17 +145,18 @@ function CalendarPhone({ view, date, go, empty, add }: CalendarNav) {
           ))}
         {view === "week" && (
           <WeekGrid
-            days={weekDates(date, weekStart).map((d) => ({
+            {...weekHours}
+            days={week.map(({ d, events }) => ({
               dow: format(d, "EEEEE"),
               date: d.getDate(),
               fullLabel: format(d, "EEEE d MMMM"),
               isToday: isSameDay(d, now),
-              events: dayEvents(tasks, d, { firstHour: 8, lastHour: 20 }),
+              events,
             }))}
-            onSelectDay={(i) => go("day", weekDates(date, weekStart)[i])}
+            onSelectDay={(i) => go("day", week[i].d)}
           />
         )}
-        {view === "day" && <DayTimeline events={dayEvents(tasks, date, { firstHour: 8, lastHour: 20 })} label={format(date, "EEEE d MMMM")} />}
+        {view === "day" && <DayTimeline {...dayHours} events={today} label={format(date, "EEEE d MMMM")} />}
       </PhoneBody>
     </>
   );

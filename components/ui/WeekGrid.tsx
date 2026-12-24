@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils/cn";
 import { blockPosition, hourLabels, nowLineTop } from "@/lib/utils/calendar-layout";
 import { tint } from "@/lib/utils/color";
-import { EventBox, NowLine, hourLines, type CalendarEvent } from "./calendar-shared";
+import { EventBox, NowLine, hourLines, laneStyle, type CalendarEvent } from "./calendar-shared";
 
 /**
  * Seven days side by side, blocks sized by time.
@@ -128,8 +128,8 @@ export function WeekGrid({ days, size = "phone", firstHour = 8, lastHour = 20, n
                 key={e.id}
                 href={e.href}
                 label={label}
-                className="absolute inset-x-1 flex gap-1.5 overflow-hidden rounded-10 px-2 py-1.5"
-                style={{ top: pos.top, height: pos.height, background: tint(e.color, "block") }}
+                className="absolute flex gap-1.5 overflow-hidden rounded-10 px-2 py-1.5"
+                style={{ top: pos.top, height: pos.height, ...laneStyle(e, 4), background: tint(e.color, "block") }}
               >
                 <span aria-hidden="true" className="w-0.75 shrink-0 rounded-[2px]" style={{ background: e.color }} />
                 <span className="flex flex-col">
@@ -142,8 +142,8 @@ export function WeekGrid({ days, size = "phone", firstHour = 8, lastHour = 20, n
                 key={e.id}
                 href={e.href}
                 label={label}
-                className="absolute inset-x-0.5 overflow-hidden rounded-6 px-1 py-0.75 text-9 leading-[1.2] font-medium"
-                style={{ top: pos.top, height: pos.height, background: tint(e.color, "block") }}
+                className="absolute overflow-hidden rounded-6 px-1 py-0.75 text-9 leading-[1.2] font-medium"
+                style={{ top: pos.top, height: pos.height, ...laneStyle(e, 2), background: tint(e.color, "block") }}
               >
                 <span aria-hidden="true" className="mb-0.5 block h-0.75 w-full rounded-[2px]" style={{ background: e.color }} />
                 {e.title}

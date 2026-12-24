@@ -1,7 +1,37 @@
 import { expect, test as base, type Page } from "@playwright/test";
-import { createSeededUser, DESIGN_NOW, deleteTestUser, signInWithForm } from "./auth-helpers";
+import { createPartner, createSeededUser, DESIGN_NOW, deleteTestUser, signInWithForm } from "./auth-helpers";
 
 type Seeded = Awaited<ReturnType<typeof createSeededUser>>;
+type PartnerUser = Awaited<ReturnType<typeof createPartner>>;
+
+/**
+ * The partners `test.use({ seeded: true, partners: true })` gives: Tolu shares task names
+ * (one task is private and must never show), Maya shares busy/free only.
+ */
+async function makePartners(forUserId: string) {
+  const tolu = await createPartner(forUserId, {
+    name: "Tolu A.",
+    color: "#4F7CFF",
+    shares: "full",
+    tasks: [
+      { title: "Morning run", from: 8, to: 9, done: true, category: "Health" },
+      { title: "Thesis writing", from: 9.5, to: 11, done: true },
+      { title: "Lab meeting", from: 13, to: 14, category: "Work" },
+      { title: "Doctor visit", from: 15, to: 16, isPrivate: true, category: "Personal" },
+      { title: "TA office hours", from: 14, to: 15, days: 1, category: "Work" },
+    ],
+  });
+  const maya = await createPartner(forUserId, {
+    name: "Maya R.",
+    color: "#FF8A3D",
+    shares: "busy",
+    tasks: [
+      { title: "Stats lecture", from: 9, to: 10, done: true, category: "Classes" },
+      { title: "Problem set", from: 15, to: 16 },
+    ],
+  });
+  return { tolu, maya };
+}
 
 /**
  * `test` with the Next.js dev-tools badge hidden. In the phone layout the badge sits on top
@@ -12,9 +42,18 @@ type Seeded = Awaited<ReturnType<typeof createSeededUser>>;
  * the screens match the designs and tests can change tasks without disturbing each other.
  * The account is deleted afterwards. `seededUser` gives its task ids.
  * Without it, tests share one signed-in account that has no tasks (empty states).
+ *
+ * `test.use({ seeded: true, partners: true })` also gives that account two partners
+ * (`partnerUsers`: Tolu shares task names, Maya busy/free only), deleted afterwards.
  */
-export const test = base.extend<{ seeded: boolean; seededUser: Seeded | null }>({
+export const test = base.extend<{
+  seeded: boolean;
+  partners: boolean;
+  seededUser: Seeded | null;
+  partnerUsers: { tolu: PartnerUser; maya: PartnerUser } | null;
+}>({
   seeded: [false, { option: true }],
+  partners: [false, { option: true }],
   seededUser: async ({ seeded }, provide) => {
     if (!seeded) return provide(null);
     const user = await createSeededUser();
@@ -24,7 +63,18 @@ export const test = base.extend<{ seeded: boolean; seededUser: Seeded | null }>(
       await deleteTestUser(user.id);
     }
   },
-  page: async ({ page, seededUser }, provide) => {
+  partnerUsers: async ({ partners, seededUser }, provide) => {
+    if (!partners || !seededUser) return provide(null);
+    const made = await makePartners(seededUser.id);
+    try {
+      await provide(made);
+    } finally {
+      await deleteTestUser(made.tolu.id);
+      await deleteTestUser(made.maya.id);
+    }
+  },
+  page: async ({ page, seededUser, partnerUsers }, provide) => {
+    void partnerUsers; // made before signing in, so the app loads them
     await page.addInitScript(() => {
       const hide = () => {
         const style = document.createElement("style");

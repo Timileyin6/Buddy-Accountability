@@ -13,13 +13,15 @@
  *
  * The app pages are taken signed in as a new test account holding the design's Monday of tasks,
  * with the browser clock at the design's moment (Mon 14 Dec 2026, 12:55 PM). Empty states use a
- * second new account with no tasks. Both accounts are deleted at the end.
+ * second new account with no tasks. The seeded account gets partners like the designs' (on the
+ * real today, since partner weeks use the database clock) and an invite from "Tolu". All the
+ * accounts are deleted at the end.
  */
 import { chromium } from "@playwright/test";
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { createSeededUser, createTestUser, deleteTestUser, DESIGN_NOW, PASSWORD } from "../e2e/test-users.mjs";
+import { api, createPartner, createSeededUser, createTestUser, deleteTestUser, DESIGN_NOW, PASSWORD } from "../e2e/test-users.mjs";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const OUT = join(ROOT, "test-results");
@@ -89,7 +91,7 @@ const PAGES = [
   { name: "phone-calendar-empty", path: "/calendar?empty=1", ref: "phone-calendar-empty" },
   { name: "phone-friends", path: "/friends", ref: "phone-friends" },
   { name: "phone-friends-empty", path: "/friends?empty=1", ref: "phone-friends-empty" },
-  { name: "phone-friend-week", path: "/friends/tolu", ref: "phone-friend-week" },
+  { name: "phone-friend-week", path: "/friends/TOLU", ref: "phone-friend-week" },
   { name: "phone-profile", path: "/profile", ref: "phone-profile" },
   { name: "phone-task-details", path: "TASK", ref: "phone-task-details" },
   { name: "phone-focus-timer", path: "TASK/focus", ref: "phone-focus-timer" },
@@ -98,7 +100,7 @@ const PAGES = [
   { name: "phone-task-colours", path: "/settings/colours", ref: "phone-task-colours" },
   { name: "phone-welcome", path: "/welcome", ref: "phone-welcome", as: "fresh" },
   { name: "phone-sign-in", path: "/sign-in", ref: "phone-sign-in", as: "out" },
-  { name: "phone-accept-invite", path: "/join/k7m2q9xd4p", ref: "phone-accept-invite" },
+  { name: "phone-accept-invite", path: "/join/INVITE", ref: "phone-accept-invite" },
   // Desktop
   { name: "desktop-home", path: "/", ref: "desktop-home", desktop: true },
   { name: "desktop-add-task", path: "/", act: click("New task"), ref: "desktop-add-task", desktop: true },
@@ -187,6 +189,35 @@ async function app(browser) {
   const seeded = await createSeededUser();
   const empty = await createTestUser({ onboarded: true });
   const fresh = await createTestUser({ onboarded: false });
+  const partners = [
+    await createPartner(seeded.id, {
+      name: "Tolu A.",
+      color: "#4F7CFF",
+      tasks: [
+        { title: "Morning run", from: 8, to: 9, done: true, category: "Health" },
+        { title: "Thesis writing", from: 9.5, to: 11, done: true },
+        { title: "Lab meeting", from: 13, to: 14, done: true, category: "Work" },
+        { title: "Read 2 papers", from: 15, to: 16 },
+        { title: "Cook dinner", from: 18, to: 19, category: "Personal" },
+        { title: "Thesis writing", from: 9, to: 11, days: 1 },
+        { title: "Gym", from: 18, to: 19, days: 1, category: "Health" },
+      ],
+    }),
+    await createPartner(seeded.id, {
+      name: "Maya R.",
+      color: "#FF8A3D",
+      tasks: [
+        { title: "Stats lecture", from: 9, to: 10, done: true, category: "Classes" },
+        { title: "Problem set", from: 11, to: 12, done: true, category: "Classes" },
+        { title: "Gym", from: 15, to: 16, category: "Health" },
+      ],
+    }),
+    await createPartner(seeded.id, { name: "Kemi O.", color: "#22B07D", shares: "busy", tasks: [{ title: "Gym", from: 7, to: 8 }, { title: "Client report", from: 10, to: 12 }] }),
+  ];
+  // Someone not yet a partner, whose invite the seeded account opens.
+  const inviter = await createTestUser({ onboarded: true, name: "Tolu A." });
+  const code = Array.from({ length: 10 }, () => "abcdefghjkmnpqrstuvwxyz23456789"[Math.floor(Math.random() * 31)]).join("");
+  await api("/rest/v1/invites", { method: "POST", body: { code, inviter_id: inviter.id } });
   try {
     const contexts = {
       seeded: await signedIn(browser, seeded.email),
@@ -198,11 +229,12 @@ async function app(browser) {
     const task = `/tasks/${seeded.ids["Literature review"]}_2026-12-14`;
     for (const p of PAGES) {
       if (filter && !p.name.includes(filter)) continue;
-      await shoot(contexts[p.as ?? "seeded"], p, p.path.replace("TASK", task), dir);
+      const path = p.path.replace("TASK", task).replace("TOLU", partners[0].id).replace("INVITE", code);
+      await shoot(contexts[p.as ?? "seeded"], p, path, dir);
     }
     await Promise.all(Object.values(contexts).map((c) => c.close()));
   } finally {
-    await Promise.all([seeded, empty, fresh].map((u) => deleteTestUser(u.id)));
+    await Promise.all([seeded, empty, fresh, inviter, ...partners].map((u) => deleteTestUser(u.id)));
   }
 }
 

@@ -10,7 +10,8 @@ const PAGES = [
   "/calendar?empty=1",
   "/friends",
   "/friends?empty=1",
-  "/friends/tolu",
+  // A partner who doesn't exist shows "This partner isn't here any more"
+  "/friends/not-a-partner",
   "/profile",
   "/notifications",
   "/settings",
@@ -18,6 +19,7 @@ const PAGES = [
   // A task that doesn't exist shows "This task isn't here any more"
   "/tasks/not-a-task",
   "/tasks/not-a-task/focus",
+  // An invite code that doesn't exist shows "This invite link doesn't work"
   "/join/k7m2q9xd4p",
 ];
 

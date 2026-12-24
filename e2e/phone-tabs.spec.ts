@@ -112,19 +112,6 @@ test("Calendar: the address opens a view directly", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dec 28 – Jan 3");
 });
 
-test("Friends: partners expand one at a time; cheer is sent once", async ({ page }) => {
-  await page.goto("/friends");
-  const tolu = page.getByRole("button", { name: /Tolu A\./ });
-  const maya = page.getByRole("button", { name: /Maya R\./ });
-  await expect(tolu).toHaveAttribute("aria-expanded", "true");
-  await maya.click();
-  await expect(maya).toHaveAttribute("aria-expanded", "true");
-  await expect(tolu).toHaveAttribute("aria-expanded", "false");
-  await page.getByRole("button", { name: "Cheer them on, Maya" }).click();
-  await expect(page.getByRole("button", { name: "Cheer sent, Maya" })).toBeDisabled();
-  await expect(page.getByRole("main").getByText(/\/join\/k7m2q9xd4p$/)).toBeVisible();
-});
-
 test("Empty states: Quick start adds and removes a task", async ({ page }) => {
   // The shared test account has no tasks, so Home shows its first-day version.
   await page.goto("/");

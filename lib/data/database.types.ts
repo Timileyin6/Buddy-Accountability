@@ -125,14 +125,14 @@ isOneToOne: false
                   ]
                 },"goal_progress": {
                   Row: {
-                    "count": number,"goal_id": string,"user_id": string
+                    "count": number,"goal_id": string,"user_id": string,"week_start": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "count"?: number,"goal_id": string,"user_id": string
+                    "count"?: number,"goal_id": string,"user_id": string,"week_start": string
                   }
                   Update: {
-                    "count"?: number,"goal_id"?: string,"user_id"?: string
+                    "count"?: number,"goal_id"?: string,"user_id"?: string,"week_start"?: string
                   }
                   Relationships: [
                     {
@@ -354,7 +354,7 @@ isOneToOne: false
                     {
       foreignKeyName: "shared_goals_partnership_id_fkey"
       columns: ["partnership_id"]
-isOneToOne: false
+isOneToOne: true
       referencedRelation: "partnerships"
       referencedColumns: ["id"]
     }
@@ -431,14 +431,43 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "expand_tasks":
+            "accept_invite":
+{ Args: { "invite_code": string,"share": string }; Returns: string
+                           },
+"bump_shared_goal":
+{ Args: { "delta": number,"partner_id": string }; Returns: number
+                           },
+"delete_shared_goal":
+{ Args: { "partner_id": string }; Returns: undefined
+                           },
+"expand_tasks":
 { Args: { "from_ts": string,"owner": string,"to_ts": string }; Returns: {
               "end_at": string,"occurrence_date": string,"start_at": string,"status": string,"task_id": string
+            }[]
+                           },
+"get_invite":
+{ Args: { "invite_code": string }; Returns: {
+              "inviter_color": string,"inviter_id": string,"inviter_name": string,"state": string
+            }[]
+                           },
+"get_my_invite":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "code": string,"expires_at": string
+            }[]
+                           },
+"get_partner_activity":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "at": string,"kind": string,"partner_color": string,"partner_id": string,"partner_name": string,"task_title": string
             }[]
                            },
 "get_partner_day":
 { Args: { "day": string,"partner_id": string }; Returns: {
               "category_name": string,"color": string,"end_at": string,"occurrence_date": string,"start_at": string,"status": string,"task_id": string,"title": string
+            }[]
+                           },
+"get_partner_list":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "avatar_color": string,"cheered_today": boolean,"goal_mine": number,"goal_target": number,"goal_theirs": number,"goal_title": string,"my_level": string,"name": string,"nudged_today": boolean,"partner_id": string,"since": string,"streak": number,"their_level": string,"today": string
             }[]
                            },
 "get_partner_week":
@@ -451,6 +480,12 @@ isOneToOne: false
                            },
 "is_valid_timezone":
 { Args: { "tz": string }; Returns: boolean
+                           },
+"send_reaction":
+{ Args: { "about_task"?: string,"kind": string,"partner_id": string }; Returns: undefined
+                           },
+"set_shared_goal":
+{ Args: { "goal_title": string,"partner_id": string,"target": number }; Returns: undefined
                            },
 "task_occurs_on":
 { Args: { "d": string,"days": (number)[],"first_date": string,"freq": string,"intv": number,"until": string }; Returns: boolean

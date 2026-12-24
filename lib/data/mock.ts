@@ -1,7 +1,7 @@
 /**
  * Sample data copied from the designs. Tasks, categories and settings are real since Phase 7;
- * the sample tasks below stay only as test fixtures. Partners, notifications, chat and stats
- * are still used by the screens until their phases.
+ * the sample tasks below stay only as test fixtures. Partners are real since Phase 10.
+ * Notifications, chat and stats are still used by the screens until their phases.
  *
  * "Now" is fixed at Monday 14 December 2026, 12:55 PM: Literature review (12:30 – 1:30 PM)
  * then has 35 minutes left, as in the Home design.
@@ -10,16 +10,12 @@ import type {
   AppNotification,
   Category,
   ChatMessage,
-  Partner,
-  PartnerTask,
   Stats,
   Suggestion,
   Task,
 } from "./types";
 
 export const MOCK_NOW = new Date(2026, 11, 14, 12, 55);
-
-export const INVITE_CODE = "k7m2q9xd4p";
 
 export const CATEGORIES: Category[] = [
   { id: "research", name: "Research", color: "#4F7CFF" },
@@ -118,87 +114,6 @@ export const TASKS: Task[] = makeTasks();
 /** The task the Task details and Focus timer designs show. */
 export const LIT_REVIEW_ID = "t-12-14-2";
 
-/* ---------- Partners ---------- */
-
-const T = (time: string, title: string, color: string, done: 0 | 1): PartnerTask => ({ time, title, color, done: !!done });
-
-const TOLU_WEEK = [
-  [T("8:00 AM", "Morning run", "#22B07D", 1), T("9:30 AM", "Thesis writing", "#4F7CFF", 1), T("1:00 PM", "Lab meeting", "#A66CFF", 1), T("3:00 PM", "Read 2 papers", "#4F7CFF", 0), T("6:00 PM", "Cook dinner", "#FF5C7A", 0)],
-  [T("9:00 AM", "Thesis writing", "#4F7CFF", 0), T("2:00 PM", "TA office hours", "#A66CFF", 0), T("6:00 PM", "Gym", "#22B07D", 0)],
-  [T("10:00 AM", "Data analysis", "#4F7CFF", 0), T("4:00 PM", "Call mum", "#FF5C7A", 0)],
-  [T("8:00 AM", "Gym", "#22B07D", 0), T("11:00 AM", "Thesis writing", "#4F7CFF", 0)],
-  [T("9:00 AM", "Group meeting", "#A66CFF", 0), T("3:00 PM", "Gym", "#22B07D", 0)],
-  [T("10:00 AM", "Market run", "#FF5C7A", 0)],
-  [T("5:00 PM", "Plan next week", "#E0A100", 0)],
-];
-
-const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-function week(today: PartnerTask[], rest: PartnerTask[][] = []) {
-  return DOW.map((dow, i) => ({ dow, date: 14 + i, tasks: i === 0 ? today : (rest[i - 1] ?? []) }));
-}
-
-export const PARTNERS: Partner[] = [
-  {
-    id: "tolu",
-    name: "Tolu A.",
-    color: "#4F7CFF",
-    streak: 12,
-    status: "In: Thesis writing",
-    shareLevel: "full",
-    week: week(TOLU_WEEK[0], TOLU_WEEK.slice(1)),
-    since: "Oct",
-    goal: { title: "Gym 4 times this week", you: 2, them: 3, target: 4, color: "#22B07D" },
-    weekProgress: [60, 0, 0, 0, 0, 0, 0],
-  },
-  {
-    id: "maya",
-    name: "Maya R.",
-    color: "#FF8A3D",
-    streak: 5,
-    status: "Free until 3 PM",
-    shareLevel: "full",
-    week: week([T("9:00 AM", "Stats lecture", "#FF8A3D", 1), T("11:00 AM", "Problem set", "#FF8A3D", 1), T("3:00 PM", "Gym", "#22B07D", 0)]),
-    since: "Nov",
-    goal: { title: "Finish 10 study blocks", you: 6, them: 4, target: 10, color: "#E0A100" },
-    weekProgress: [67, 0, 0, 0, 0, 0, 0],
-  },
-  {
-    id: "kemi",
-    name: "Kemi O.",
-    color: "#22B07D",
-    streak: 21,
-    status: "In: Gym",
-    shareLevel: "full",
-    week: week([T("7:00 AM", "Gym", "#22B07D", 1), T("10:00 AM", "Client report", "#A66CFF", 1), T("2:00 PM", "Team call", "#A66CFF", 1), T("5:00 PM", "Spanish practice", "#E0A100", 0)]),
-    since: "Sep",
-    goal: { title: "No phone before 9 AM", you: 1, them: 1, target: 5, color: "#FF5C7A" },
-    weekProgress: [75, 0, 0, 0, 0, 0, 0],
-  },
-  {
-    id: "daniel",
-    name: "Daniel K.",
-    color: "#A66CFF",
-    streak: 2,
-    status: "No task right now",
-    shareLevel: "full",
-    week: week([T("10:00 AM", "Job applications", "#A66CFF", 0), T("4:00 PM", "Portfolio update", "#4F7CFF", 0)]),
-    since: "Dec",
-    goal: { title: "Send 5 job applications", you: 1, them: 0, target: 5, color: "#A66CFF" },
-    weekProgress: [0, 0, 0, 0, 0, 0, 0],
-  },
-];
-
-/** Desktop Friends → "Activity" */
-export const ACTIVITY: string[] = [
-  "Tolu finished Lab meeting · 2:05 PM",
-  "Kemi cheered you on · 1:31 PM",
-  "Maya added 3 study blocks · 11:40 AM",
-];
-
-/** The invite shown on Accept invite. */
-export const INVITER = { name: "Tolu A.", color: "#4F7CFF" };
-
 /* ---------- Notifications ---------- */
 
 export const NOTIFICATIONS: AppNotification[] = [
@@ -292,11 +207,14 @@ export const SUGGESTIONS: Suggestion[] = [
 
 
 
-/** Accept invite: the preview of what the inviter will see of your day. */
-export const INVITE_PREVIEW: PartnerTask[] = [
-  { time: "9:00 AM", title: "Advisor meeting", color: "#A66CFF", done: false },
-  { time: "12:30 PM", title: "Literature review", color: "#4F7CFF", done: false },
-  { time: "5:00 PM", title: "Gym", color: "#22B07D", done: false },
+/**
+ * Accept invite: the example of what the inviter will see of your day, shown when you have
+ * no tasks of your own today (otherwise your own non-private tasks are shown).
+ */
+export const INVITE_PREVIEW: { time: string; title: string; color: string }[] = [
+  { time: "9:00 AM", title: "Advisor meeting", color: "#A66CFF" },
+  { time: "12:30 PM", title: "Literature review", color: "#4F7CFF" },
+  { time: "5:00 PM", title: "Gym", color: "#22B07D" },
 ];
 
 /** Welcome: the three onboarding steps. */

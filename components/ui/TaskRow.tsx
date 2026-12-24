@@ -20,8 +20,8 @@ type Props = {
   time: string;
   /** upNext: "1 hr · Classes". upNextDesktop: "1 hr". tinted: "Research". */
   meta?: string;
-  /** partner only */
-  done?: boolean;
+  /** partner: null when the partner shares busy/free only (no check shown) */
+  done?: boolean | null;
   href?: string;
 };
 
@@ -81,8 +81,20 @@ export function TaskRow({ variant, title, color, time, meta, done, href }: Props
     box = "flex items-center gap-2.5 text-13";
     body = (
       <>
-        <CheckMark shape="task" checked={!!done} />
-        <span className="sr-only">{done ? "Done:" : "To do:"}</span>
+        {done === null ? (
+          // A busy-only partner: whether it is done isn't shared. The space keeps rows lined up.
+          <>
+            <span aria-hidden="true" className="invisible">
+              <CheckMark shape="task" checked={false} />
+            </span>
+            <span className="sr-only">Busy:</span>
+          </>
+        ) : (
+          <>
+            <CheckMark shape="task" checked={!!done} />
+            <span className="sr-only">{done ? "Done:" : "To do:"}</span>
+          </>
+        )}
         <span className="w-16 shrink-0 text-muted">{time}</span>
         <Dot color={color} size={8} />
         <span className={cn("flex-1", done ? "text-icon" : "text-primary")}>{title}</span>

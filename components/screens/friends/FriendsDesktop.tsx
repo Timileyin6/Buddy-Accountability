@@ -1,14 +1,14 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Avatar, Button, ProgressBar } from "@/components/ui";
+import { Avatar, Button, IconButton, MoreIcon, ProgressBar } from "@/components/ui";
 import { DesktopFrame, DesktopMain } from "@/components/screens/DesktopFrame";
-import { ACTIVITY } from "@/lib/data/mock";
-import { partnerToday, visibleTasks } from "@/lib/data/partners";
-import { useInviteLink, usePartners } from "@/lib/data/store";
+import { partnerStatus, partnerToday, progressText } from "@/lib/data/partners";
+import { useActivity, useInviteLink, useNow, usePartners } from "@/lib/data/store";
 import type { Partner } from "@/lib/data/types";
 import { cn } from "@/lib/utils/cn";
-import { PartnerTaskCard, SharedGoal, WeekStrip } from "./FriendWeek";
+import { DayTasks, dayTitle, SharedGoal, ShareSheet, WeekStrip } from "./FriendWeek";
 import { EmptyFriendsBody, ReactionButtons } from "./FriendsScreen";
 import { useCopyInvite } from "./Invite";
 
@@ -19,7 +19,8 @@ import { useCopyInvite } from "./Invite";
  */
 export function FriendsDesktop({ empty, selected }: { empty: boolean; selected?: string }) {
   const partners = usePartners();
-  const [chosen, setChosen] = useState(selected ?? partners[0]?.id);
+  const activity = useActivity();
+  const [chosen, setChosen] = useState<string | undefined>(selected ?? partners[0]?.id);
   const partner = partners.find((p) => p.id === chosen) ?? partners[0];
 
   return (
@@ -31,7 +32,7 @@ export function FriendsDesktop({ empty, selected }: { empty: boolean; selected?:
             <p className="mt-0.5 text-14 text-muted">
               {empty || !partner
                 ? "Keep each other on track"
-                : `${partners.length} accountability partners · keep each other on track`}
+                : `${partners.length} accountability ${partners.length === 1 ? "partner" : "partners"} · keep each other on track`}
             </p>
           </div>
           {!empty && <InviteBar />}
@@ -48,17 +49,21 @@ export function FriendsDesktop({ empty, selected }: { empty: boolean; selected?:
               ))}
               <div className="mt-2 flex flex-col gap-2.5 rounded-18 bg-surface p-4">
                 <h2 className="text-13 font-semibold">Recent activity</h2>
-                <ul className="flex flex-col gap-2.5">
-                  {ACTIVITY.map((a) => (
-                    <li key={a} className="text-12 leading-[1.5] text-secondary">
-                      {a}
-                    </li>
-                  ))}
-                </ul>
+                {activity.length === 0 ? (
+                  <p className="text-12 leading-[1.5] text-secondary">Nothing yet this week.</p>
+                ) : (
+                  <ul className="flex flex-col gap-2.5">
+                    {activity.slice(0, 8).map((a) => (
+                      <li key={a.key} className="text-12 leading-[1.5] text-secondary">
+                        {a.text} · {a.when}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             </section>
             {/* Keyed so the day resets to today when another partner is picked. */}
-            <PartnerWeek key={partner.id} partner={partner} />
+            <PartnerWeek key={partner.id} partner={partner} onRemoved={() => setChosen(undefined)} />
           </div>
         )}
       </DesktopMain>
@@ -69,14 +74,16 @@ export function FriendsDesktop({ empty, selected }: { empty: boolean; selected?:
 /** The grey bar with the invite link, Copy and "Invite a friend" (share, or copy where there is no share). */
 function InviteBar() {
   const { shown } = useInviteLink();
-  const { copied, copy, share } = useCopyInvite();
+  const { copied, copy, share, ready } = useCopyInvite();
   return (
     <div className="flex items-center gap-2 rounded-14 bg-surface py-1.5 pr-1.5 pl-4">
-      <span className="text-13 text-secondary">{shown}</span>
-      <Button size={38} variant="white" onClick={copy}>
+      <span className="text-13 text-secondary" data-testid="invite-link">
+        {shown}
+      </span>
+      <Button size={38} variant="white" onClick={copy} disabled={!ready}>
         {copied ? "Copied" : "Copy"}
       </Button>
-      <Button size={38} padding="px-4" onClick={share}>
+      <Button size={38} padding="px-4" onClick={share} disabled={!ready}>
         Invite a friend
       </Button>
     </div>
@@ -85,6 +92,7 @@ function InviteBar() {
 
 function PartnerButton({ partner, on, onPick }: { partner: Partner; on: boolean; onPick: () => void }) {
   const today = partnerToday(partner);
+  const now = useNow();
   return (
     <button
       type="button"
@@ -99,27 +107,29 @@ function PartnerButton({ partner, on, onPick }: { partner: Partner; on: boolean;
       <span className="flex min-w-0 flex-1 flex-col gap-1.25">
         <span className="flex justify-between text-14 font-medium">
           {partner.name}
-          <span className="text-12 font-normal text-muted">
-            {today.done} of {today.total}
-          </span>
+          <span className="text-12 font-normal text-muted">{progressText(today, "short")}</span>
         </span>
-        <ProgressBar
-          value={today.total ? today.done / today.total : 0}
-          color={partner.color}
-          track="ec"
-          roundFill={false}
-          label={`${partner.name}: ${today.done} of ${today.total} done`}
-        />
-        <span className="text-11 text-muted">{partner.status}</span>
+        {today.done !== null && (
+          <ProgressBar
+            value={today.total ? today.done / today.total : 0}
+            color={partner.color}
+            track="ec"
+            roundFill={false}
+            label={`${partner.name}: ${progressText(today)}`}
+          />
+        )}
+        <span className="text-11 text-muted">{partnerStatus(partner, now)}</span>
       </span>
     </button>
   );
 }
 
-function PartnerWeek({ partner }: { partner: Partner }) {
+function PartnerWeek({ partner, onRemoved }: { partner: Partner; onRemoved: () => void }) {
+  const router = useRouter();
+  const now = useNow();
   const [day, setDay] = useState(0);
+  const [menu, setMenu] = useState(false);
   const cur = partner.week[day];
-  const tasks = visibleTasks(partner, cur.tasks);
   return (
     <section
       aria-label={`${partner.name}'s week`}
@@ -130,25 +140,34 @@ function PartnerWeek({ partner }: { partner: Partner }) {
         <div className="flex-1">
           <h2 className="text-22 font-semibold">{partner.name}</h2>
           <p className="text-13 text-muted">
-            {partner.streak}-day streak · {partner.status}
+            {partner.streak}-day streak · {partnerStatus(partner, now)}
           </p>
         </div>
         <ReactionButtons partner={partner} size={44} />
+        <IconButton label="More options" size={44} onClick={() => setMenu(true)}>
+          <MoreIcon size={18} />
+        </IconButton>
       </div>
       <WeekStrip partner={partner} selected={day} onSelect={setDay} size="desktop" />
       <div className="flex flex-wrap gap-6">
         <div className="flex flex-[1_1_300px] flex-col gap-2">
-          <h3 className="mb-1 text-15 font-semibold">{day === 0 ? "Today" : `${cur.dow}, Dec ${cur.date}`}</h3>
-          {tasks.length === 0 && <p className="text-14 text-muted">Nothing planned.</p>}
-          {tasks.map((t, i) => (
-            <PartnerTaskCard key={i} t={t} size="desktop" />
-          ))}
+          <h3 className="mb-1 text-15 font-semibold">{dayTitle(cur, day)}</h3>
+          <DayTasks day={cur} size="desktop" />
         </div>
         {/* 240px + its 18px padding each side: the design sizes it without padding. */}
         <div className="flex-[1_1_276px] self-start">
           <SharedGoal partner={partner} size="desktop" />
         </div>
       </div>
+      <ShareSheet
+        partner={partner}
+        open={menu}
+        onClose={() => setMenu(false)}
+        onRemoved={() => {
+          onRemoved();
+          router.replace("/friends");
+        }}
+      />
     </section>
   );
 }

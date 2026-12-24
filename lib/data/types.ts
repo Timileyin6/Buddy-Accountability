@@ -60,26 +60,67 @@ export type TaskEdit = {
 /** A task joined with its category, which is what most screens show. */
 export type TaskView = Task & { category: Category };
 
-export type PartnerTask = { time: string; title: string; color: string; done: boolean };
+/**
+ * One of a partner's tasks, as get_partner_* returned it. When they share "busy" only, the
+ * title is "Busy", the colour is the Busy grey, and `done` and `taskId` are null (hidden).
+ */
+export type PartnerTask = {
+  key: string;
+  taskId: string | null;
+  start: Date;
+  end: Date;
+  /** "9:00 AM", in your timezone */
+  time: string;
+  title: string;
+  color: string;
+  done: boolean | null;
+};
 
-export type PartnerDay = { dow: string; date: number; tasks: PartnerTask[] };
+export type PartnerDay = {
+  /** yyyy-MM-dd in the partner's timezone */
+  date: string;
+  /** "Mon" */
+  dow: string;
+  /** Day of the month */
+  day: number;
+  /** "Dec" */
+  month: string;
+  tasks: PartnerTask[];
+};
+
+export type SharedGoalView = {
+  title: string;
+  target: number;
+  /** Your count and theirs, each for your own current week */
+  you: number;
+  them: number;
+};
 
 export type Partner = {
   id: string;
   name: string;
   color: string;
   streak: number;
-  /** "In: Thesis writing", "Free until 3 PM" */
-  status: string;
+  /** What they let you see */
   shareLevel: ShareLevel;
-  /** Mon 14 … Sun 20 December; index 0 is today */
+  /** What you let them see */
+  myShareLevel: ShareLevel;
+  /** 7 days from their today; index 0 is today */
   week: PartnerDay[];
   /** "Oct": shown as "partners since Oct" */
   since: string;
-  goal: { title: string; you: number; them: number; target: number; color: string };
-  /** Share of each day done, as on desktop Friends (0–100) */
-  weekProgress: number[];
+  goal: SharedGoalView | null;
+  /** Sent today (one of each per day) */
+  sent: { cheer: boolean; nudge: boolean };
 };
+
+/** A line of the Recent activity feed. */
+export type ActivityItem = { key: string; text: string; when: string };
+
+/** What /join/<code> shows. */
+export type InviteInfo =
+  | { state: "ok" | "expired" | "used" | "own" | "partners"; inviterId: string; inviterName: string; inviterColor: string }
+  | { state: "missing" };
 
 export type NotificationKind = "reminder" | "ai_tip" | "cheer" | "nudge" | "partner_joined" | "streak" | "weekly_summary";
 

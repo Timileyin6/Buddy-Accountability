@@ -64,16 +64,12 @@ test.describe("with the design's tasks", () => {
     await expect(page.getByRole("dialog", { name: "Gym" })).toBeVisible();
   });
 
-  test("Home: the assistant panel proposes, Keep adds tasks; Cheer is sent once", async ({ page }) => {
+  test("Home: the assistant panel proposes, Keep adds tasks", async ({ page }) => {
     await page.goto("/");
     const panel = page.getByRole("complementary", { name: "Plan with AI" });
     await expect(panel.getByRole("button", { name: "Undo changes" })).toHaveCount(0);
     await panel.getByRole("button", { name: "Keep" }).click();
     await expect(panel.getByRole("button", { name: "Keep" })).toBeDisabled();
-
-    const cheer = page.getByRole("button", { name: "Cheer Tolu on" });
-    await cheer.click();
-    await expect(page.getByRole("button", { name: "Cheer sent, Tolu" })).toBeDisabled();
   });
 
   test("Calendar: opens on Week; Year → month → day; filters hide a category", async ({ page }) => {
@@ -149,20 +145,6 @@ test.describe("with the design's tasks", () => {
     await page.getByRole("button", { name: "End", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Nice work" })).toBeVisible();
   });
-});
-
-test("Friends: pick a partner, see their week; /friends/[id] opens that partner", async ({ page }) => {
-  await page.goto("/friends");
-  const week = page.getByRole("region", { name: "Tolu A.'s week" });
-  await expect(week.getByText("Morning run")).toBeVisible();
-  await page.getByRole("button", { name: /^Maya R\./ }).click();
-  const maya = page.getByRole("region", { name: "Maya R.'s week" });
-  await expect(maya.getByText("Stats lecture")).toBeVisible();
-  await maya.getByRole("button", { name: "Send a nudge, Maya" }).click();
-  await expect(maya.getByRole("button", { name: "Nudge sent, Maya" })).toBeDisabled();
-
-  await page.goto("/friends/kemi");
-  await expect(page.getByRole("region", { name: "Kemi O.'s week" })).toBeVisible();
 });
 
 test("Profile: range switch and Settings link", async ({ page }) => {

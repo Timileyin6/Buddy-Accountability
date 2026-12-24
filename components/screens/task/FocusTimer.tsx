@@ -7,6 +7,7 @@ import { useGoBack } from "@/components/screens/BackButton";
 import { useFocusRun } from "@/lib/data/focus";
 import { clockLabel, timeLabel } from "@/lib/data/format";
 import { focusSeconds } from "@/lib/data/schedule";
+import { firstName } from "@/lib/data/partners";
 import { useActions, useNow, usePartners, useTask } from "@/lib/data/store";
 import type { TaskView } from "@/lib/data/types";
 import { cn } from "@/lib/utils/cn";
@@ -55,7 +56,9 @@ function FocusView({ size, task, state, now, endsAt, act }: ViewProps) {
   const desktop = size === "desktop";
   const left = remaining(state, now);
   const nextStep = task.steps.find((s) => !s.done);
-  const partner = partners[0]?.name.split(" ")[0];
+  // Only a partner who will actually see it: not a private task, and you share task names with them.
+  const seenBy = task.isPrivate ? undefined : partners.find((p) => p.myShareLevel === "full");
+  const partner = seenBy && firstName(seenBy.name);
   const onBreak = state.phase === "break";
 
   let status = "Paused · tap play";

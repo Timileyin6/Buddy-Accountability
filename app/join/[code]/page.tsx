@@ -1,6 +1,16 @@
+import { Suspense } from "react";
 import { AcceptInviteScreen } from "@/components/screens/onboarding/AcceptInviteScreen";
 
-/** /join/<code>: the code is looked up in Phase 10; the sample invite is from Tolu. */
-export default function Page() {
-  return <AcceptInviteScreen />;
+/** /join/<code>: accept a partner's invite. Signed-out visitors sign in (or up) first and come back. */
+export default function Page({ params }: PageProps<"/join/[code]">) {
+  return (
+    <Suspense>
+      <Join params={params} />
+    </Suspense>
+  );
+}
+
+async function Join({ params }: Pick<PageProps<"/join/[code]">, "params">) {
+  const { code } = await params;
+  return <AcceptInviteScreen code={code} />;
 }

@@ -157,26 +157,6 @@ test("Task colours: change a colour and add a category", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Side project/ })).toBeVisible();
 });
 
-test("Friend's week: pick a day and change what they see", async ({ page }) => {
-  await page.goto("/friends/tolu");
-  await expect(page.getByRole("heading", { level: 2, name: "Today" })).toBeVisible();
-  await page.getByRole("button", { name: /^Tue 15/ }).click();
-  await expect(page.getByRole("heading", { level: 2, name: "Tue, Dec 15" })).toBeVisible();
-  await page.getByRole("button", { name: "More options" }).click();
-  const sheet = page.getByRole("dialog", { name: "What Tolu sees" });
-  await sheet.getByRole("button", { name: "Busy or free only" }).click();
-  await sheet.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByText("Busy").first()).toBeVisible();
-});
-
 // Welcome and Sign in are tested in auth.spec.ts (they need a signed-out visitor).
+// Friends, Friend's week and Accept invite are tested in friends.spec.ts (they need partners).
 
-test("Accept invite: busy-only preview, then join", async ({ page }) => {
-  await page.goto("/join/k7m2q9xd4p");
-  await expect(page.getByRole("heading", { name: "Tolu wants you as an accountability partner" })).toBeVisible();
-  await page.getByRole("button", { name: "Busy or free only" }).click();
-  await expect(page.getByText("Advisor meeting")).toHaveCount(0);
-  await expect(page.getByText("Busy", { exact: true })).toHaveCount(3);
-  await page.getByRole("link", { name: "Accept and join" }).click();
-  await expect(page).toHaveURL(/\/friends$/);
-});

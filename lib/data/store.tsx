@@ -8,14 +8,19 @@
  * so repeating tasks always come from expand_tasks. If saving fails, the reload puts things back
  * and `useSaveError` gives a message to show.
  *
- * Partners, notifications and the assistant chat are still the sample data from mock.ts until
- * their phases (10, 11 and 12).
+ * Partners are real (Phase 10): loaded through the get_partner_* functions (partners-db.ts),
+ * and loaded again whenever Realtime says something changed.
+ *
+ * Notifications and the assistant chat are still the sample data from mock.ts until
+ * their phases (11 and 12).
  */
 import { addDays, format, startOfDay } from "date-fns";
 import { monthKeys, monthRuns } from "./calendar";
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { OccurrenceRow } from "./db";
-import { CHAT, INVITE_CODE, NOTIFICATIONS, PARTNERS } from "./mock";
+import { CHAT, NOTIFICATIONS } from "./mock";
+import * as partnersDb from "./partners-db";
+import { buildActivity, reactionTask, type ActivityRow } from "./partners";
 import {
   countByCategory,
   DEFAULT_SETTINGS,
@@ -34,8 +39,10 @@ import { planAdd, planDelete, planEdit, planExtend, planSetDone, ruleColumns, sa
 import * as db from "./tasks";
 import type { SessionRow } from "@/lib/utils/focus-session";
 import type {
+  ActivityItem,
   AppNotification,
   Category,
+  InviteInfo,
   ChatMessage,
   EditScope,
   Partner,
@@ -67,12 +74,18 @@ type State = {
   /** Categories unticked under "Show categories" (desktop Calendar), kept while the app is open */
   hiddenCategories: string[];
 
-  // Sample data until Phases 10–12
+  /** Partners (Phase 10) */
+  partners: Partner[];
+  partnersStatus: "loading" | "ready" | "error";
+  activity: ActivityRow[];
+  /** Your invite code, once loaded */
+  inviteCode: string | null;
+  /** Partner saves still running */
+  partnersPending: number;
+
+  // Sample data until Phases 11–12
   notifications: AppNotification[];
   chat: ChatMessage[];
-  partners: Partner[];
-  /** Partner id → what you sent today */
-  sent: Record<string, { cheer?: boolean; nudge?: boolean }>;
 };
 
 const initialState: State = {
@@ -87,10 +100,13 @@ const initialState: State = {
   error: null,
   quick: {},
   hiddenCategories: [],
+  partners: [],
+  partnersStatus: "loading",
+  activity: [],
+  inviteCode: null,
+  partnersPending: 0,
   notifications: NOTIFICATIONS,
   chat: CHAT,
-  partners: PARTNERS,
-  sent: {},
 };
 
 /**
@@ -192,6 +208,7 @@ function createStore() {
         rows: tasks.rows,
         occs: tasks.occs,
       }));
+      startPartners(account.userId);
     } catch (e) {
       if (attempt < 3) {
         await new Promise((r) => setTimeout(r, 1000 * attempt));
@@ -201,6 +218,71 @@ function createStore() {
       fail(e);
     }
   }
+
+  /* ----- Partners ----- */
+
+  let live: ReturnType<typeof partnersDb.listenForChanges> | null = null;
+
+  /** Loads partners, the activity feed and your invite code; starts listening for changes (once). */
+  function startPartners(userId: string) {
+    if (!live) {
+      live = partnersDb.listenForChanges(userId, {
+        partners: reloadPartners,
+        partnerTasks: reloadPartners,
+        notification: reloadPartners,
+      });
+    }
+    void loadPartnersNow();
+  }
+
+  let partnerLoads: Promise<unknown> = Promise.resolve();
+  async function loadPartnersNow(): Promise<void> {
+    const run = partnerLoads.then(async () => {
+      try {
+        const [partners, activity, inviteCode] = await Promise.all([
+          partnersDb.loadPartners(),
+          partnersDb.loadActivity(),
+          partnersDb.loadMyInvite(),
+        ]);
+        // A save that started while loading loads again when it ends.
+        if (state.partnersPending > 0) return;
+        set((s) => ({ ...s, partners, activity, inviteCode, partnersStatus: "ready" }));
+        live?.setPartners(partners.map((p) => p.id));
+      } catch (e) {
+        set((s) => ({ ...s, partnersStatus: s.partnersStatus === "ready" ? "ready" : "error" }));
+        fail(e);
+      }
+    });
+    partnerLoads = run.catch(() => {});
+    return run;
+  }
+
+  /** Several changes often arrive together (a partner ticking off steps): load once after them. */
+  let reloadTimer: ReturnType<typeof setTimeout> | undefined;
+  function reloadPartners() {
+    clearTimeout(reloadTimer);
+    reloadTimer = setTimeout(() => void loadPartnersNow(), 400);
+  }
+
+  /** Shows a partner change at once, saves it, then loads partners again (which undoes it if it failed). */
+  async function partnerChange(optimistic: (s: State) => State, save: () => Promise<void>): Promise<boolean> {
+    set((s) => ({ ...optimistic(s), partnersPending: s.partnersPending + 1, error: null }));
+    let ok = true;
+    try {
+      await save();
+    } catch (e) {
+      ok = false;
+      fail(e);
+    }
+    set((s) => ({ ...s, partnersPending: s.partnersPending - 1 }));
+    if (state.partnersPending === 0) await loadPartnersNow();
+    return ok;
+  }
+
+  const patchPartner = (s: State, id: string, fn: (p: Partner) => Partner): State => ({
+    ...s,
+    partners: s.partners.map((p) => (p.id === id ? fn(p) : p)),
+  });
 
   const reloadTasks = () =>
     serial(async () => {
@@ -459,7 +541,7 @@ function createStore() {
         hiddenCategories: shown ? s.hiddenCategories.filter((c) => c !== id) : [...new Set([...s.hiddenCategories, id])],
       })),
 
-    /* ----- Sample data (Phases 10–12) ----- */
+    /* ----- Sample data (Phases 11–12) ----- */
     markAllRead: () => set((s) => ({ ...s, notifications: s.notifications.map((n) => ({ ...n, unread: false })) })),
     /** An inline action was used: the buttons go away and it counts as read. */
     actOnNotification: (id: string) =>
@@ -471,10 +553,79 @@ function createStore() {
     /** The sample proposal only changes its buttons; real proposals add tasks in Phase 12. */
     keepProposal: (messageId: string) => set((s) => ({ ...s, chat: setProposal(s.chat, messageId, "kept") })),
     undoProposal: (messageId: string) => set((s) => ({ ...s, chat: setProposal(s.chat, messageId, "undone") })),
-    setPartnerShare: (id: string, shareLevel: ShareLevel) =>
-      set((s) => ({ ...s, partners: s.partners.map((p) => (p.id === id ? { ...p, shareLevel } : p)) })),
-    send: (partnerId: string, kind: "cheer" | "nudge") =>
-      set((s) => ({ ...s, sent: { ...s.sent, [partnerId]: { ...s.sent[partnerId], [kind]: true } } })),
+
+    /* ----- Partners ----- */
+
+    /** What you let this partner see ("…" menu on Friend's week). */
+    setPartnerShare(id: string, level: ShareLevel) {
+      const { userId } = state;
+      if (!userId) return;
+      void partnerChange(
+        (s) => patchPartner(s, id, (p) => ({ ...p, myShareLevel: level })),
+        () => partnersDb.setShareLevel(userId, id, level),
+      );
+    },
+
+    /** Cheer or nudge, about the task it fits when you can see task names. Once of each a day. */
+    send(partnerId: string, kind: "cheer" | "nudge") {
+      const partner = state.partners.find((p) => p.id === partnerId);
+      if (!partner || partner.sent[kind]) return;
+      const taskId = reactionTask(partner, kind, new Date());
+      void partnerChange(
+        (s) => patchPartner(s, partnerId, (p) => ({ ...p, sent: { ...p.sent, [kind]: true } })),
+        () => partnersDb.sendReaction(partnerId, kind, taskId),
+      );
+    },
+
+    /** Ends the partnership for both of you. Resolves true when it worked. */
+    removePartner(partnerId: string): Promise<boolean> {
+      const { userId } = state;
+      if (!userId) return Promise.resolve(false);
+      return partnerChange(
+        (s) => ({ ...s, partners: s.partners.filter((p) => p.id !== partnerId) }),
+        () => partnersDb.removePartner(userId, partnerId),
+      );
+    },
+
+    setGoal(partnerId: string, title: string, target: number) {
+      void partnerChange(
+        (s) =>
+          patchPartner(s, partnerId, (p) => ({
+            ...p,
+            goal: { title, target, you: Math.min(p.goal?.you ?? 0, target), them: Math.min(p.goal?.them ?? 0, target) },
+          })),
+        () => partnersDb.setSharedGoal(partnerId, title, target),
+      );
+    },
+
+    deleteGoal(partnerId: string) {
+      void partnerChange(
+        (s) => patchPartner(s, partnerId, (p) => ({ ...p, goal: null })),
+        () => partnersDb.deleteSharedGoal(partnerId),
+      );
+    },
+
+    /** "+1" on your own count this week, or -1 to undo. */
+    bumpGoal(partnerId: string, delta: 1 | -1) {
+      void partnerChange(
+        (s) =>
+          patchPartner(s, partnerId, (p) =>
+            p.goal ? { ...p, goal: { ...p.goal, you: Math.max(0, Math.min(p.goal.target, p.goal.you + delta)) } } : p,
+          ),
+        () => partnersDb.bumpSharedGoal(partnerId, delta),
+      );
+    },
+
+    /** Accepts an invite. Resolves with the inviter's id, or throws a friendly message. */
+    async acceptInvite(code: string, share: ShareLevel): Promise<string> {
+      set((s) => ({ ...s, partnersPending: s.partnersPending + 1 }));
+      try {
+        return await partnersDb.acceptInvite(code, share);
+      } finally {
+        set((s) => ({ ...s, partnersPending: s.partnersPending - 1 }));
+        await loadPartnersNow();
+      }
+    },
   };
 
   return { get, subscribe, loadAll, ensureRange, actions };
@@ -580,7 +731,7 @@ export function useActions() {
  * reloading the page asks first, so a change tapped a moment ago isn't lost.
  */
 export function useSaving(): boolean {
-  const saving = useStoreState((s) => s.pending > 0 || s.focusPending > 0);
+  const saving = useStoreState((s) => s.pending > 0 || s.focusPending > 0 || s.partnersPending > 0);
   useEffect(() => {
     if (!saving) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -670,8 +821,34 @@ export function usePartners(): Partner[] {
   return useStoreState((s) => s.partners);
 }
 
-export function useSent() {
-  return useStoreState((s) => s.sent);
+/** False until partners have loaded (or failed to), so Friends never flashes its empty state. */
+export function usePartnersReady(): boolean {
+  return useStoreState((s) => s.partnersStatus !== "loading");
+}
+
+/** The Recent activity lines (desktop Friends). */
+export function useActivity(): ActivityItem[] {
+  const rows = useStoreState((s) => s.activity);
+  const now = useNow();
+  return useMemo(() => buildActivity(rows, now), [rows, now]);
+}
+
+/**
+ * What /join/<code> shows: undefined while loading, or an error message if it couldn't load.
+ */
+export function useInviteInfo(code: string): InviteInfo | string | undefined {
+  const [info, setInfo] = useState<{ code: string; value: InviteInfo | string } | null>(null);
+  useEffect(() => {
+    let live = true;
+    partnersDb
+      .loadInvite(code)
+      .then((value) => live && setInfo({ code, value }))
+      .catch((e: Error) => live && setInfo({ code, value: e.message }));
+    return () => {
+      live = false;
+    };
+  }, [code]);
+  return info?.code === code ? info.value : undefined;
 }
 
 export function useNotifications(): AppNotification[] {
@@ -704,8 +881,10 @@ const noSubscribe = () => () => {};
  * Your invite link: this site's address + /join/<random code> (DECISIONS #2).
  * `shown` drops "https://", as the designs show it; `url` is what Copy and Share send.
  */
-export function useInviteLink(): { shown: string; url: string } {
+export function useInviteLink(): { shown: string; url: string; ready: boolean } {
   const host = useSyncExternalStore(noSubscribe, () => window.location.host, () => "");
-  const path = `/join/${INVITE_CODE}`;
-  return { shown: `${host}${path}`, url: host ? `${window.location.protocol}//${host}${path}` : path };
+  const code = useStoreState((s) => s.inviteCode);
+  if (!code) return { shown: "Making your link…", url: "", ready: false };
+  const path = `/join/${code}`;
+  return { shown: `${host}${path}`, url: host ? `${window.location.protocol}//${host}${path}` : path, ready: true };
 }

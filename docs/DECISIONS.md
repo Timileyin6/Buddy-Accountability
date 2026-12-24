@@ -88,3 +88,22 @@ where they disagree. Items marked *(default)* were filled in by Claude Code. Cha
 - **Empty calendar** (EmptyCalendar) shows on the phone's Month view when you have no tasks at all.
   A day without tasks keeps "Nothing planned. Enjoy the free time."
 - **Desktop "Show categories"** choices are kept while the app is open (not saved to the account).
+
+## Friends (Phase 10, 2026-12-24)
+- **Invite links work once and last 7 days.** A new link appears by itself when yours is used or
+  about to expire. Codes are 10 random letters and digits without look-alikes, never your name.
+- **Shared goal: one per pair, repeating every week.** Either partner sets, edits or deletes it
+  ("+ Set a shared goal" where the goal card goes, "Edit" on the card). Each person taps **+1** on
+  their own count (**Undo** takes one off); counts start again at 0 each week.
+- **Remove partner** is in the Friend's week "…" menu, under "What … sees", with a confirm step.
+  Desktop has the same "…" button on the partner's week card. Removing ends it for both people.
+- **Busy-only partners** show "4 busy blocks" instead of "2 of 4 done", with no progress bar and no
+  finished tasks in Recent activity (whether their tasks are done is not shared).
+- **Cheer and nudge**: one of each per partner per day. A cheer is about the last task they finished
+  today, a nudge about the one they're in or the next one (only when they share task names).
+- **"Friend activity" off** in Settings = no notifications are created for cheers, nudges or new partners.
+- **Streak** shows whatever the share level (it is only a number).
+- **Recent activity** (desktop) shows cheers and nudges you got, new partners and tasks partners
+  finished in the last 7 days. "Added 3 study blocks" is left out (it would show planning).
+- **Live updates** use Realtime messages that carry no data, only "something changed"; the app
+  then asks the partner functions again, so the privacy rules always apply.

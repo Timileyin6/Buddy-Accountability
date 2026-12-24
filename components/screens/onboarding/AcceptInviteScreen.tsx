@@ -1,33 +1,120 @@
 "use client";
 
+import { isSameDay } from "date-fns";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, SegmentedControl } from "@/components/ui";
-import { INVITE_PREVIEW, INVITER } from "@/lib/data/mock";
-import { visibleTasks } from "@/lib/data/partners";
-import { useActions, useSettings } from "@/lib/data/store";
-import type { ShareLevel } from "@/lib/data/types";
+import { Button, EmptyState, FormMessage, SegmentedControl } from "@/components/ui";
+import { INVITE_PREVIEW } from "@/lib/data/mock";
+import { BUSY_COLOR, firstName } from "@/lib/data/partners";
+import { timeLabel } from "@/lib/data/format";
+import { useActions, useDataReady, useInviteInfo, useNow, useSettings, useTasks } from "@/lib/data/store";
+import type { InviteInfo, ShareLevel } from "@/lib/data/types";
 import { tint } from "@/lib/utils/color";
 
 /**
  * Accept invite (/join/<code>). The invitee picks what the inviter will see of their day,
- * for this one partner (DECISIONS #5). The sample invite is always from Tolu; Phase 10
- * looks the code up.
+ * for this one partner (DECISIONS #5). Links that can't be used (wrong, expired, already
+ * used, your own, or someone you're already partners with) say so instead.
  */
-export function AcceptInviteScreen() {
+export function AcceptInviteScreen({ code }: { code: string }) {
+  const info = useInviteInfo(code);
+  const ready = useDataReady();
+  if (info === undefined || !ready) return <div className="h-dvh" aria-busy="true" />;
+  if (typeof info === "string") return <Problem title="Couldn't open this invite" body={info} />;
+  if (info.state !== "ok") return <InviteProblem info={info} />;
+  return <AcceptInvite code={code} inviterId={info.inviterId} inviterName={info.inviterName} inviterColor={info.inviterColor} />;
+}
+
+function Problem({ title, body, action }: { title: string; body: string; action?: { label: string; href: string } }) {
+  return (
+    <div className="flex h-dvh items-center justify-center p-6">
+      <EmptyState
+        title={title}
+        body={body}
+        actions={
+          <Button href={action?.href ?? "/friends"} size={46}>
+            {action?.label ?? "Go to Friends"}
+          </Button>
+        }
+      />
+    </div>
+  );
+}
+
+function InviteProblem({ info }: { info: InviteInfo }) {
+  if (info.state === "missing" || info.state === "ok") {
+    return <Problem title="This invite link doesn't work" body="Check the link, or ask your friend to send it again." />;
+  }
+  const first = firstName(info.inviterName);
+  switch (info.state) {
+    case "expired":
+      return <Problem title="This invite has expired" body={`Invite links last 7 days. Ask ${first} for a new one.`} />;
+    case "used":
+      return <Problem title="This invite was already used" body={`Each link works once. Ask ${first} for a new one.`} />;
+    case "own":
+      return <Problem title="This is your own invite link" body="Send it to a friend so they can join you." />;
+    case "partners":
+      return (
+        <Problem
+          title="You're already partners"
+          body={`You and ${first} can already see each other's day.`}
+          action={{ label: `See ${first}'s week`, href: `/friends/${info.inviterId}` }}
+        />
+      );
+  }
+}
+
+function AcceptInvite({
+  code,
+  inviterId,
+  inviterName,
+  inviterColor,
+}: {
+  code: string;
+  inviterId: string;
+  inviterName: string;
+  inviterColor: string;
+}) {
+  const router = useRouter();
   const { name } = useSettings();
-  const { setPartnerShare } = useActions();
+  const { acceptInvite } = useActions();
+  const tasks = useTasks();
+  const now = useNow();
   const [share, setShare] = useState<ShareLevel>("full");
-  const first = INVITER.name.split(" ")[0];
-  const preview = visibleTasks({ shareLevel: share }, INVITE_PREVIEW);
+  const [joining, setJoining] = useState(false);
+  const [error, setError] = useState<string>();
+  const first = firstName(inviterName);
+
+  // The preview is your own day (private tasks left out, as the inviter will never see them),
+  // or an example when you have nothing today.
+  const mine = tasks
+    .filter((t) => !t.isPrivate && isSameDay(t.start, now))
+    .slice(0, 3)
+    .map((t) => ({ time: timeLabel(t.start), title: t.title, color: t.category.color }));
+  const preview = (mine.length ? mine : INVITE_PREVIEW).map((p) =>
+    share === "busy" ? { ...p, title: "Busy", color: BUSY_COLOR } : p,
+  );
+
+  async function join() {
+    setJoining(true);
+    setError(undefined);
+    try {
+      await acceptInvite(code, share);
+      router.replace(`/friends/${inviterId}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't accept the invite. Please try again.");
+      setJoining(false);
+    }
+  }
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-120 flex-col gap-6.5 px-6 pt-14 pb-8">
       <div aria-hidden="true" className="flex items-center justify-center">
         <span
           className="flex size-21 items-center justify-center rounded-full text-30 font-semibold shadow-avatar-gap"
-          style={{ background: tint(INVITER.color, "avatar") }}
+          style={{ background: tint(inviterColor, "avatar") }}
         >
-          {INVITER.name.charAt(0)}
+          {inviterName.charAt(0)}
         </span>
         <span className="-ml-4.5 flex size-21 items-center justify-center rounded-full bg-chip text-30 font-semibold shadow-avatar-gap">
           {name.charAt(0)}
@@ -64,8 +151,9 @@ export function AcceptInviteScreen() {
       </section>
 
       <div className="mt-auto flex flex-col gap-2.5">
-        <Button href="/friends" size={54} fullWidth onClick={() => setPartnerShare("tolu", share)}>
-          Accept and join
+        <FormMessage error={error} />
+        <Button size={54} fullWidth onClick={join} disabled={joining}>
+          {joining ? "Joining…" : "Accept and join"}
         </Button>
         <Button href="/" size={48} variant="white" fullWidth>
           Not now

@@ -53,15 +53,15 @@ export function newEmail() {
 
 /**
  * A ready-to-use account (email already confirmed). `onboarded` = Welcome already finished.
- * @param {{ onboarded: boolean }} opts
+ * @param {{ onboarded: boolean; name?: string }} opts
  * @returns {Promise<{ id: string; email: string }>}
  */
-export async function createTestUser({ onboarded }) {
+export async function createTestUser({ onboarded, name = "Tester" }) {
   const email = newEmail();
   /** @type {{ id: string }} */
   const user = await api("/auth/v1/admin/users", {
     method: "POST",
-    body: { email, password: PASSWORD, email_confirm: true, user_metadata: { name: "Tester" } },
+    body: { email, password: PASSWORD, email_confirm: true, user_metadata: { name } },
   });
   if (onboarded) {
     await api(`/rest/v1/profiles?id=eq.${user.id}`, {
@@ -139,4 +139,71 @@ export async function createSeededUser() {
     body: LIT_STEPS.map((label, i) => ({ task_id: ids["Literature review"], label, done: i < 2, position: i })),
   });
   return { ...user, ids };
+}
+
+/**
+ * Today's date at hour `h` (local time of this computer). Partners' weeks come from the
+ * database's real clock, so their tasks are put on the real today, not the design's Monday.
+ * @param {number} h
+ * @param {number} [days] days from today
+ */
+export function today(h, days = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  d.setHours(Math.floor(h), Math.round((h % 1) * 60), 0, 0);
+  return d;
+}
+
+/**
+ * @typedef {{ title: string; from: number; to: number; days?: number; done?: boolean; isPrivate?: boolean; category?: string }} PartnerTaskSpec
+ */
+
+/**
+ * A partner account for `forUserId`, with tasks on the real today (and later days), already
+ * partnered. `shares` is what the partner lets `forUserId` see; `sees` what `forUserId` lets
+ * the partner see. Delete it with deleteTestUser (the partnership goes with it).
+ * @param {string} forUserId
+ * @param {{ name: string; color?: string; shares?: "full" | "busy"; sees?: "full" | "busy"; tasks?: PartnerTaskSpec[] }} opts
+ * @returns {Promise<{ id: string; email: string; ids: Record<string, string> }>}
+ */
+export async function createPartner(forUserId, { name, color = "#4F7CFF", shares = "full", sees = "full", tasks = [] }) {
+  const user = await createTestUser({ onboarded: true, name });
+  await api(`/rest/v1/profiles?id=eq.${user.id}`, {
+    method: "PATCH",
+    body: { avatar_color: color, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone },
+  });
+  /** @type {{ id: string; name: string }[]} */
+  const categories = await api(`/rest/v1/categories?select=id,name&user_id=eq.${user.id}`);
+  /** @type {{ id: string; title: string }[]} */
+  const rows = tasks.length
+    ? await api("/rest/v1/tasks?select=id,title", {
+        method: "POST",
+        prefer: "return=representation",
+        body: tasks.map((t) => ({
+          user_id: user.id,
+          category_id: categories.find((c) => c.name === (t.category ?? "Research"))?.id,
+          title: t.title,
+          start_at: today(t.from, t.days).toISOString(),
+          end_at: today(t.to, t.days).toISOString(),
+          is_private: t.isPrivate ?? false,
+          status: t.done ? "done" : "todo",
+          completed_at: t.done ? new Date().toISOString() : null,
+        })),
+      })
+    : [];
+  const [a, b] = [forUserId, user.id].sort();
+  /** @type {{ id: string }[]} */
+  const [pair] = await api("/rest/v1/partnerships?select=id", {
+    method: "POST",
+    prefer: "return=representation",
+    body: { user_a: a, user_b: b },
+  });
+  await api("/rest/v1/partnership_settings", {
+    method: "POST",
+    body: [
+      { partnership_id: pair.id, user_id: user.id, share_level: shares },
+      { partnership_id: pair.id, user_id: forUserId, share_level: sees },
+    ],
+  });
+  return { ...user, ids: Object.fromEntries(rows.map((r) => [r.title, r.id])) };
 }

@@ -16,9 +16,9 @@ import {
 } from "@/components/ui";
 import { DesktopFrame, DesktopMain, useNewTask } from "@/components/screens/DesktopFrame";
 import { durationLabel, longDate, minutesBetween, rangeLabel, timeLabel } from "@/lib/data/format";
-import { partnerToday } from "@/lib/data/partners";
+import { firstName, partnerToday, progressText } from "@/lib/data/partners";
 import { happeningNow, progress, upNext } from "@/lib/data/schedule";
-import { useActions, useCategories, useHasUnread, useNow, usePartners, useSent, useSettings, useTasks } from "@/lib/data/store";
+import { useActions, useCategories, useHasUnread, useNow, usePartners, useSettings, useTasks } from "@/lib/data/store";
 import type { Partner } from "@/lib/data/types";
 import { ChatComposer, ChatMessages } from "./AssistantChat";
 import { QuickStart, useHomeEmpty } from "./HomeScreen";
@@ -124,6 +124,14 @@ function HomeMain() {
               See all
             </Link>
           </div>
+          {partners.length === 0 && (
+            <p className="text-14 text-muted">
+              No partners yet.{" "}
+              <Link href="/friends" className="font-medium text-accent">
+                Invite a friend
+              </Link>
+            </p>
+          )}
           {partners.map((p) => (
             <PartnerTodayRow key={p.id} partner={p} />
           ))}
@@ -135,25 +143,25 @@ function HomeMain() {
 
 function PartnerTodayRow({ partner }: { partner: Partner }) {
   const today = partnerToday(partner);
-  const sent = useSent()[partner.id]?.cheer;
+  const sent = partner.sent.cheer;
   const { send } = useActions();
-  const first = partner.name.split(" ")[0];
+  const first = firstName(partner.name);
   return (
     <div className="flex items-center gap-3 rounded-16 border-[1.5px] border-divider px-4 py-3">
       <Avatar name={partner.name} color={partner.color} size={38} decorative />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="flex justify-between text-14 font-medium">
           {partner.name}
-          <span className="text-12 font-normal text-muted">
-            {today.done} of {today.total} done
-          </span>
+          <span className="text-12 font-normal text-muted">{progressText(today)}</span>
         </span>
-        <ProgressBar
-          value={today.total ? today.done / today.total : 0}
-          color={partner.color}
-          roundFill={false}
-          label={`${partner.name}: ${today.done} of ${today.total} done`}
-        />
+        {today.done !== null && (
+          <ProgressBar
+            value={today.total ? today.done / today.total : 0}
+            color={partner.color}
+            roundFill={false}
+            label={`${partner.name}: ${progressText(today)}`}
+          />
+        )}
       </span>
       <Button
         size={34}

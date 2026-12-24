@@ -4,14 +4,19 @@ import Link from "next/link";
 import { useState } from "react";
 import { AddAvatar, Avatar, Button, EmptyState, ProgressBar, TaskRow } from "@/components/ui";
 import { AppShell, PageTitle, PhoneBody, SectionTitle } from "@/components/screens/AppShell";
-import { partnerToday } from "@/lib/data/partners";
-import { useActions, usePartners, useSent, useSettings } from "@/lib/data/store";
+import { firstName, partnerStatus, partnerToday, progressText } from "@/lib/data/partners";
+import { useActions, useNow, usePartners, usePartnersReady, useSettings } from "@/lib/data/store";
 import type { Partner } from "@/lib/data/types";
 import { cn } from "@/lib/utils/cn";
 import { FriendsDesktop } from "./FriendsDesktop";
 import { InviteCard, InviteLinkRow, useCopyInvite } from "./Invite";
 
-export function FriendsScreen({ empty }: { empty: boolean }) {
+/** Friends. With no partners yet (or `?empty=1`, the first-run preview) it shows EmptyFriends. */
+export function FriendsScreen({ empty: forceEmpty }: { empty: boolean }) {
+  const ready = usePartnersReady();
+  const partners = usePartners();
+  if (!ready) return <AppShell tab="friends" phone={null} desktop={null} />;
+  const empty = forceEmpty || partners.length === 0;
   return (
     <AppShell
       tab="friends"
@@ -35,9 +40,9 @@ export function ReactionButtons({
   size?: 40 | 42 | 44 | 52;
   cheerLabel?: string;
 }) {
-  const sent = useSent()[partner.id] ?? {};
+  const sent = partner.sent;
   const { send } = useActions();
-  const first = partner.name.split(" ")[0];
+  const first = firstName(partner.name);
   const big = size === 52;
   const desktop = size === 44;
   const nudge = sent.nudge ? "Nudge sent" : "Send a nudge";
@@ -74,6 +79,7 @@ export function ReactionButtons({
 
 function PartnerCard({ partner, open, onToggle }: { partner: Partner; open: boolean; onToggle: () => void }) {
   const today = partnerToday(partner);
+  const now = useNow();
   const panelId = `partner-${partner.id}`;
   return (
     <div className={cn("overflow-hidden rounded-18 border-[1.5px]", open ? "border-primary" : "border-divider")}>
@@ -88,25 +94,26 @@ function PartnerCard({ partner, open, onToggle }: { partner: Partner; open: bool
         <span className="flex min-w-0 flex-1 flex-col gap-1.25">
           <span className="flex justify-between text-14 font-medium">
             <span>{partner.name}</span>
-            <span className="text-12 font-normal text-muted">
-              {today.done} of {today.total} done
-            </span>
+            <span className="text-12 font-normal text-muted">{progressText(today)}</span>
           </span>
-          <ProgressBar
-            value={today.total ? today.done / today.total : 0}
-            color={partner.color}
-            label={`${partner.name}: ${today.done} of ${today.total} done`}
-          />
+          {today.done !== null && (
+            <ProgressBar
+              value={today.total ? today.done / today.total : 0}
+              color={partner.color}
+              label={`${partner.name}: ${progressText(today)}`}
+            />
+          )}
           <span className="text-11 text-muted">
-            {partner.streak}-day streak · {partner.status}
+            {partner.streak}-day streak · {partnerStatus(partner, now)}
           </span>
         </span>
       </button>
       {open && (
         <div id={panelId} className="flex flex-col gap-2 bg-white px-3.5 pt-1 pb-3.5">
           <div className="text-12 font-medium text-muted">Today&apos;s schedule</div>
-          {today.tasks.map((t, i) => (
-            <TaskRow key={i} variant="partner" time={t.time} title={t.title} color={t.color} done={t.done} />
+          {today.tasks.length === 0 && <p className="text-13 text-muted">Nothing planned today.</p>}
+          {today.tasks.map((t) => (
+            <TaskRow key={t.key} variant="partner" time={t.time} title={t.title} color={t.color} done={t.done} />
           ))}
           <Link href={`/friends/${partner.id}`} className="mt-0.5 text-13 font-medium text-accent">
             See their full week

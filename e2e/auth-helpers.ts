@@ -5,7 +5,10 @@
 import type { Page } from "@playwright/test";
 import { api, deleteTestUser, PASSWORD } from "./test-users.mjs";
 
+export { api, today } from "./test-users.mjs";
+
 export {
+  createPartner,
   createSeededUser,
   createTestUser,
   deleteTestUser,

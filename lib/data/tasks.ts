@@ -7,8 +7,10 @@ import type { OccurrenceRow, TableUpdate } from "./db";
 import type { CategoryRow, ProfileRow, TaskRowWithSteps } from "./rows";
 import { browserClient } from "./supabase/browser";
 import type { Write } from "./task-plans";
+import type { SessionRow } from "@/lib/utils/focus-session";
 
 const SAVE_FAILED = "Couldn't save that. Check your connection and try again.";
+const FOCUS_SAVE_FAILED = "Couldn't save your focus time. Check your connection; the timer keeps going.";
 const LOAD_FAILED = "Couldn't load your tasks. Check your connection and reload the page.";
 
 /** For a write: throws the friendly message if it failed. */
@@ -104,6 +106,30 @@ export async function addCategory(c: { id: string; userId: string; name: string;
     await browserClient()
       .from("categories")
       .insert({ id: c.id, user_id: c.userId, name: c.name, color: c.color, position: c.position }),
+  );
+}
+
+/**
+ * Saves one focus or break session (lib/utils/focus-session.ts). The whole row is sent every time
+ * (insert, or update when the id is already there), so saving the same row twice does no harm.
+ */
+export async function saveFocusSession(
+  s: SessionRow & { userId: string; taskId: string; occurrenceDate: string },
+): Promise<void> {
+  check(
+    await browserClient().from("focus_sessions").upsert({
+      id: s.id,
+      user_id: s.userId,
+      task_id: s.taskId,
+      occurrence_date: s.occurrenceDate,
+      kind: s.kind,
+      started_at: s.startedAt,
+      paused_at: s.pausedAt,
+      ended_at: s.endedAt,
+      planned_seconds: s.plannedSeconds,
+      focused_seconds: s.focusedSeconds,
+    }),
+    FOCUS_SAVE_FAILED,
   );
 }
 

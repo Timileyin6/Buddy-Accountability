@@ -32,6 +32,7 @@ import {
 import { nextFreeSlot, QUICK_START } from "./schedule";
 import { planAdd, planDelete, planEdit, planExtend, planSetDone, ruleColumns, sameRule, type Write } from "./task-plans";
 import * as db from "./tasks";
+import type { SessionRow } from "@/lib/utils/focus-session";
 import type {
   AppNotification,
   Category,
@@ -57,6 +58,8 @@ type State = {
   occs: OccurrenceRow[];
   /** Saves still running; the tasks are reloaded when the last one finishes */
   pending: number;
+  /** Focus session saves still running (they change no tasks, so nothing is reloaded after) */
+  focusPending: number;
   /** The last failed save or load, for the message at the bottom of the screen */
   error: string | null;
   /** Quick start label → id of the task it added (this visit only) */
@@ -80,6 +83,7 @@ const initialState: State = {
   rows: {},
   occs: [],
   pending: 0,
+  focusPending: 0,
   error: null,
   quick: {},
   hiddenCategories: [],
@@ -237,6 +241,8 @@ function createStore() {
    */
   /** Saves run one at a time, in the order tapped (so "add" always reaches the database before "remove"). */
   let queue: Promise<unknown> = Promise.resolve();
+  /** Focus session saves, also one at a time (a row is created before it is updated). */
+  let focusQueue: Promise<unknown> = Promise.resolve();
 
   async function change(optimistic: (s: State) => State, save: () => Promise<void>, reload: "tasks" | "all" = "tasks") {
     set((s) => ({ ...optimistic(s), pending: s.pending + 1, error: null }));
@@ -331,6 +337,21 @@ function createStore() {
         }),
         () => db.runWrites(writes),
       );
+    },
+
+    /**
+     * Saves focus timer rows for one task occurrence, in order. The timer keeps going if a save
+     * fails: the message shows, and the next save sends the whole row again.
+     */
+    saveFocus(task: { taskId: string; occurrenceDate: string }, sessions: SessionRow[]) {
+      const { userId } = state;
+      if (!userId || sessions.length === 0) return;
+      set((s) => ({ ...s, focusPending: s.focusPending + 1 }));
+      const run = focusQueue.then(async () => {
+        for (const r of sessions) await db.saveFocusSession({ ...r, userId, taskId: task.taskId, occurrenceDate: task.occurrenceDate });
+      });
+      focusQueue = run.catch(() => {});
+      run.catch(fail).finally(() => set((s) => ({ ...s, focusPending: s.focusPending - 1 })));
     },
 
     setDone(task: TaskView, done: boolean) {
@@ -559,7 +580,7 @@ export function useActions() {
  * reloading the page asks first, so a change tapped a moment ago isn't lost.
  */
 export function useSaving(): boolean {
-  const saving = useStoreState((s) => s.pending > 0);
+  const saving = useStoreState((s) => s.pending > 0 || s.focusPending > 0);
   useEffect(() => {
     if (!saving) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();

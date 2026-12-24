@@ -124,6 +124,24 @@ describe("user B cannot see or change user A's data", () => {
     ).toMatch(/row-level security/);
   });
 
+  it("focus timer saves (insert or update by id): A can save twice, B can't overwrite A's session", async () => {
+    const { a, b, task } = await setup();
+    const upsert = `insert into public.focus_sessions (id, user_id, task_id, planned_seconds, focused_seconds)
+      values ($1, $2, $3, 1500, $4)
+      on conflict (id) do update set focused_seconds = excluded.focused_seconds, user_id = excluded.user_id`;
+    const id = "00000000-0000-4000-8000-00000000f0c5";
+    await asUser(db(), a);
+    await db().query(upsert, [id, a, task, 0]);
+    await db().query(upsert, [id, a, task, 600]);
+
+    await asUser(db(), b);
+    expect(await expectError(db(), upsert, [id, b, null, 1])).toMatch(/row-level security/);
+
+    await asAdmin(db());
+    const { rows } = await db().query("select user_id, focused_seconds from public.focus_sessions where id = $1", [id]);
+    expect(rows).toEqual([{ user_id: a, focused_seconds: 600 }]);
+  });
+
   it("B can't file a task under A's category", async () => {
     const { a, b } = await setup();
     await asAdmin(db());

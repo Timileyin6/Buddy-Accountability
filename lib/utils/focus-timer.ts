@@ -75,10 +75,14 @@ export function takeBreak(s: TimerState, now: number): TimerState {
   return { ...s, phase: "break", total: BREAK_SECONDS, left: BREAK_SECONDS, running: true, endsAt: now + BREAK_SECONDS * 1000 };
 }
 
-/** Call on every tick: moves on when the time is up. */
+/**
+ * Call on every tick: moves on when the time is up. The change happens at the moment the time
+ * ran out (not "now"), so after a long sleep a break that ended an hour ago restarts focus from
+ * then. Call again until nothing changes (focusSession.advance does).
+ */
 export function tick(s: TimerState, now: number): TimerState {
-  if (!s.running || remaining(s, now) > 0) return s;
-  return end(s, now);
+  if (!s.running || s.endsAt === null || remaining(s, now) > 0) return s;
+  return end(s, Math.min(now, s.endsAt));
 }
 
 /** "You focused for N minutes": at least 1. */

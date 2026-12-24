@@ -51,6 +51,13 @@ describe("focus timer", () => {
     expect(remaining(s, sec(900))).toBe(900);
   });
 
+  it("a phase that ran out while asleep ends at the moment it ran out", () => {
+    let s = takeBreak(end(play(initTimer(1200), T0), sec(600)), sec(600)); // break until 900, 600 focus left
+    s = tick(s, sec(1000));
+    expect(s.phase).toBe("focus");
+    expect(s.endsAt).toBe(sec(1500));
+  });
+
   it("after a break with no time left, starts again at the full length", () => {
     let s = tick(play(initTimer(120), T0), sec(120));
     s = end(takeBreak(s, sec(120)), sec(130));

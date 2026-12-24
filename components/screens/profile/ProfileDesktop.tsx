@@ -34,7 +34,7 @@ export function ProfileDesktop() {
           <div className="flex-1">
             <h1 className="text-28 font-semibold">{settings.name}</h1>
             <p className="text-14 text-muted">
-              {settings.email} · {settings.location} · Member since {settings.memberSince}
+              {[settings.email, settings.location, `Member since ${settings.memberSince}`].filter(Boolean).join(" · ")}
             </p>
           </div>
           <SegmentedControl<Range>

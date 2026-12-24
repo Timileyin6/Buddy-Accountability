@@ -6,7 +6,8 @@ import { tint } from "@/lib/utils/color";
 
 /**
  * Chip: a round, tappable pill.
- * - "outline": AI suggestions ("Plan my week"). size "phone" 36px/13px, "desktop" 34px/12px
+ * - "outline": AI suggestions ("Plan my week"). size "phone" 36px/13px, "desktop" 34px/12px.
+ *   With `selected` (true or false) it is a choice, black when chosen (Edit sheet "Repeats").
  * - "quick": Quick start (EmptyHome). Tinted with a dot; black with "added" when selected
  * - "soft": grey pill like "Today" on the phone calendar
  */
@@ -49,9 +50,11 @@ export function Chip({ variant = "outline", size = "phone", color, selected, onC
   return (
     <button
       type="button"
+      aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        "shrink-0 rounded-full border-[1.5px] border-border bg-white text-primary",
+        "shrink-0 rounded-full border-[1.5px]",
+        selected ? "border-primary bg-primary text-white" : "border-border bg-white text-primary",
         size === "desktop" ? "h-8.5 px-3 text-12" : "h-9 px-3.5 text-13",
       )}
     >

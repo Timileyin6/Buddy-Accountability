@@ -1,18 +1,50 @@
 "use client";
 
+import { addMonths, addYears } from "date-fns";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Button, ColorSwatchPicker, TextField } from "@/components/ui";
-import { parseShortDate, parseTimeRange, rangeLabel, shortDate } from "@/lib/data/format";
+import { Button, Chip, ColorSwatchPicker, TextArea, TextField } from "@/components/ui";
+import { ScopeChoice } from "@/components/screens/task/ScopeChoice";
+import { isoDay, parseIsoDay, parseShortDate, parseTimeRange, rangeLabel, shortDate } from "@/lib/data/format";
 import { nextFreeSlot } from "@/lib/data/schedule";
 import { useActions, useCategories, useNow, useSettings, useTasks } from "@/lib/data/store";
-import type { TaskView } from "@/lib/data/types";
+import { isoWeekday, onlyTimeChanged } from "@/lib/data/task-plans";
+import type { EditScope, Repeat, RepeatRule, TaskEdit, TaskView } from "@/lib/data/types";
+
+const REPEATS: [Repeat, string][] = [
+  ["none", "Never"],
+  ["daily", "Every day"],
+  ["weekdays", "Weekdays"],
+  ["weekly", "Weekly"],
+  ["monthly", "Monthly"],
+];
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const NO_REPEAT: RepeatRule = { freq: "none", interval: 1, days: [], until: null };
+
+/** The Date field has no year: "4 Jan" typed in December means next January. */
+function nearestDate(text: string, ref: Date): Date | null {
+  const d = parseShortDate(text, ref);
+  return d && d < addMonths(ref, -6) ? addYears(d, 1) : d;
+}
 
 /**
  * The fields of "New task": name, date, time, colour (= category), Save.
- * Used inside the phone bottom sheet and the desktop dialog. With `task` it edits that task.
+ * Used inside the phone bottom sheet and the desktop dialog.
+ * With `task` it edits that task, and adds Repeats and Notes (DECISIONS → Tasks and Home).
+ * Saving a repeating task asks "This one / This and future / All" first.
+ * `onSaved` gets the task's address key after an edit, which changes if its date does.
  */
-export function AddTaskForm({ onDone, day, task }: { onDone: () => void; day?: Date; task?: TaskView }) {
+export function AddTaskForm({
+  onDone,
+  day,
+  task,
+  onSaved,
+}: {
+  onDone: () => void;
+  day?: Date;
+  task?: TaskView;
+  onSaved?: (key: string) => void;
+}) {
   const router = useRouter();
   const now = useNow();
   const tasks = useTasks();
@@ -30,18 +62,71 @@ export function AddTaskForm({ onDone, day, task }: { onDone: () => void; day?: D
   const [date, setDate] = useState(initial.date);
   const [time, setTime] = useState(initial.time);
   const [categoryId, setCategoryId] = useState(task?.categoryId ?? categories[0]?.id ?? "");
+  const [notes, setNotes] = useState(task?.notes ?? "");
+  const [rule, setRule] = useState<RepeatRule>(task?.rule ?? NO_REPEAT);
+  const [until, setUntil] = useState(() => {
+    const d = parseIsoDay(task?.rule.until);
+    return d ? shortDate(d) : "";
+  });
   const [error, setError] = useState<string | null>(null);
+  /** A checked edit of a repeating task, waiting for "This one / This and future / All". */
+  const [pending, setPending] = useState<TaskEdit | null>(null);
+
+  /** Reads the fields; null (and an error shown) if something can't be read. */
+  function read(): TaskEdit | null {
+    const ref = task?.start ?? now;
+    const d = nearestDate(date, ref);
+    const range = d && parseTimeRange(time, d);
+    if (!title.trim()) return fail("Give the task a name.");
+    if (!d) return fail("Write the date like Mon, 14 Dec.");
+    if (!range) return fail("Write the time like 3:00 – 4:00 PM.");
+    let end: string | null = null;
+    if (rule.freq !== "none" && until.trim()) {
+      let u = parseShortDate(until, range.start);
+      if (u && u < d) u = addYears(u, 1);
+      if (!u) return fail("Write the end date like Mon, 14 Dec, or leave it empty.");
+      end = isoDay(u);
+    }
+    return {
+      title: title.trim(),
+      categoryId,
+      ...range,
+      notes: notes.trim(),
+      rule: { ...rule, until: rule.freq === "none" ? null : end },
+    };
+  }
+
+  function fail(message: string): null {
+    setError(message);
+    return null;
+  }
+
+  function finish(edit: TaskEdit, scope: EditScope) {
+    if (task) {
+      const key = updateTask(task, edit, scope);
+      onSaved?.(key);
+    } else addTask(edit);
+    onDone();
+  }
 
   function save(e: FormEvent) {
     e.preventDefault();
-    const d = parseShortDate(date, now);
-    const range = d && parseTimeRange(time, d);
-    if (!title.trim()) return setError("Give the task a name.");
-    if (!d) return setError("Write the date like Mon, 14 Dec.");
-    if (!range) return setError("Write the time like 3:00 – 4:00 PM.");
-    if (task) updateTask(task.id, { title: title.trim(), categoryId, ...range });
-    else addTask({ title: title.trim(), categoryId, ...range });
-    onDone();
+    const edit = read();
+    if (!edit) return;
+    setError(null);
+    if (task && task.repeat !== "none") setPending(edit);
+    else finish(edit, "all");
+  }
+
+  if (task && pending) {
+    return (
+      <ScopeChoice
+        question="This task repeats. Save the changes for:"
+        oneDisabled={!onlyTimeChanged(task, pending)}
+        onPick={(scope) => finish(pending, scope)}
+        onCancel={() => setPending(null)}
+      />
+    );
   }
 
   const color = categories.find((c) => c.id === categoryId)?.color ?? "";
@@ -54,9 +139,7 @@ export function AddTaskForm({ onDone, day, task }: { onDone: () => void; day?: D
         <TextField label="Time" value={time} onChange={(e) => setTime(e.target.value)} />
       </div>
       <div className="flex flex-col gap-2.5">
-        <span className="text-12 font-medium text-muted">
-          Colour
-        </span>
+        <span className="text-12 font-medium text-muted">Colour</span>
         <ColorSwatchPicker
           label="Colour"
           colors={categories.map((c) => c.color)}
@@ -69,6 +152,12 @@ export function AddTaskForm({ onDone, day, task }: { onDone: () => void; day?: D
           }}
         />
       </div>
+      {task && (
+        <>
+          <RepeatFields rule={rule} onChange={setRule} until={until} onUntil={setUntil} start={task.start} />
+          <TextArea label="Notes" placeholder="Anything to remember" value={notes} onChange={(e) => setNotes(e.target.value)} />
+        </>
+      )}
       {error && (
         <p role="alert" className="text-12 text-danger">
           {error}
@@ -86,5 +175,68 @@ export function AddTaskForm({ onDone, day, task }: { onDone: () => void; day?: D
         </Button>
       </div>
     </form>
+  );
+}
+
+/** Repeats: Never / Every day / Weekdays / Weekly (days, every N weeks) / Monthly, and an end date. */
+function RepeatFields({
+  rule,
+  onChange,
+  until,
+  onUntil,
+  start,
+}: {
+  rule: RepeatRule;
+  onChange: (r: RepeatRule) => void;
+  until: string;
+  onUntil: (s: string) => void;
+  start: Date;
+}) {
+  function pick(freq: Repeat) {
+    if (freq === rule.freq) return;
+    onChange({
+      ...rule,
+      freq,
+      interval: 1,
+      days: freq === "weekly" ? (rule.days.length ? rule.days : [isoWeekday(start)]) : [],
+    });
+  }
+  function toggleDay(d: number) {
+    const days = rule.days.includes(d) ? rule.days.filter((x) => x !== d) : [...rule.days, d];
+    if (days.length) onChange({ ...rule, days });
+  }
+
+  return (
+    <div className="flex flex-col gap-2.5">
+      <span className="text-12 font-medium text-muted">Repeats</span>
+      <div role="group" aria-label="Repeats" className="flex flex-wrap gap-2">
+        {REPEATS.map(([value, label]) => (
+          <Chip key={value} selected={rule.freq === value} onClick={() => pick(value)}>
+            {label}
+          </Chip>
+        ))}
+      </div>
+      {rule.freq === "weekly" && (
+        <>
+          <div role="group" aria-label="On these days" className="flex flex-wrap gap-2">
+            {DAYS.map((label, i) => (
+              <Chip key={label} selected={rule.days.includes(i + 1)} onClick={() => toggleDay(i + 1)}>
+                {label}
+              </Chip>
+            ))}
+          </div>
+          <div role="group" aria-label="How often" className="flex flex-wrap gap-2">
+            {[1, 2, 3, 4].map((n) => (
+              <Chip key={n} selected={rule.interval === n} onClick={() => onChange({ ...rule, interval: n })}>
+                {n === 1 ? "Every week" : `Every ${n} weeks`}
+              </Chip>
+            ))}
+          </div>
+        </>
+      )}
+      {rule.freq !== "none" && (
+        <TextField label="Ends (optional)" placeholder="e.g. Fri, 30 Apr" value={until} onChange={(e) => onUntil(e.target.value)} />
+      )}
+    </div>
   );
 }

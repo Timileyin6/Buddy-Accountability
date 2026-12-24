@@ -1,6 +1,6 @@
 /**
- * The shapes the screens work with. Phase 5 replaces the sample data behind them with
- * Supabase, so screens should only ever use these types and the functions in lib/data/.
+ * The shapes the screens work with. Screens only ever use these types and the hooks and
+ * functions in lib/data/; the database rows are turned into them in lib/data/rows.ts.
  */
 
 export type Category = { id: string; name: string; color: string };
@@ -8,22 +8,53 @@ export type Category = { id: string; name: string; color: string };
 export type Repeat = "none" | "daily" | "weekdays" | "weekly" | "monthly";
 export type ShareLevel = "full" | "busy";
 
+/**
+ * How a task repeats. `interval`: every N days/weeks/months. `days`: 1 = Mon … 7 = Sun (weekly).
+ * `until`: the last date (yyyy-MM-dd) or null for no end.
+ */
+export type RepeatRule = { freq: Repeat; interval: number; days: number[]; until: string | null };
+
 export type Step = { id: string; label: string; done: boolean };
 
-/** One task occurrence. Times are JavaScript Dates in the user's timezone. */
+/**
+ * One task occurrence: a one-off task, or one day of a repeating task (from expand_tasks).
+ * Times are JavaScript Dates, shown in the device's timezone.
+ */
 export type Task = {
+  /** The occurrence key, `<task id>_<yyyy-MM-dd>`: unique per day, and used in /tasks/<id> addresses. */
   id: string;
+  /** The task row (the series, for a repeating task). */
+  taskId: string;
+  /** The day it was planned for (yyyy-MM-dd, owner's timezone), even if moved. */
+  occurrenceDate: string;
   title: string;
   categoryId: string;
   start: Date;
   end: Date;
   done: boolean;
   repeat: Repeat;
+  rule: RepeatRule;
+  /** Start and end of the first occurrence (the task row's own times). */
+  seriesStart: Date;
+  seriesEnd: Date;
   /** Minutes before start, or null for no reminder */
   reminderMinutes: number | null;
   isPrivate: boolean;
   steps: Step[];
   notes: string;
+};
+
+/** Which days of a repeating task an edit or delete applies to. */
+export type EditScope = "one" | "future" | "all";
+
+/** What the Add task / Edit sheet saves. */
+export type TaskEdit = {
+  title: string;
+  categoryId: string;
+  start: Date;
+  end: Date;
+  notes: string;
+  rule: RepeatRule;
 };
 
 /** A task joined with its category, which is what most screens show. */

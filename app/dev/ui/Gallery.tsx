@@ -37,8 +37,10 @@ import {
   SidebarSection,
   StatTile,
   TaskRow,
+  TextArea,
   TextField,
   TimerRing,
+  Toast,
   Toggle,
   WeekGrid,
   YearGrid,
@@ -283,7 +285,18 @@ export function Gallery() {
           <Demo label="Search (desktop)">
             <TextField variant="search" label="Search tasks" placeholder="Search tasks" />
           </Demo>
+          <Demo label="TextArea (Edit sheet notes)" phone>
+            <TextArea label="Notes" placeholder="Anything to remember" />
+          </Demo>
         </Row>
+      </Section>
+
+      <Section title="Toast" note="A failed save. The designs draw no error state, so it uses the primary button colours.">
+        <Demo label="Shown in place here (fixed at the bottom of the screen in the app)" phone>
+          <div className="relative h-16 [&>div]:absolute [&>div]:inset-x-0 [&>div]:bottom-0">
+            <Toast message="Couldn't save that. Check your connection and try again." onDismiss={() => {}} />
+          </div>
+        </Demo>
       </Section>
 
       <Section title="SegmentedControl">
@@ -430,6 +443,12 @@ export function Gallery() {
               <Chip>Plan my week</Chip>
               <Chip>Undo changes</Chip>
               <Chip size="desktop">Find free time</Chip>
+            </div>
+          </Demo>
+          <Demo label="Outline as a choice (Edit sheet Repeats)">
+            <div className="flex flex-wrap gap-2">
+              <Chip selected={false}>Never</Chip>
+              <Chip selected>Weekdays</Chip>
             </div>
           </Demo>
           <Demo label="Soft">

@@ -26,6 +26,7 @@ import { MissingTask } from "./TaskDetail";
 
 export function FocusTimer({ id }: { id: string }) {
   const task = useTask(id);
+  if (task === undefined) return <div className="h-dvh" aria-busy="true" />;
   return task ? <FocusScreen task={task} /> : <MissingTask />;
 }
 
@@ -56,7 +57,7 @@ function FocusScreen({ task }: { task: TaskView }) {
   const state = tick(timer, now);
   if (state !== timer) setTimer(state);
 
-  // Desktop shows "ends 1:30 PM": the end in the app's time (the sample data's "now" until Phase 7).
+  // Desktop shows "ends 1:30 PM".
   const endsAt = state.endsAt === null ? null : new Date(appNow.getTime() + (state.endsAt - startedAt));
   const view = { task, state, now, endsAt, setTimer };
   return <AppShell phone={<FocusView size="phone" {...view} />} desktop={<FocusView size="desktop" {...view} />} />;
@@ -170,7 +171,7 @@ function FocusView({ size, task, state, now, endsAt, setTimer }: ViewProps) {
               size={54}
               fullWidth
               onClick={() => {
-                setDone(task.id, true);
+                setDone(task, true);
                 router.push("/");
               }}
             >

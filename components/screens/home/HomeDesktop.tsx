@@ -21,7 +21,7 @@ import { happeningNow, progress, upNext } from "@/lib/data/schedule";
 import { useActions, useCategories, useHasUnread, useNow, usePartners, useSent, useSettings, useTasks } from "@/lib/data/store";
 import type { Partner } from "@/lib/data/types";
 import { ChatComposer, ChatMessages } from "./AssistantChat";
-import { QuickStart } from "./HomeScreen";
+import { QuickStart, useHomeEmpty } from "./HomeScreen";
 import { TaskSearch } from "./TaskSearch";
 
 /** "Good morning" before noon, "Good afternoon" until 5 PM, then "Good evening". */
@@ -34,8 +34,9 @@ function greeting(now: Date): string {
  * DesktopHome: sidebar with categories, the day in the middle, the planning assistant on the right.
  * `focusChat` puts the cursor in the message box (from a notification's "Plan it").
  */
-export function HomeDesktop({ empty, focusChat }: { empty: boolean; focusChat: boolean }) {
+export function HomeDesktop({ focusChat }: { focusChat: boolean }) {
   const categories = useCategories();
+  const empty = useHomeEmpty();
   return (
     <DesktopFrame active="home" sidebar={<SidebarCategories categories={categories} />}>
       <DesktopMain>{empty ? <EmptyHomeMain /> : <HomeMain />}</DesktopMain>
@@ -92,7 +93,7 @@ function HomeMain() {
           }
           detailHref={`/tasks/${current.id}`}
           focusHref={`/tasks/${current.id}/focus`}
-          onDone={() => setDone(current.id, true)}
+          onDone={() => setDone(current, true)}
         />
       )}
       <div className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-6">

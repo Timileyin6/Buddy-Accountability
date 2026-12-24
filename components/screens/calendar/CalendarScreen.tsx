@@ -40,7 +40,9 @@ type Props = { view: CalendarView | null; date: Date | null; empty: boolean };
 export function CalendarScreen({ view: initialView, date: initialDate, empty }: Props) {
   const now = useNow();
   const [view, setView] = useState<CalendarView | null>(initialView);
-  const [date, setDate] = useState<Date>(initialDate ?? now);
+  // null = today (worked out from the clock, which is only real once the page runs in the browser)
+  const [picked, setDate] = useState<Date | null>(initialDate);
+  const date = picked ?? now;
   const [addFor, setAddFor] = useState<Date | null>(null);
 
   function go(nextView: CalendarView, nextDate: Date) {

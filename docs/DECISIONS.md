@@ -64,3 +64,13 @@ where they disagree. Items marked *(default)* were filled in by Claude Code. Cha
   with a proper email service before going live.
 - Google sign-in stays in **Testing** mode in Google Cloud (only listed test users) until Phase 16,
   when the app has a live address, privacy page and can be published.
+
+## Tasks and Home (Phase 7, 2026-12-24)
+- **Repeats and Notes are set in the Edit sheet**, under the designed fields (Repeats: Never, Every day,
+  Weekdays, Weekly on chosen days, Monthly, "every N weeks", optional end date). New task stays as designed.
+- **Empty Home** shows when there are no tasks today, and stays until you leave Home, so Quick start chips
+  can be tapped on and off.
+- **Nothing happening now**: no Now card; Up next shows what is coming.
+- **Steps on a repeating task are shared by all its days** (one set of steps per task in the database).
+- "This one" can change only the date and time of one day; a new name or colour applies to
+  "This and future" or "All".

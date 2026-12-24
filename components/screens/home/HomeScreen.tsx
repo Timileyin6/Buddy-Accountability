@@ -18,8 +18,7 @@ import {
 } from "@/components/ui";
 import { AppShell, PhoneBody, SectionTitle } from "@/components/screens/AppShell";
 import { durationLabel, longDate, minutesBetween, rangeLabel, timeLabel } from "@/lib/data/format";
-import { QUICK_START } from "@/lib/data/mock";
-import { happeningNow, minutesLeft, progress, upNext } from "@/lib/data/schedule";
+import { happeningNow, homeIsEmpty, minutesLeft, progress, QUICK_START, upNext } from "@/lib/data/schedule";
 import { useActions, useCategories, useHasUnread, useNow, useQuickStart, useSettings, useTasks } from "@/lib/data/store";
 import { useIsDesktop } from "@/lib/utils/use-desktop";
 import { AddTaskForm } from "./AddTaskForm";
@@ -28,8 +27,16 @@ import { HomeDesktop } from "./HomeDesktop";
 
 type Overlay = "add" | "ai" | null;
 
+/** True when Home shows its first-day version (no tasks today; DECISIONS → Tasks and Home). */
+export function useHomeEmpty(): boolean {
+  const tasks = useTasks();
+  const now = useNow();
+  const quick = useQuickStart();
+  return homeIsEmpty(tasks, now, Object.values(quick));
+}
+
 /** `assistant`: open the planning assistant straight away (from a notification's "Plan it"). */
-export function HomeScreen({ empty, assistant = false }: { empty: boolean; assistant?: boolean }) {
+export function HomeScreen({ assistant = false }: { assistant?: boolean }) {
   const [overlay, setOverlay] = useState<Overlay>(assistant ? "ai" : null);
   const close = () => setOverlay(null);
   // On desktop the assistant is always on the right, so the phone's full-screen chat never opens.
@@ -39,8 +46,8 @@ export function HomeScreen({ empty, assistant = false }: { empty: boolean; assis
     <>
       <AppShell
         tab="home"
-        phone={empty ? <EmptyHomePhone open={setOverlay} /> : <HomePhone open={setOverlay} />}
-        desktop={<HomeDesktop empty={empty} focusChat={assistant} />}
+        phone={<PhoneHome open={setOverlay} />}
+        desktop={<HomeDesktop focusChat={assistant} />}
       />
       <BottomSheet open={overlay === "add"} onClose={close} title="New task">
         <AddTaskForm onDone={close} />
@@ -56,6 +63,10 @@ export function HomeScreen({ empty, assistant = false }: { empty: boolean; assis
       </FullScreenModal>
     </>
   );
+}
+
+function PhoneHome({ open }: { open: (o: Overlay) => void }) {
+  return useHomeEmpty() ? <EmptyHomePhone open={open} /> : <HomePhone open={open} />;
 }
 
 function Greeting({ hello, bell }: { hello: string; bell: boolean }) {
@@ -124,8 +135,8 @@ function HomePhone({ open }: { open: (o: Overlay) => void }) {
           progress={progress(current, now)}
           timeLeft={`${minutesLeft(current, now)} min left`}
           detailHref={`/tasks/${current.id}`}
-          onDone={() => setDone(current.id, true)}
-          onAddTime={() => extend(current.id, 15)}
+          onDone={() => setDone(current, true)}
+          onAddTime={() => extend(current, 15)}
         />
       )}
       <BigActions open={open} />
@@ -157,6 +168,7 @@ function HomePhone({ open }: { open: (o: Overlay) => void }) {
 
 function QuickStart() {
   const categories = useCategories();
+  const now = useNow();
   const added = useQuickStart();
   const { toggleQuickStart } = useActions();
   return (
@@ -168,9 +180,9 @@ function QuickStart() {
           <Chip
             key={q.label}
             variant="quick"
-            color={categories.find((c) => c.id === q.categoryId)?.color}
+            color={(categories.find((c) => c.name === q.category) ?? categories[0])?.color}
             selected={!!added[q.label]}
-            onClick={() => toggleQuickStart(q.label)}
+            onClick={() => toggleQuickStart(q.label, now)}
           >
             {q.label}
           </Chip>

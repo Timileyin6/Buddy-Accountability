@@ -1,5 +1,8 @@
+"use client";
+
 import type { ReactNode } from "react";
-import { BottomTabBar, type Tab } from "@/components/ui";
+import { BottomTabBar, Toast, type Tab } from "@/components/ui";
+import { useActions, useDataReady, useSaveError, useSaving } from "@/lib/data/store";
 import { cn } from "@/lib/utils/cn";
 
 /**
@@ -7,6 +10,8 @@ import { cn } from "@/lib/utils/cn";
  * - Under 1024px: the phone screen, then the bottom tab bar (76px).
  * - 1024px and wider: the desktop page (sidebar + content), when the page has one.
  * Both are in the page and CSS shows one, so there is no flash while the page loads.
+ * Until the signed-in user's data has loaded, the page stays blank (no flash of an empty Home).
+ * A failed save shows its message at the bottom.
  */
 type Props = {
   tab?: Tab;
@@ -15,15 +20,25 @@ type Props = {
 };
 
 export function AppShell({ tab, phone, desktop }: Props) {
+  const ready = useDataReady();
+  const saving = useSaving();
+  if (!ready) return <div className="h-dvh" aria-busy="true" />;
   return (
-    <>
+    <div className="contents" aria-busy={saving}>
+      <SaveError />
       <div className={cn("flex h-dvh flex-col", desktop !== undefined && "lg:hidden")}>
         <div className="flex min-h-0 flex-1 flex-col">{phone}</div>
         {tab && <BottomTabBar active={tab} />}
       </div>
       {desktop !== undefined && <div className="hidden h-dvh lg:flex">{desktop}</div>}
-    </>
+    </div>
   );
+}
+
+function SaveError() {
+  const error = useSaveError();
+  const { dismissError } = useActions();
+  return error ? <Toast message={error} onDismiss={dismissError} /> : null;
 }
 
 /** The scrolling body of a phone screen, with the design's 20px side padding. */

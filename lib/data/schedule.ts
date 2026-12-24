@@ -14,8 +14,9 @@ export function tasksOnDay<T extends Pick<Task, "start">>(tasks: T[], day: Date)
   return tasks.filter((t) => isSameDay(t.start, day)).sort(byStart);
 }
 
+/** If two tasks overlap now, the one that started first. */
 export function happeningNow<T extends Pick<Task, "start" | "end" | "done">>(tasks: T[], now: Date): T | null {
-  return tasks.find((t) => !t.done && t.start <= now && now < t.end) ?? null;
+  return [...tasks].sort(byStart).find((t) => !t.done && t.start <= now && now < t.end) ?? null;
 }
 
 export function upNext<T extends Pick<Task, "start" | "done">>(tasks: T[], now: Date): T[] {
@@ -99,4 +100,27 @@ export function searchTasks<T extends Pick<Task, "title" | "notes" | "start" | "
     }
   }
   return [...best.values()].sort(byStart).slice(0, limit);
+}
+
+/** Quick start chips (EmptyHome) → the category each adds to, by name (DECISIONS → Quick start). */
+export const QUICK_START: { label: string; category: string }[] = [
+  { label: "Morning routine", category: "Personal" },
+  { label: "Study block", category: "Research" },
+  { label: "Gym", category: "Health" },
+  { label: "Class", category: "Classes" },
+  { label: "Read", category: "Study" },
+  { label: "Plan tomorrow", category: "Work" },
+];
+
+/**
+ * Home shows its empty state (DECISIONS → Tasks and Home) when there are no tasks today, not
+ * counting tasks added from Quick start on this visit, so the chips can be tapped on and off.
+ */
+export function homeIsEmpty<T extends Pick<Task, "start"> & { taskId: string }>(
+  tasks: T[],
+  now: Date,
+  quickTaskIds: Iterable<string>,
+): boolean {
+  const quick = new Set(quickTaskIds);
+  return tasksOnDay(tasks, now).every((t) => quick.has(t.taskId));
 }

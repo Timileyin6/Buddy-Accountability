@@ -9,10 +9,11 @@ import { AddTaskForm } from "@/components/screens/home/AddTaskForm";
 import { HomeDesktop } from "@/components/screens/home/HomeDesktop";
 import { whenLabel } from "@/lib/data/format";
 import { useActions, useNow, useSettings, useTask } from "@/lib/data/store";
-import type { Repeat, TaskView } from "@/lib/data/types";
+import type { EditScope, Repeat, TaskView } from "@/lib/data/types";
 import { cn } from "@/lib/utils/cn";
 import { tint } from "@/lib/utils/color";
 import { useIsDesktop } from "@/lib/utils/use-desktop";
+import { ScopeChoice } from "./ScopeChoice";
 
 const REPEAT: Record<Repeat, string> = {
   none: "Never",
@@ -21,6 +22,19 @@ const REPEAT: Record<Repeat, string> = {
   weekly: "Weekly",
   monthly: "Monthly",
 };
+const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/** "Weekdays", "Mon, Wed", "Every 2 weeks" for the Repeats tile. */
+export function repeatLabel(task: Pick<TaskView, "rule">): string {
+  const { freq, interval, days } = task.rule;
+  if (freq === "weekly") {
+    if (interval > 1) return `Every ${interval} weeks`;
+    if (days.length > 0 && days.length <= 2) return [...days].sort().map((d) => DAY_NAMES[d - 1]).join(", ");
+  }
+  if (freq === "daily" && interval > 1) return `Every ${interval} days`;
+  if (freq === "monthly" && interval > 1) return `Every ${interval} months`;
+  return REPEAT[freq];
+}
 
 /** "Friends see: Name / Busy / Nothing" (DESIGN_SPEC → Privacy). */
 export function useFriendsSee(task: TaskView): string {
@@ -50,7 +64,7 @@ export function MissingTask() {
 export function TaskFacts({ task }: { task: TaskView }) {
   const friendsSee = useFriendsSee(task);
   const facts = [
-    ["Repeats", REPEAT[task.repeat]],
+    ["Repeats", repeatLabel(task)],
     ["Reminder", task.reminderMinutes === null ? "Off" : `${task.reminderMinutes} min`],
     ["Friends see", friendsSee],
   ];
@@ -75,7 +89,7 @@ export function TaskSteps({ task }: { task: TaskView }) {
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (label.trim()) addStep(task.id, label.trim());
+    if (label.trim()) addStep(task, label.trim());
     setLabel("");
     setAdding(false);
   }
@@ -96,7 +110,7 @@ export function TaskSteps({ task }: { task: TaskView }) {
           variant="step"
           checked={s.done}
           color={task.category.color}
-          onChange={() => toggleStep(task.id, s.id)}
+          onChange={() => toggleStep(task, s.id)}
         >
           {s.label}
         </Checkbox>
@@ -143,6 +157,7 @@ export function TaskDetail({ id }: { id: string }) {
   const task = useTask(id);
   const desktop = useIsDesktop();
   const close = useGoBack("/");
+  if (task === undefined) return <div className="h-dvh" aria-busy="true" />;
   if (!task) return <MissingTask />;
   // Desktop: a panel from the right over Home (DECISIONS → Missing screens, DesktopTaskDetail).
   return (
@@ -150,7 +165,7 @@ export function TaskDetail({ id }: { id: string }) {
       phone={<TaskDetailBody task={task} size="phone" />}
       desktop={
         <>
-          <HomeDesktop empty={false} focusChat={false} />
+          <HomeDesktop focusChat={false} />
           <SidePanel open={desktop} onClose={close} label={task.title}>
             <TaskDetailBody task={task} size="desktop" />
           </SidePanel>
@@ -166,7 +181,14 @@ function TaskDetailBody({ task, size }: { task: TaskView; size: "phone" | "deskt
   const now = useNow();
   const { setDone, deleteTask } = useActions();
   const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const desktop = size === "desktop";
+
+  function remove(scope: EditScope) {
+    deleteTask(task, scope);
+    setDeleting(false);
+    router.push("/");
+  }
 
   return (
     <div className={cn("flex flex-col", desktop ? "h-full" : "h-dvh")}>
@@ -202,10 +224,7 @@ function TaskDetailBody({ task, size }: { task: TaskView; size: "phone" | "deskt
         <Button
           size={46}
           variant="dangerText"
-          onClick={() => {
-            deleteTask(task.id);
-            router.push("/");
-          }}
+          onClick={() => (task.repeat === "none" ? remove("all") : setDeleting(true))}
         >
           Delete task
         </Button>
@@ -215,13 +234,20 @@ function TaskDetailBody({ task, size }: { task: TaskView; size: "phone" | "deskt
         <Button href={`/tasks/${task.id}/focus`} variant="outline" size={52} radius={16} textSize={14} weight="medium" padding="px-4.5">
           Start focus
         </Button>
-        <Button size={52} className="flex-1" onClick={() => setDone(task.id, !task.done)}>
+        <Button size={52} className="flex-1" onClick={() => setDone(task, !task.done)}>
           {task.done ? "Mark as not done" : "Mark as done"}
         </Button>
       </footer>
 
       <BottomSheet open={editing} onClose={() => setEditing(false)} title="Edit task">
-        <AddTaskForm task={task} onDone={() => setEditing(false)} />
+        <AddTaskForm
+          task={task}
+          onDone={() => setEditing(false)}
+          onSaved={(key) => key !== task.id && router.replace(`/tasks/${key}`)}
+        />
+      </BottomSheet>
+      <BottomSheet open={deleting} onClose={() => setDeleting(false)} title="Delete task">
+        <ScopeChoice danger question="This task repeats. Delete:" onPick={remove} onCancel={() => setDeleting(false)} />
       </BottomSheet>
     </div>
   );

@@ -1,156 +1,420 @@
 "use client";
 
 /**
- * Phase 4 data store: the sample data from mock.ts held in React state, so buttons work
- * (mark as done, add a task, keep an AI plan…) until the page is reloaded.
- * Screens only use the hooks below. Phase 5 replaces the inside of this file with Supabase.
+ * The app's data, held in the browser and shared by every screen through the hooks below.
+ *
+ * Tasks, categories and settings are real (Phase 7): loaded from Supabase through lib/data/tasks.ts.
+ * Each change shows at once (optimistic), is saved, then the tasks are reloaded from the database
+ * so repeating tasks always come from expand_tasks. If saving fails, the reload puts things back
+ * and `useSaveError` gives a message to show.
+ *
+ * Partners, notifications and the assistant chat are still the sample data from mock.ts until
+ * their phases (10, 11 and 12).
  */
-import { createContext, useContext, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { addDays, format, startOfDay } from "date-fns";
+import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import type { OccurrenceRow } from "./db";
+import { CHAT, INVITE_CODE, NOTIFICATIONS, PARTNERS } from "./mock";
 import {
-  CATEGORIES,
-  CHAT,
-  INVITE_CODE,
-  MOCK_NOW,
-  NOTIFICATIONS,
-  PARTNERS,
-  PROPOSAL_TASKS,
-  QUICK_START,
-  SETTINGS,
-  TASKS,
-} from "./mock";
-import { nextFreeSlot } from "./schedule";
-import type { AppNotification, Category, ChatMessage, Partner, Settings, ShareLevel, Task, TaskView } from "./types";
+  countByCategory,
+  DEFAULT_SETTINGS,
+  occurrenceKey,
+  parseOccurrenceKey,
+  profilePatch,
+  settingsFromProfile,
+  toTaskViews,
+  type TaskRowWithSteps,
+} from "./rows";
+import { nextFreeSlot, QUICK_START } from "./schedule";
+import { planAdd, planDelete, planEdit, planExtend, planSetDone, ruleColumns, sameRule, type Write } from "./task-plans";
+import * as db from "./tasks";
+import type {
+  AppNotification,
+  Category,
+  ChatMessage,
+  EditScope,
+  Partner,
+  Settings,
+  ShareLevel,
+  TaskEdit,
+  TaskView,
+} from "./types";
+
+type Status = "loading" | "ready" | "signed-out" | "error";
 
 type State = {
+  status: Status;
+  userId: string | null;
+  settings: Settings;
   categories: Category[];
-  tasks: Task[];
+  /** Task rows by id, with their steps */
+  rows: Record<string, TaskRowWithSteps>;
+  /** Occurrences from expand_tasks for the loaded days */
+  occs: OccurrenceRow[];
+  /** Saves still running; the tasks are reloaded when the last one finishes */
+  pending: number;
+  /** The last failed save or load, for the message at the bottom of the screen */
+  error: string | null;
+  /** Quick start label → id of the task it added (this visit only) */
+  quick: Record<string, string>;
+
+  // Sample data until Phases 10–12
   notifications: AppNotification[];
   chat: ChatMessage[];
-  settings: Settings;
   partners: Partner[];
-  /** Quick start label → id of the task it added */
-  quick: Record<string, string>;
   /** Partner id → what you sent today */
   sent: Record<string, { cheer?: boolean; nudge?: boolean }>;
-  /** Proposal message id → ids of the tasks it added */
-  kept: Record<string, string[]>;
 };
 
-export type NewTask = { title: string; categoryId: string; start: Date; end: Date };
+const initialState: State = {
+  status: "loading",
+  userId: null,
+  settings: DEFAULT_SETTINGS,
+  categories: [],
+  rows: {},
+  occs: [],
+  pending: 0,
+  error: null,
+  quick: {},
+  notifications: NOTIFICATIONS,
+  chat: CHAT,
+  partners: PARTNERS,
+  sent: {},
+};
 
-let seq = 0;
-const newId = (p: string) => `${p}-new-${++seq}`;
-
-function blankTask(t: NewTask): Task {
-  return { ...t, id: newId("t"), done: false, repeat: "none", reminderMinutes: 10, isPrivate: false, steps: [], notes: "" };
+/** The days loaded: 30 days back to 60 days ahead (Phase 8 loads whatever the calendar shows). */
+function loadedRange(now = new Date()): { from: Date; to: Date } {
+  const today = startOfDay(now);
+  return { from: addDays(today, -30), to: addDays(today, 61) };
 }
 
-function useStoreValue() {
-  const [s, set] = useState<State>(() => ({
-    categories: CATEGORIES,
-    tasks: TASKS,
-    notifications: NOTIFICATIONS,
-    chat: CHAT,
-    settings: SETTINGS,
-    partners: PARTNERS,
-    quick: {},
-    sent: {},
-    kept: {},
-  }));
+const localDay = (d: Date) => format(d, "yyyy-MM-dd");
+const newId = () => crypto.randomUUID();
 
-  const actions = useMemo(() => {
-    const tasks = (fn: (t: Task[]) => Task[]) => set((s) => ({ ...s, tasks: fn(s.tasks) }));
-    const task = (id: string, fn: (t: Task) => Task) => tasks((all) => all.map((t) => (t.id === id ? fn(t) : t)));
-    return {
-      addTask: (t: NewTask) => {
-        const created = blankTask(t);
-        tasks((all) => [...all, created]);
-        return created.id;
-      },
-      updateTask: (id: string, patch: Partial<NewTask>) => task(id, (t) => ({ ...t, ...patch })),
-      deleteTask: (id: string) => tasks((all) => all.filter((t) => t.id !== id)),
-      setDone: (id: string, done: boolean) => task(id, (t) => ({ ...t, done })),
-      /** +15 min: moves this task's end 15 minutes later. */
-      extend: (id: string, minutes = 15) => task(id, (t) => ({ ...t, end: new Date(t.end.getTime() + minutes * 60000) })),
-      toggleStep: (id: string, stepId: string) =>
-        task(id, (t) => ({ ...t, steps: t.steps.map((st) => (st.id === stepId ? { ...st, done: !st.done } : st)) })),
-      addStep: (id: string, label: string) =>
-        task(id, (t) => ({ ...t, steps: [...t.steps, { id: newId("s"), label, done: false }] })),
+/** A full task row for a task just added, so it can show before the database answers. */
+function draftRow(row: Extract<Write, { op: "insertTask" }>["row"]): TaskRowWithSteps {
+  return {
+    id: row.id,
+    user_id: row.user_id,
+    category_id: row.category_id ?? null,
+    title: row.title,
+    notes: row.notes ?? "",
+    start_at: row.start_at,
+    end_at: row.end_at,
+    repeat_freq: row.repeat_freq ?? "none",
+    repeat_interval: row.repeat_interval ?? 1,
+    repeat_days: row.repeat_days ?? null,
+    repeat_until: row.repeat_until ?? null,
+    reminder_minutes: row.reminder_minutes ?? null,
+    is_private: row.is_private ?? false,
+    status: "todo",
+    completed_at: null,
+    created_at: new Date().toISOString(),
+    task_steps: [],
+  };
+}
 
-      setCategoryColor: (id: string, color: string) =>
-        set((s) => ({ ...s, categories: s.categories.map((c) => (c.id === id ? { ...c, color } : c)) })),
-      addCategory: (name: string, color: string) =>
-        set((s) => ({ ...s, categories: [...s.categories, { id: newId("c"), name, color }] })),
+/* ---------- The store (one per DataProvider) ---------- */
 
-      toggleQuickStart: (label: string) =>
-        set((s) => {
-          const existing = s.quick[label];
-          if (existing) {
-            const { [label]: _, ...quick } = s.quick;
-            void _;
-            return { ...s, quick, tasks: s.tasks.filter((t) => t.id !== existing) };
+function createStore() {
+  let state = initialState;
+  const listeners = new Set<() => void>();
+  const get = () => state;
+  const set = (fn: (s: State) => State) => {
+    state = fn(state);
+    listeners.forEach((l) => l());
+  };
+  const subscribe = (l: () => void) => {
+    listeners.add(l);
+    return () => listeners.delete(l);
+  };
+
+  const fail = (e: unknown) =>
+    set((s) => ({ ...s, error: e instanceof Error ? e.message : "Something went wrong. Please try again." }));
+
+  /** Loads everything; a failed load is tried twice more (a weak connection often recovers). */
+  async function loadAll(attempt = 1): Promise<void> {
+    try {
+      const account = await db.loadAccount();
+      if (!account) return set((s) => ({ ...s, status: "signed-out" }));
+      const { from, to } = loadedRange();
+      const tasks = await db.loadTasks(account.userId, from, to);
+      set((s) => ({
+        ...s,
+        status: "ready",
+        userId: account.userId,
+        settings: settingsFromProfile(account.profile),
+        categories: account.categories.map((c) => ({ id: c.id, name: c.name, color: c.color })),
+        rows: tasks.rows,
+        occs: tasks.occs,
+      }));
+    } catch (e) {
+      if (attempt < 3) {
+        await new Promise((r) => setTimeout(r, 1000 * attempt));
+        return loadAll(attempt + 1);
+      }
+      set((s) => ({ ...s, status: "error" }));
+      fail(e);
+    }
+  }
+
+  async function reloadTasks() {
+    const { userId } = state;
+    if (!userId) return;
+    const { from, to } = loadedRange();
+    try {
+      const tasks = await db.loadTasks(userId, from, to);
+      // A save that started while loading reloads again when it ends.
+      if (state.pending === 0) set((s) => ({ ...s, rows: tasks.rows, occs: tasks.occs }));
+    } catch (e) {
+      fail(e);
+    }
+  }
+
+  /**
+   * Show a change at once (`optimistic`), save it (`save`), then reload. On failure the
+   * message is shown and the reload (or, for settings and categories, a full load) undoes it.
+   */
+  /** Saves run one at a time, in the order tapped (so "add" always reaches the database before "remove"). */
+  let queue: Promise<unknown> = Promise.resolve();
+
+  async function change(optimistic: (s: State) => State, save: () => Promise<void>, reload: "tasks" | "all" = "tasks") {
+    set((s) => ({ ...optimistic(s), pending: s.pending + 1, error: null }));
+    let failed = false;
+    const run = queue.then(save);
+    queue = run.catch(() => {});
+    try {
+      await run;
+    } catch (e) {
+      failed = true;
+      fail(e);
+    }
+    set((s) => ({ ...s, pending: s.pending - 1 }));
+    if (state.pending > 0) return;
+    if (reload === "all" && failed) await loadAll();
+    else await reloadTasks();
+  }
+
+  /* Optimistic helpers on the raw rows */
+  const patchOcc = (s: State, taskId: string, date: string, fn: (o: OccurrenceRow) => OccurrenceRow): State => ({
+    ...s,
+    occs: s.occs.map((o) => (o.task_id === taskId && o.occurrence_date === date ? fn(o) : o)),
+  });
+  const patchRow = (s: State, taskId: string, fn: (r: TaskRowWithSteps) => TaskRowWithSteps): State =>
+    s.rows[taskId] ? { ...s, rows: { ...s.rows, [taskId]: fn(s.rows[taskId]) } } : s;
+
+  function addTask(edit: TaskEdit): string {
+    const { userId, settings } = state;
+    if (!userId) return "";
+    const id = newId();
+    const writes = planAdd({ userId, id, reminderMinutes: settings.reminderMinutes }, edit);
+    const insert = writes[0] as Extract<Write, { op: "insertTask" }>;
+    const date = localDay(edit.start);
+    void change(
+      (s) => ({
+        ...s,
+        rows: { ...s.rows, [id]: draftRow(insert.row) },
+        occs: [...s.occs, { task_id: id, occurrence_date: date, start_at: insert.row.start_at, end_at: insert.row.end_at, status: "todo" }],
+      }),
+      () => db.runWrites(writes),
+    );
+    return occurrenceKey(id, date);
+  }
+
+  const actions = {
+    addTask,
+
+    /** Saves the Edit sheet. Returns the task's address key after the change (it can change). */
+    updateTask(task: TaskView, edit: TaskEdit, scope: EditScope): string {
+      const { userId } = state;
+      if (!userId) return task.id;
+      const id = newId();
+      const writes = planEdit(task, edit, scope, { userId, newId: id });
+      const start = edit.start.toISOString();
+      const end = edit.end.toISOString();
+      const repeating = task.repeat !== "none";
+      const common = { title: edit.title, category_id: edit.categoryId || null, notes: edit.notes };
+      // Where the task is afterwards. With a new repeat pattern this day may no longer be one of
+      // its days, so a plain task id (= its next time) is used.
+      const series = scope === "future" && writes.some((w) => w.op === "insertTask") ? id : task.taskId;
+      let key = task.id;
+      if (!repeating) key = occurrenceKey(task.taskId, localDay(edit.start));
+      else if (scope !== "one") key = sameRule(task.rule, edit.rule) ? occurrenceKey(series, localDay(edit.start)) : series;
+
+      void change(
+        (s) => {
+          if (!repeating) {
+            const moved = { ...s, occs: s.occs.map((o) => (o.task_id === task.taskId ? { ...o, occurrence_date: localDay(edit.start), start_at: start, end_at: end } : o)) };
+            return patchRow(moved, task.taskId, (r) => ({ ...r, ...common, start_at: start, end_at: end, ...ruleColumns(edit.rule, edit.start) }));
           }
-          const q = QUICK_START.find((x) => x.label === label);
-          if (!q) return s;
-          const slot = nextFreeSlot(s.tasks, MOCK_NOW, s.settings.defaultTaskMinutes, s.settings.autoBuffer);
-          const created = blankTask({ title: label, categoryId: q.categoryId, ...slot });
-          return { ...s, quick: { ...s.quick, [label]: created.id }, tasks: [...s.tasks, created] };
-        }),
+          if (scope === "one") return patchOcc(s, task.taskId, task.occurrenceDate, (o) => ({ ...o, start_at: start, end_at: end }));
+          if (scope === "all") return patchRow(s, task.taskId, (r) => ({ ...r, ...common }));
+          return s; // "This and future" shows after the reload
+        },
+        () => db.runWrites(writes),
+      );
+      return key;
+    },
 
-      markAllRead: () => set((s) => ({ ...s, notifications: s.notifications.map((n) => ({ ...n, unread: false })) })),
-      /** An inline action was used: the buttons go away and it counts as read. */
-      actOnNotification: (id: string) =>
-        set((s) => ({
+    deleteTask(task: TaskView, scope: EditScope) {
+      const writes = planDelete(task, scope);
+      const whole = writes.some((w) => w.op === "deleteTask");
+      void change(
+        (s) => ({
           ...s,
-          notifications: s.notifications.map((n) => (n.id === id ? { ...n, unread: false, actions: undefined } : n)),
-        })),
-
-      sendMessage: (text: string) =>
-        set((s) => ({ ...s, chat: [...s.chat, { id: newId("m"), from: "user", text }] })),
-      keepProposal: (messageId: string) =>
-        set((s) => {
-          const created = PROPOSAL_TASKS.map(blankTask);
-          return {
-            ...s,
-            tasks: [...s.tasks, ...created],
-            kept: { ...s.kept, [messageId]: created.map((t) => t.id) },
-            chat: setProposal(s.chat, messageId, "kept"),
-          };
+          occs: s.occs.filter(
+            (o) =>
+              o.task_id !== task.taskId ||
+              (!whole && scope === "one" && o.occurrence_date !== task.occurrenceDate) ||
+              (!whole && scope === "future" && o.occurrence_date < task.occurrenceDate),
+          ),
         }),
-      undoProposal: (messageId: string) =>
-        set((s) => {
-          const ids = s.kept[messageId] ?? [];
-          const { [messageId]: _, ...kept } = s.kept;
-          void _;
-          return {
-            ...s,
-            kept,
-            tasks: s.tasks.filter((t) => !ids.includes(t.id)),
-            chat: setProposal(s.chat, messageId, "undone"),
-          };
-        }),
+        () => db.runWrites(writes),
+      );
+    },
 
-      updateSettings: (patch: Partial<Settings>) => set((s) => ({ ...s, settings: { ...s.settings, ...patch } })),
-      setPartnerShare: (id: string, shareLevel: ShareLevel) =>
-        set((s) => ({ ...s, partners: s.partners.map((p) => (p.id === id ? { ...p, shareLevel } : p)) })),
-      send: (partnerId: string, kind: "cheer" | "nudge") =>
-        set((s) => ({ ...s, sent: { ...s.sent, [partnerId]: { ...s.sent[partnerId], [kind]: true } } })),
-    };
-  }, []);
+    setDone(task: TaskView, done: boolean) {
+      void change(
+        (s) => patchOcc(s, task.taskId, task.occurrenceDate, (o) => ({ ...o, status: done ? "done" : "todo" })),
+        () => db.runWrites(planSetDone(task, done, new Date())),
+      );
+    },
 
-  return { state: s, actions };
+    /** +15 min: moves this task's end later (this day only for a repeating task). */
+    extend(task: TaskView, minutes = 15) {
+      const end = new Date(task.end.getTime() + minutes * 60000).toISOString();
+      void change(
+        (s) => patchOcc(s, task.taskId, task.occurrenceDate, (o) => ({ ...o, end_at: end })),
+        () => db.runWrites(planExtend(task, minutes)),
+      );
+    },
+
+    toggleStep(task: TaskView, stepId: string) {
+      const step = task.steps.find((s) => s.id === stepId);
+      if (!step) return;
+      void change(
+        (s) =>
+          patchRow(s, task.taskId, (r) => ({
+            ...r,
+            task_steps: r.task_steps.map((st) => (st.id === stepId ? { ...st, done: !step.done } : st)),
+          })),
+        () => db.setStepDone(stepId, !step.done),
+      );
+    },
+
+    addStep(task: TaskView, label: string) {
+      const id = newId();
+      const position = task.steps.length;
+      void change(
+        (s) => patchRow(s, task.taskId, (r) => ({ ...r, task_steps: [...r.task_steps, { id, task_id: task.taskId, label, done: false, position }] })),
+        () => db.addStep({ id, taskId: task.taskId, label, position }),
+      );
+    },
+
+    setCategoryColor(id: string, color: string) {
+      void change(
+        (s) => ({ ...s, categories: s.categories.map((c) => (c.id === id ? { ...c, color } : c)) }),
+        () => db.setCategoryColor(id, color),
+        "all",
+      );
+    },
+
+    addCategory(name: string, color: string) {
+      const { userId, categories } = state;
+      if (!userId) return;
+      const id = newId();
+      void change(
+        (s) => ({ ...s, categories: [...s.categories, { id, name, color }] }),
+        () => db.addCategory({ id, userId, name, color, position: categories.length }),
+        "all",
+      );
+    },
+
+    /** Quick start: adds the chip's task at the next free time today; tapping again removes it. */
+    toggleQuickStart(label: string, now: Date) {
+      const existing = state.quick[label];
+      if (existing) {
+        const { [label]: _, ...quick } = state.quick;
+        void _;
+        set((s) => ({ ...s, quick }));
+        void change(
+          (s) => ({ ...s, occs: s.occs.filter((o) => o.task_id !== existing) }),
+          () => db.runWrites([{ op: "deleteTask", id: existing }]),
+        );
+        return;
+      }
+      const q = QUICK_START.find((x) => x.label === label);
+      if (!q) return;
+      const category = state.categories.find((c) => c.name === q.category) ?? state.categories[0];
+      const { settings } = state;
+      const slot = nextFreeSlot(views(state), now, settings.defaultTaskMinutes, settings.autoBuffer);
+      const key = addTask({
+        title: label,
+        categoryId: category?.id ?? "",
+        ...slot,
+        notes: "",
+        rule: { freq: "none", interval: 1, days: [], until: null },
+      });
+      const { taskId } = parseOccurrenceKey(key);
+      set((s) => ({ ...s, quick: { ...s.quick, [label]: taskId } }));
+    },
+
+    updateSettings(patch: Partial<Settings>) {
+      const { userId } = state;
+      if (!userId) return;
+      void change(
+        (s) => ({ ...s, settings: { ...s.settings, ...patch } }),
+        () => db.saveProfile(userId, profilePatch(patch)),
+        "all",
+      );
+    },
+
+    dismissError: () => set((s) => ({ ...s, error: null })),
+
+    /* ----- Sample data (Phases 10–12) ----- */
+    markAllRead: () => set((s) => ({ ...s, notifications: s.notifications.map((n) => ({ ...n, unread: false })) })),
+    /** An inline action was used: the buttons go away and it counts as read. */
+    actOnNotification: (id: string) =>
+      set((s) => ({
+        ...s,
+        notifications: s.notifications.map((n) => (n.id === id ? { ...n, unread: false, actions: undefined } : n)),
+      })),
+    sendMessage: (text: string) => set((s) => ({ ...s, chat: [...s.chat, { id: `m-${newId()}`, from: "user", text }] })),
+    /** The sample proposal only changes its buttons; real proposals add tasks in Phase 12. */
+    keepProposal: (messageId: string) => set((s) => ({ ...s, chat: setProposal(s.chat, messageId, "kept") })),
+    undoProposal: (messageId: string) => set((s) => ({ ...s, chat: setProposal(s.chat, messageId, "undone") })),
+    setPartnerShare: (id: string, shareLevel: ShareLevel) =>
+      set((s) => ({ ...s, partners: s.partners.map((p) => (p.id === id ? { ...p, shareLevel } : p)) })),
+    send: (partnerId: string, kind: "cheer" | "nudge") =>
+      set((s) => ({ ...s, sent: { ...s.sent, [partnerId]: { ...s.sent[partnerId], [kind]: true } } })),
+  };
+
+  return { get, subscribe, loadAll, actions };
 }
 
 function setProposal(chat: ChatMessage[], id: string, status: "kept" | "undone"): ChatMessage[] {
   return chat.map((m) => (m.id === id && m.from === "assistant" && m.proposal ? { ...m, proposal: { ...m.proposal, status } } : m));
 }
 
-type Store = ReturnType<typeof useStoreValue>;
+/** Task views, worked out once per change of the rows, occurrences or categories. */
+const viewCache = new WeakMap<OccurrenceRow[], { rows: State["rows"]; categories: Category[]; views: TaskView[] }>();
+function views(s: State): TaskView[] {
+  const hit = viewCache.get(s.occs);
+  if (hit && hit.rows === s.rows && hit.categories === s.categories) return hit.views;
+  const v = toTaskViews(s.occs, s.rows, s.categories);
+  viewCache.set(s.occs, { rows: s.rows, categories: s.categories, views: v });
+  return v;
+}
+
+type Store = ReturnType<typeof createStore>;
 const StoreContext = createContext<Store | null>(null);
 
 export function DataProvider({ children }: { children: ReactNode }) {
-  const value = useStoreValue();
-  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+  const [store] = useState(createStore);
+  useEffect(() => {
+    void store.loadAll();
+  }, [store]);
+  return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;
 }
 
 function useStore(): Store {
@@ -159,55 +423,145 @@ function useStore(): Store {
   return s;
 }
 
+function useStoreState<T>(pick: (s: State) => T): T {
+  const store = useStore();
+  return useSyncExternalStore(
+    store.subscribe,
+    () => pick(store.get()),
+    () => pick(initialState),
+  );
+}
+
+/* ---------- The clock ---------- */
+
+let clockNow = minute(new Date());
+const clockListeners = new Set<() => void>();
+let clockTimer: ReturnType<typeof setInterval> | undefined;
+
+function minute(d: Date): Date {
+  const m = new Date(d);
+  m.setSeconds(0, 0);
+  return m;
+}
+
+function tickClock() {
+  const m = minute(new Date());
+  if (m.getTime() === clockNow.getTime()) return;
+  clockNow = m;
+  clockListeners.forEach((l) => l());
+}
+
+function subscribeClock(l: () => void) {
+  clockListeners.add(l);
+  if (!clockTimer) {
+    clockTimer = setInterval(tickClock, 10_000);
+    document.addEventListener("visibilitychange", tickClock);
+  }
+  tickClock();
+  return () => {
+    clockListeners.delete(l);
+    if (clockListeners.size === 0) {
+      clearInterval(clockTimer);
+      clockTimer = undefined;
+      document.removeEventListener("visibilitychange", tickClock);
+    }
+  };
+}
+
+/** Any fixed time: screens draw nothing until the data has loaded in the browser (AppShell). */
+const SERVER_NOW = new Date(2026, 0, 1);
+
 /* ---------- Hooks the screens use ---------- */
 
-/** The current time. Fixed to the design's moment until real data arrives (Phase 7). */
+/** The current time, to the minute. Moves on by itself. */
 export function useNow(): Date {
-  return MOCK_NOW;
+  return useSyncExternalStore(subscribeClock, () => clockNow, () => SERVER_NOW);
+}
+
+/** False until the signed-in user's data has loaded (or failed to). */
+export function useDataReady(): boolean {
+  return useStoreState((s) => s.status !== "loading");
 }
 
 export function useActions() {
   return useStore().actions;
 }
 
+/**
+ * True while a change is being saved. The page is marked busy (AppShell), and leaving or
+ * reloading the page asks first, so a change tapped a moment ago isn't lost.
+ */
+export function useSaving(): boolean {
+  const saving = useStoreState((s) => s.pending > 0);
+  useEffect(() => {
+    if (!saving) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    // <html data-saving> lets the end-to-end tests wait for saves to finish.
+    document.documentElement.dataset.saving = "";
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      delete document.documentElement.dataset.saving;
+    };
+  }, [saving]);
+  return saving;
+}
+
+/** The last failed save, to show at the bottom of the screen. */
+export function useSaveError(): string | null {
+  return useStoreState((s) => s.error);
+}
+
 export function useCategories(): Category[] {
-  return useStore().state.categories;
+  return useStoreState((s) => s.categories);
+}
+
+/** Tasks (task rows, so a repeating task counts once) per category id. */
+export function useCategoryCounts(): Record<string, number> {
+  const rows = useStoreState((s) => s.rows);
+  return useMemo(() => countByCategory(rows), [rows]);
 }
 
 /**
- * All tasks with their category. `empty: true` (the `?empty=1` preview of a new account)
- * leaves out the sample tasks, so only tasks added in this visit show.
+ * Every loaded task occurrence with its category, in time order.
+ * `empty: true` (the Calendar's `?empty=1` preview, until Phase 8) gives none.
  */
 export function useTasks({ empty = false }: { empty?: boolean } = {}): TaskView[] {
-  const { tasks, categories } = useStore().state;
-  return useMemo(() => {
-    const byId = new Map(categories.map((c) => [c.id, c]));
-    return tasks.flatMap((t) => {
-      const category = byId.get(t.categoryId);
-      if (!category || (empty && !t.id.includes("-new-"))) return [];
-      return [{ ...t, category }];
-    });
-  }, [tasks, categories, empty]);
+  const all = useStoreState(views);
+  return empty ? NONE : all;
 }
+const NONE: TaskView[] = [];
 
-export function useTask(id: string): TaskView | null {
-  return useTasks().find((t) => t.id === id) ?? null;
+/**
+ * One occurrence by its key (`<task id>_<yyyy-MM-dd>`), or a plain task id (its next time).
+ * `undefined` while loading or saving (so a page never flashes "not here"), `null` if it doesn't exist.
+ */
+export function useTask(key: string): TaskView | null | undefined {
+  const all = useTasks();
+  const busy = useStoreState((s) => s.status === "loading" || s.pending > 0);
+  const now = useNow();
+  const { taskId, date } = parseOccurrenceKey(key);
+  const found = date
+    ? all.find((t) => t.id === key)
+    : (all.find((t) => t.taskId === taskId && t.end >= now) ?? all.findLast((t) => t.taskId === taskId));
+  if (found) return found;
+  return busy ? undefined : null;
 }
 
 export function useSettings(): Settings {
-  return useStore().state.settings;
+  return useStoreState((s) => s.settings);
 }
 
 export function usePartners(): Partner[] {
-  return useStore().state.partners;
+  return useStoreState((s) => s.partners);
 }
 
 export function useSent() {
-  return useStore().state.sent;
+  return useStoreState((s) => s.sent);
 }
 
 export function useNotifications(): AppNotification[] {
-  return useStore().state.notifications;
+  return useStoreState((s) => s.notifications);
 }
 
 export function useHasUnread(): boolean {
@@ -215,18 +569,19 @@ export function useHasUnread(): boolean {
 }
 
 export function useChat(): ChatMessage[] {
-  return useStore().state.chat;
+  return useStoreState((s) => s.chat);
 }
 
 /** The last kept proposal, for the "Undo changes" chip. */
 export function useLastKept(): string | null {
-  const { chat } = useStore().state;
+  const chat = useChat();
   const kept = chat.filter((m) => m.from === "assistant" && m.proposal?.status === "kept");
   return kept.at(-1)?.id ?? null;
 }
 
+/** Quick start label → id of the task it added (this visit). */
 export function useQuickStart(): Record<string, string> {
-  return useStore().state.quick;
+  return useStoreState((s) => s.quick);
 }
 
 const noSubscribe = () => () => {};

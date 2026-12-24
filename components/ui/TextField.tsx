@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes } from "react";
+import { useId, type InputHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { cn } from "@/lib/utils/cn";
 import { SearchIcon } from "./icons";
 
@@ -77,5 +77,27 @@ export function TextField({ label, variant = "field", size, className, id, ...in
         {...input}
       />
     </div>
+  );
+}
+
+/** Several lines of text with a visible label, in the "field" style (Edit sheet "Notes"). */
+export function TextArea({
+  label,
+  className,
+  id,
+  ...input
+}: Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "className"> & { label: string; className?: string }) {
+  const autoId = useId();
+  const inputId = id ?? autoId;
+  return (
+    <label htmlFor={inputId} className={cn("flex flex-col gap-1.5 text-12 font-medium text-muted", className)}>
+      {label}
+      <textarea
+        id={inputId}
+        rows={3}
+        className="w-full resize-none rounded-14 border-[1.5px] border-border bg-white px-3.5 py-3 text-15 leading-[1.5] font-normal text-primary outline-none placeholder:text-icon focus:border-primary"
+        {...input}
+      />
+    </label>
   );
 }

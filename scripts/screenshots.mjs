@@ -10,11 +10,16 @@
  *   test-results/reference/<name>.png  each design frame from design/screenshots/ and design/Desktop*.html
  *   test-results/screens/<name>.png    each app page at 390x844 (phone-*) and 1440x900 (desktop-*)
  *   test-results/compare.html          design and app next to each other
+ *
+ * The app pages are taken signed in as a new test account holding the design's Monday of tasks,
+ * with the browser clock at the design's moment (Mon 14 Dec 2026, 12:55 PM). Empty states use a
+ * second new account with no tasks. Both accounts are deleted at the end.
  */
 import { chromium } from "@playwright/test";
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { createSeededUser, createTestUser, deleteTestUser, DESIGN_NOW, PASSWORD } from "../e2e/test-users.mjs";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const OUT = join(ROOT, "test-results");
@@ -65,7 +70,6 @@ const STATIC = {
   "DesktopCalendarDay.html": "desktop-calendar-day",
 };
 
-const TASK = "/tasks/t-12-14-2";
 const click = (name) => async (page) => {
   await page.getByRole("button", { name, exact: true }).first().click();
   await page.waitForTimeout(300);
@@ -77,7 +81,7 @@ const PAGES = [
   { name: "phone-home", path: "/", ref: "phone-home" },
   { name: "phone-home-add-task", path: "/", act: click("Add task"), note: "Add task sheet open" },
   { name: "phone-home-ai-chat", path: "/", act: click("Plan with AI"), note: "Planning assistant open" },
-  { name: "phone-home-empty", path: "/?empty=1", ref: "phone-home-empty" },
+  { name: "phone-home-empty", path: "/", ref: "phone-home-empty", as: "empty" },
   { name: "phone-calendar-year", path: "/calendar?view=year", ref: "phone-calendar-year" },
   { name: "phone-calendar-month", path: "/calendar?view=month", ref: "phone-calendar-month" },
   { name: "phone-calendar-week", path: "/calendar?view=week", ref: "phone-calendar-week" },
@@ -87,13 +91,13 @@ const PAGES = [
   { name: "phone-friends-empty", path: "/friends?empty=1", ref: "phone-friends-empty" },
   { name: "phone-friend-week", path: "/friends/tolu", ref: "phone-friend-week" },
   { name: "phone-profile", path: "/profile", ref: "phone-profile" },
-  { name: "phone-task-details", path: TASK, ref: "phone-task-details" },
-  { name: "phone-focus-timer", path: `${TASK}/focus`, ref: "phone-focus-timer" },
+  { name: "phone-task-details", path: "TASK", ref: "phone-task-details" },
+  { name: "phone-focus-timer", path: "TASK/focus", ref: "phone-focus-timer" },
   { name: "phone-notifications", path: "/notifications", ref: "phone-notifications" },
   { name: "phone-settings", path: "/settings", ref: "phone-settings" },
   { name: "phone-task-colours", path: "/settings/colours", ref: "phone-task-colours" },
-  { name: "phone-welcome", path: "/welcome", ref: "phone-welcome" },
-  { name: "phone-sign-in", path: "/sign-in", ref: "phone-sign-in" },
+  { name: "phone-welcome", path: "/welcome", ref: "phone-welcome", as: "fresh" },
+  { name: "phone-sign-in", path: "/sign-in", ref: "phone-sign-in", as: "out" },
   { name: "phone-accept-invite", path: "/join/k7m2q9xd4p", ref: "phone-accept-invite" },
   // Desktop
   { name: "desktop-home", path: "/", ref: "desktop-home", desktop: true },
@@ -104,12 +108,12 @@ const PAGES = [
   { name: "desktop-calendar-day", path: "/calendar?view=day", ref: "desktop-calendar-day", desktop: true },
   { name: "desktop-friends", path: "/friends", ref: "desktop-friends", desktop: true },
   { name: "desktop-profile", path: "/profile", ref: "desktop-profile", desktop: true },
-  { name: "desktop-task-details", path: TASK, ref: "desktop-task-details", desktop: true },
-  { name: "desktop-focus-timer", path: `${TASK}/focus`, ref: "desktop-focus-timer", desktop: true },
+  { name: "desktop-task-details", path: "TASK", ref: "desktop-task-details", desktop: true },
+  { name: "desktop-focus-timer", path: "TASK/focus", ref: "desktop-focus-timer", desktop: true },
   { name: "desktop-notifications", path: "/notifications", ref: "desktop-notifications", desktop: true },
   { name: "desktop-settings", path: "/settings", ref: "desktop-settings", desktop: true },
   { name: "desktop-task-colours", path: "/settings/colours", ref: "desktop-task-colours", desktop: true },
-  { name: "desktop-home-empty", path: "/?empty=1", desktop: true, note: "No desktop design; phone empty state in the desktop layout" },
+  { name: "desktop-home-empty", path: "/", as: "empty", desktop: true, note: "No desktop design; phone empty state in the desktop layout" },
 ];
 
 async function settle(page) {
@@ -161,22 +165,62 @@ async function references(browser) {
   await desk.close();
 }
 
+/** A browser context with the clock at the design's moment, signed in as `email` (or signed out). */
+async function signedIn(browser, email) {
+  const context = await browser.newContext({ viewport: PHONE });
+  await context.clock.install({ time: DESIGN_NOW });
+  if (!email) return context;
+  const page = await context.newPage();
+  await page.goto(BASE + "/sign-in");
+  await page.getByLabel("Email", { exact: true }).filter({ visible: true }).fill(email);
+  await page.getByLabel("Password", { exact: true }).filter({ visible: true }).fill(PASSWORD);
+  await page.locator("form#auth ~ button[type=submit]").filter({ visible: true }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"));
+  await page.close();
+  return context;
+}
+
 async function app(browser) {
   const dir = join(OUT, "screens");
   await mkdir(dir, { recursive: true });
-  for (const p of PAGES) {
-    if (filter && !p.name.includes(filter)) continue;
-    const page = await browser.newPage({ viewport: p.desktop ? DESKTOP : PHONE });
-    const errors = [];
-    page.on("pageerror", (e) => errors.push(e.message));
-    const res = await page.goto(BASE + p.path);
-    await settle(page);
-    if (p.act) await p.act(page);
-    await page.screenshot({ path: join(dir, `${p.name}.png`) });
-    const status = res?.status() ?? 0;
-    console.log(`  screen ${p.name} ${status !== 200 ? `(HTTP ${status})` : ""}${errors.length ? ` errors: ${errors.join("; ")}` : ""}`);
-    await page.close();
+  // seeded: the design's tasks; empty: no tasks; fresh: hasn't finished Welcome; out: signed out
+  const seeded = await createSeededUser();
+  const empty = await createTestUser({ onboarded: true });
+  const fresh = await createTestUser({ onboarded: false });
+  try {
+    const contexts = {
+      seeded: await signedIn(browser, seeded.email),
+      empty: await signedIn(browser, empty.email),
+      fresh: await signedIn(browser, fresh.email),
+      out: await signedIn(browser, null),
+    };
+    // Task details and the focus timer show Literature review on the design's Monday.
+    const task = `/tasks/${seeded.ids["Literature review"]}_2026-12-14`;
+    for (const p of PAGES) {
+      if (filter && !p.name.includes(filter)) continue;
+      await shoot(contexts[p.as ?? "seeded"], p, p.path.replace("TASK", task), dir);
+    }
+    await Promise.all(Object.values(contexts).map((c) => c.close()));
+  } finally {
+    await Promise.all([seeded, empty, fresh].map((u) => deleteTestUser(u.id)));
   }
+}
+
+async function shoot(context, p, path, dir) {
+  await context.clock.setSystemTime(DESIGN_NOW);
+  const page = await context.newPage();
+  await page.setViewportSize(p.desktop ? DESKTOP : PHONE);
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const res = await page.goto(BASE + path);
+  // Pages stay blank until the data has loaded.
+  await page.locator("h1, h2").filter({ visible: true }).first().waitFor({ timeout: 20_000 }).catch(() => {});
+  await settle(page);
+  if (p.act) await p.act(page);
+  await page.screenshot({ path: join(dir, `${p.name}.png`) });
+  const status = res?.status() ?? 0;
+  console.log(`  screen ${p.name} ${status !== 200 ? `(HTTP ${status})` : ""}${errors.length ? ` errors: ${errors.join("; ")}` : ""}`);
+  await page.close();
 }
 
 async function comparePage() {

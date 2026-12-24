@@ -1,9 +1,8 @@
 import { expect, test } from "./fixtures";
 
-// Every page opens without an error, in both layouts.
+// Every page opens without an error, in both layouts (as the shared test account, which has no tasks).
 const PAGES = [
   "/",
-  "/?empty=1",
   "/calendar",
   "/calendar?view=year",
   "/calendar?view=month",
@@ -16,8 +15,9 @@ const PAGES = [
   "/notifications",
   "/settings",
   "/settings/colours",
-  "/tasks/t-12-14-2",
-  "/tasks/t-12-14-2/focus",
+  // A task that doesn't exist shows "This task isn't here any more"
+  "/tasks/not-a-task",
+  "/tasks/not-a-task/focus",
   "/join/k7m2q9xd4p",
 ];
 

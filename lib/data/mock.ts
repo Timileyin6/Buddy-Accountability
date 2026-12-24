@@ -1,6 +1,7 @@
 /**
- * Sample data for Phase 4 (no database yet). Every name, time and number is copied from the
- * designs, so the screens can be compared with them. Phase 5 replaces this file with Supabase.
+ * Sample data copied from the designs. Tasks, categories and settings are real since Phase 7;
+ * the sample tasks below stay only as test fixtures. Partners, notifications, chat and stats
+ * are still used by the screens until their phases.
  *
  * "Now" is fixed at Monday 14 December 2026, 12:55 PM: Literature review (12:30 – 1:30 PM)
  * then has 35 minutes left, as in the Home design.
@@ -11,7 +12,6 @@ import type {
   ChatMessage,
   Partner,
   PartnerTask,
-  Settings,
   Stats,
   Suggestion,
   Task,
@@ -30,25 +30,6 @@ export const CATEGORIES: Category[] = [
   { id: "personal", name: "Personal", color: "#FF5C7A" },
 ];
 
-export const SETTINGS: Settings = {
-  name: "Fiyin",
-  email: "fiyin@example.com",
-  location: "Lagos",
-  memberSince: "Oct 2026",
-  weekStart: "mon",
-  defaultTaskMinutes: 60,
-  workStart: "8 AM",
-  workEnd: "8 PM",
-  autoBuffer: false,
-  shareLevel: "full",
-  aiLearning: true,
-  reminders: true,
-  reminderMinutes: 10,
-  morningSummary: true,
-  friendActivity: true,
-  weeklySummary: true,
-  streakAlerts: true,
-};
 
 /* ---------- Tasks ---------- */
 
@@ -71,6 +52,21 @@ function at(day: number, hours: number): Date {
 
 const LIT_REVIEW_STEPS = ["Pick 5 papers", "Skim abstracts", "Write a summary of each", "Note gaps for chapter 2"];
 
+/** A sample occurrence in the Task shape (its own one-day "series"). */
+function sample(t: Omit<Task, "taskId" | "occurrenceDate" | "rule" | "seriesStart" | "seriesEnd">): Task {
+  const y = t.start.getFullYear();
+  const m = String(t.start.getMonth() + 1).padStart(2, "0");
+  const d = String(t.start.getDate()).padStart(2, "0");
+  return {
+    ...t,
+    taskId: t.id,
+    occurrenceDate: `${y}-${m}-${d}`,
+    rule: { freq: t.repeat, interval: 1, days: [], until: null },
+    seriesStart: t.start,
+    seriesEnd: t.end,
+  };
+}
+
 function makeTasks(): Task[] {
   const out: Task[] = [];
   for (let d = 1; d <= 31; d++) {
@@ -81,7 +77,7 @@ function makeTasks(): Task[] {
       const show = d === 14 || ((d + i) % 3 !== 0 && (!weekend || i >= 4));
       if (!show) return;
       const isLit = t.title === "Literature review";
-      out.push({
+      out.push(sample({
         id: `t-12-${String(d).padStart(2, "0")}-${i}`,
         title: t.title,
         categoryId: t.categoryId,
@@ -97,11 +93,11 @@ function makeTasks(): Task[] {
         notes: isLit
           ? "Focus on papers about reliance calibration from 2023 onward. Save quotes to the shared folder."
           : "",
-      });
+      }));
     });
   }
   // Home's "Up next" ends with this one.
-  out.push({
+  out.push(sample({
     id: "t-12-14-call-home",
     title: "Call home",
     categoryId: "personal",
@@ -113,7 +109,7 @@ function makeTasks(): Task[] {
     isPrivate: false,
     steps: [],
     notes: "",
-  });
+  }));
   return out;
 }
 
@@ -241,10 +237,6 @@ export const CHAT: ChatMessage[] = [
 ];
 
 /** The tasks the proposal above adds when kept. */
-export const PROPOSAL_TASKS: Pick<Task, "title" | "categoryId" | "start" | "end">[] = [
-  { title: "Assignment 2", categoryId: "classes", start: at(16, 9), end: at(16, 10.5) },
-  { title: "Assignment 2", categoryId: "classes", start: at(17, 9), end: at(17, 10.5) },
-];
 
 /* ---------- Profile ---------- */
 
@@ -298,25 +290,7 @@ export const SUGGESTIONS: Suggestion[] = [
   },
 ];
 
-/** Quick start chips (EmptyHome) → category (DECISIONS → Quick start). */
-export const QUICK_START: { label: string; categoryId: string }[] = [
-  { label: "Morning routine", categoryId: "personal" },
-  { label: "Study block", categoryId: "research" },
-  { label: "Gym", categoryId: "health" },
-  { label: "Class", categoryId: "classes" },
-  { label: "Read", categoryId: "study" },
-  { label: "Plan tomorrow", categoryId: "work" },
-];
 
-/** "14 tasks" etc. on Task colours (counting real tasks arrives in Phase 7). */
-export const CATEGORY_TASK_COUNTS: Record<string, number> = {
-  research: 14,
-  classes: 9,
-  study: 7,
-  health: 5,
-  work: 4,
-  personal: 6,
-};
 
 /** Accept invite: the preview of what the inviter will see of your day. */
 export const INVITE_PREVIEW: PartnerTask[] = [

@@ -5,8 +5,7 @@ import { BottomSheet, Button, ColorSwatchPicker, TextField } from "@/components/
 import { AppShell } from "@/components/screens/AppShell";
 import { SubpageHeader } from "@/components/screens/BackButton";
 import { DesktopSubpage } from "@/components/screens/DesktopFrame";
-import { CATEGORY_TASK_COUNTS } from "@/lib/data/mock";
-import { useActions, useCategories } from "@/lib/data/store";
+import { useActions, useCategories, useCategoryCounts } from "@/lib/data/store";
 import type { Category } from "@/lib/data/types";
 import { cn } from "@/lib/utils/cn";
 import { PALETTE, tint } from "@/lib/utils/color";
@@ -17,7 +16,7 @@ const NAMES = PALETTE.map((p) => p.name);
 /** Desktop: 64px rows, 18px sides, 12px between swatches (DesktopTaskColours). */
 function CategoryCard({ c, open, onToggle, desktop }: { c: Category; open: boolean; onToggle: () => void; desktop: boolean }) {
   const { setCategoryColor } = useActions();
-  const count = CATEGORY_TASK_COUNTS[c.id] ?? 0;
+  const count = useCategoryCounts()[c.id] ?? 0;
   return (
     <div className={cn("overflow-hidden rounded-18 border-[1.5px]", open ? "border-primary" : "border-divider", desktop && "self-start")}>
       <button

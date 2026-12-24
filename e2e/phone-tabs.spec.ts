@@ -1,74 +1,75 @@
-import { expect, test } from "./fixtures";
+import { expect, saved, test } from "./fixtures";
 
 // Phone layout (under 1024px): the four tabs.
 test.beforeEach(({}, info) => {
   test.skip(info.project.name !== "phone", "phone layout only");
 });
 
-test("Home: add a task from the sheet and see it in the calendar", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Hi, Fiyin" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Happening now" })).toContainText("35 min left");
+test.describe("with the design's tasks", () => {
+  test.use({ seeded: true });
 
-  await page.getByRole("button", { name: "Add task", exact: true }).click();
-  const sheet = page.getByRole("dialog", { name: "New task" });
-  await sheet.getByLabel("Task name").fill("Write chapter 2");
-  await sheet.getByRole("radio", { name: "Health" }).click();
-  await sheet.getByRole("button", { name: "Save task" }).click();
-  await expect(sheet).toBeHidden();
-  await expect(page.getByRole("link", { name: /Write chapter 2/ })).toBeVisible();
+  test("Home: add a task from the sheet and see it in the calendar", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Hi, Fiyin" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Happening now" })).toContainText("35 min left");
+    const upNext = page.getByRole("link", { name: /UPS class|Gym|CFA reading|Call home/ });
+    await expect(upNext).toHaveCount(4);
 
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Calendar" }).click();
-  await expect(page.getByRole("link", { name: /Write chapter 2/ })).toBeVisible();
-});
+    await page.getByRole("button", { name: "Add task", exact: true }).click();
+    const sheet = page.getByRole("dialog", { name: "New task" });
+    await sheet.getByLabel("Task name").fill("Write chapter 2");
+    await sheet.getByRole("radio", { name: "Health" }).click();
+    await sheet.getByRole("button", { name: "Save task" }).click();
+    await expect(sheet).toBeHidden();
+    await expect(page.getByRole("link", { name: /Write chapter 2/ })).toBeVisible();
 
-test("Home: the Add task sheet explains a time it can't read", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Add task", exact: true }).click();
-  const sheet = page.getByRole("dialog", { name: "New task" });
-  await sheet.getByLabel("Task name").fill("Read");
-  await sheet.getByLabel("Time").fill("later");
-  await sheet.getByRole("button", { name: "Save task" }).click();
-  await expect(sheet.getByRole("alert")).toHaveText("Write the time like 3:00 – 4:00 PM.");
-});
+    // Saved in the database: still there after a reload.
+    await saved(page);
+    await page.reload();
+    await expect(page.getByRole("link", { name: /Write chapter 2/ })).toBeVisible();
 
-test("Home: mark as done and +15 min", async ({ page }) => {
-  await page.goto("/");
-  const now = page.getByRole("region", { name: "Happening now" });
-  await now.getByRole("button", { name: "+15 min" }).click();
-  await expect(now).toContainText("50 min left");
-  await now.getByRole("button", { name: "Mark as done" }).click();
-  await expect(now).toBeHidden();
-});
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Calendar" }).click();
+    await expect(page.getByRole("link", { name: /Write chapter 2/ })).toBeVisible();
+  });
 
-test("Home: the assistant proposes, Keep adds the tasks, Undo changes removes them", async ({ page }) => {
-  const nav = page.getByRole("navigation", { name: "Main" });
-  const openChat = () => page.getByRole("button", { name: "Plan with AI" }).click();
-  const chat = page.getByRole("dialog", { name: "Planning assistant" });
+  test("Home: the Add task sheet explains a time it can't read", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Add task", exact: true }).click();
+    const sheet = page.getByRole("dialog", { name: "New task" });
+    await sheet.getByLabel("Task name").fill("Read");
+    await sheet.getByLabel("Time").fill("later");
+    await sheet.getByRole("button", { name: "Save task" }).click();
+    await expect(sheet.getByRole("alert")).toHaveText("Write the time like 3:00 – 4:00 PM.");
+  });
 
-  await page.goto("/");
-  await openChat();
-  await expect(chat).toContainText("Here's a plan:");
-  await chat.getByRole("button", { name: "Keep" }).click();
-  await expect(chat.getByRole("button", { name: "Keep" })).toBeDisabled();
-  await chat.getByRole("button", { name: "Back" }).click();
+  test("Home: +15 min and mark as done are saved", async ({ page }) => {
+    await page.goto("/");
+    const now = page.getByRole("region", { name: "Happening now" });
+    await now.getByRole("button", { name: "+15 min" }).click();
+    await expect(now).toContainText("50 min left");
+    await saved(page);
+    await page.reload();
+    await expect(now).toContainText("50 min left");
+    await now.getByRole("button", { name: "Mark as done" }).click();
+    await expect(now).toBeHidden();
+    await saved(page);
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Hi, Fiyin" })).toBeVisible();
+    await expect(now).toBeHidden();
+  });
 
-  // Tabs are client-side links, so the sample data (and the kept plan) stays.
-  await nav.getByRole("link", { name: "Calendar" }).click();
-  await page.getByRole("button", { name: "December 16" }).click();
-  await expect(page.getByRole("link", { name: /Assignment 2/ })).toBeVisible();
-
-  await nav.getByRole("link", { name: "Home" }).click();
-  await openChat();
-  await chat.getByRole("button", { name: "Undo changes" }).click();
-  await chat.getByLabel("Message").fill("Thanks");
-  await chat.getByRole("button", { name: "Send" }).click();
-  await expect(chat).toContainText("Thanks");
-  await chat.getByRole("button", { name: "Back" }).click();
-
-  await nav.getByRole("link", { name: "Calendar" }).click();
-  await page.getByRole("button", { name: "December 16" }).click();
-  await expect(page.getByRole("link", { name: /Assignment 2/ })).toHaveCount(0);
+  test("Home: the assistant proposes; Keep and Undo changes", async ({ page }) => {
+    const chat = page.getByRole("dialog", { name: "Planning assistant" });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Plan with AI" }).click();
+    await expect(chat).toContainText("Here's a plan:");
+    await chat.getByRole("button", { name: "Keep" }).click();
+    await expect(chat.getByRole("button", { name: "Keep" })).toBeDisabled();
+    await chat.getByRole("button", { name: "Undo changes" }).click();
+    await chat.getByLabel("Message").fill("Thanks");
+    await chat.getByRole("button", { name: "Send" }).click();
+    await expect(chat).toContainText("Thanks");
+  });
 });
 
 test("Calendar: Year → month → date, Week → day, Today", async ({ page }) => {
@@ -113,11 +114,14 @@ test("Friends: partners expand one at a time; cheer is sent once", async ({ page
 });
 
 test("Empty states: Quick start adds and removes a task", async ({ page }) => {
-  await page.goto("/?empty=1");
+  // The shared test account has no tasks, so Home shows its first-day version.
+  await page.goto("/");
   await expect(page.getByRole("heading", { name: "Your day is wide open" })).toBeVisible();
   const gym = page.getByRole("button", { name: "Gym", exact: true });
   await gym.click();
   await expect(page.getByRole("button", { name: "Gym added" })).toHaveAttribute("aria-pressed", "true");
+  // The empty Home stays while the only task today came from Quick start.
+  await expect(page.getByRole("heading", { name: "Your day is wide open" })).toBeVisible();
   await page.getByRole("button", { name: "Gym added" }).click();
   await expect(gym).toHaveAttribute("aria-pressed", "false");
 

@@ -73,12 +73,12 @@ async function deploy() {
     ].join("\n"),
   );
   try {
-    supabaseCli(["secrets", "set", "--project-ref", ref, "--env-file", file]);
+    supabaseCli(["secrets", "set", `--remote=${ref}`, "--env-file", file, "--yes"]);
   } finally {
     rmSync(file, { force: true });
   }
 
-  supabaseCli(["functions", "deploy", "send-push", "--project-ref", ref, "--no-verify-jwt", "--use-api"]);
+  supabaseCli(["functions", "deploy", "send-push", `--remote=${ref}`, "--no-verify-jwt", "--use-api", "--yes"]);
 
   // Where the database's cron job sends its call, and the secret it sends with it.
   const db = new pg.Client({ connectionString: process.env.SUPABASE_DB_URL, ssl: { rejectUnauthorized: false } });

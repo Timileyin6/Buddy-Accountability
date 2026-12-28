@@ -14,7 +14,9 @@
     "test:db": "vitest run --config vitest.db.config.mts",
     "db:push": "node scripts/db.mjs push",
     "db:status": "node scripts/db.mjs status",
-    "db:types": "node scripts/db.mjs types > lib/data/database.types.ts"
+    "db:types": "node scripts/db.mjs types > lib/data/database.types.ts",
+    "push:keys": "node scripts/push-setup.mjs keys",
+    "push:deploy": "node scripts/push-setup.mjs deploy"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

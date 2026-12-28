@@ -8,7 +8,7 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Everything except Next's own files, the app manifest and images/icons.
-    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|.*\\.(?:png|jpg|jpeg|svg|ico|webp|txt|xml)$).*)",
+    // Everything except Next's own files, the app manifest, the service worker and images/icons.
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|.*\\.(?:png|jpg|jpeg|svg|ico|webp|txt|xml)$).*)",
   ],
 };

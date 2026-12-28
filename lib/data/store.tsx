@@ -11,14 +11,19 @@
  * Partners are real (Phase 10): loaded through the get_partner_* functions (partners-db.ts),
  * and loaded again whenever Realtime says something changed.
  *
- * Notifications and the assistant chat are still the sample data from mock.ts until
- * their phases (11 and 12).
+ * Notifications are real (Phase 11): loaded from the database and again whenever Realtime says
+ * a new one arrived. Push on this device is started here too (lib/data/push.ts).
+ *
+ * The assistant chat is still the sample data from mock.ts until Phase 12.
  */
 import { addDays, format, startOfDay } from "date-fns";
 import { monthKeys, monthRuns } from "./calendar";
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { OccurrenceRow } from "./db";
-import { CHAT, NOTIFICATIONS } from "./mock";
+import { CHAT } from "./mock";
+import { toAppNotifications, type NotificationRow } from "./notifications";
+import * as notificationsDb from "./notifications-db";
+import { askForPush, startPush } from "./push";
 import * as partnersDb from "./partners-db";
 import { buildActivity, reactionTask, type ActivityRow } from "./partners";
 import {
@@ -83,8 +88,12 @@ type State = {
   /** Partner saves still running */
   partnersPending: number;
 
-  // Sample data until Phases 11–12
-  notifications: AppNotification[];
+  /** Notifications (Phase 11), as stored */
+  notifications: NotificationRow[];
+  /** Notification saves still running */
+  notificationsPending: number;
+
+  // Sample data until Phase 12
   chat: ChatMessage[];
 };
 
@@ -105,7 +114,8 @@ const initialState: State = {
   activity: [],
   inviteCode: null,
   partnersPending: 0,
-  notifications: NOTIFICATIONS,
+  notifications: [],
+  notificationsPending: 0,
   chat: CHAT,
 };
 
@@ -209,6 +219,8 @@ function createStore() {
         occs: tasks.occs,
       }));
       startPartners(account.userId);
+      void loadNotificationsNow();
+      void startPush(account.userId);
     } catch (e) {
       if (attempt < 3) {
         await new Promise((r) => setTimeout(r, 1000 * attempt));
@@ -229,7 +241,10 @@ function createStore() {
       live = partnersDb.listenForChanges(userId, {
         partners: reloadPartners,
         partnerTasks: reloadPartners,
-        notification: reloadPartners,
+        notification: () => {
+          reloadPartners();
+          void loadNotificationsNow();
+        },
       });
     }
     void loadPartnersNow();
@@ -256,6 +271,38 @@ function createStore() {
     partnerLoads = run.catch(() => {});
     return run;
   }
+
+  /* ----- Notifications ----- */
+
+  async function loadNotificationsNow(): Promise<void> {
+    try {
+      const rows = await notificationsDb.loadNotifications();
+      // A save that started while loading loads again when it ends.
+      if (state.notificationsPending === 0) set((s) => ({ ...s, notifications: rows }));
+    } catch (e) {
+      fail(e);
+    }
+  }
+
+  /** Shows a change to notifications at once, saves it, then loads them again. */
+  async function notificationChange(optimistic: (rows: NotificationRow[]) => NotificationRow[], save: () => Promise<void>) {
+    set((s) => ({
+      ...s,
+      notifications: optimistic(s.notifications),
+      notificationsPending: s.notificationsPending + 1,
+      error: null,
+    }));
+    try {
+      await save();
+    } catch (e) {
+      fail(e);
+    }
+    set((s) => ({ ...s, notificationsPending: s.notificationsPending - 1 }));
+    if (state.notificationsPending === 0) await loadNotificationsNow();
+  }
+
+  const patchNotification = (id: string, patch: Partial<NotificationRow>) => (rows: NotificationRow[]) =>
+    rows.map((r) => (r.id === id ? { ...r, ...patch } : r));
 
   /** Several changes often arrive together (a partner ticking off steps): load once after them. */
   let reloadTimer: ReturnType<typeof setTimeout> | undefined;
@@ -354,6 +401,8 @@ function createStore() {
   function addTask(edit: TaskEdit): string {
     const { userId, settings } = state;
     if (!userId) return "";
+    // A sensible moment to ask for notifications: you just planned something (asked once).
+    askForPush(userId, { once: true });
     const id = newId();
     const writes = planAdd({ userId, id, reminderMinutes: settings.reminderMinutes }, edit);
     const insert = writes[0] as Extract<Write, { op: "insertTask" }>;
@@ -525,6 +574,9 @@ function createStore() {
     updateSettings(patch: Partial<Settings>) {
       const { userId } = state;
       if (!userId) return;
+      // Switching a notification on: ask for permission to send them to this device.
+      const NOTIFY_KEYS = ["reminders", "morningSummary", "friendActivity", "weeklySummary", "streakAlerts"] as const;
+      if (NOTIFY_KEYS.some((k) => patch[k] === true)) askForPush(userId);
       void change(
         (s) => ({ ...s, settings: { ...s.settings, ...patch } }),
         () => db.saveProfile(userId, profilePatch(patch)),
@@ -541,14 +593,39 @@ function createStore() {
         hiddenCategories: shown ? s.hiddenCategories.filter((c) => c !== id) : [...new Set([...s.hiddenCategories, id])],
       })),
 
-    /* ----- Sample data (Phases 11–12) ----- */
-    markAllRead: () => set((s) => ({ ...s, notifications: s.notifications.map((n) => ({ ...n, unread: false })) })),
-    /** An inline action was used: the buttons go away and it counts as read. */
-    actOnNotification: (id: string) =>
-      set((s) => ({
-        ...s,
-        notifications: s.notifications.map((n) => (n.id === id ? { ...n, unread: false, actions: undefined } : n)),
-      })),
+    /* ----- Notifications ----- */
+
+    markAllRead() {
+      const at = new Date();
+      void notificationChange(
+        (rows) => rows.map((r) => (r.read_at ? r : { ...r, read_at: at.toISOString() })),
+        () => notificationsDb.markAllRead(at),
+      );
+    },
+
+    markNotificationRead(id: string) {
+      const at = new Date();
+      void notificationChange(patchNotification(id, { read_at: at.toISOString() }), () => notificationsDb.markRead(id, at));
+    },
+
+    /** Start, Plan it or Not now was used: the buttons go away and it counts as read. */
+    actOnNotification(id: string) {
+      const at = new Date().toISOString();
+      void notificationChange(patchNotification(id, { acted_at: at, read_at: at }), () =>
+        notificationsDb.markActed(id, new Date(at)),
+      );
+    },
+
+    /** Snooze 15 min: hidden until the reminder comes back. */
+    snoozeNotification(id: string) {
+      const at = new Date();
+      const until = new Date(at.getTime() + notificationsDb.SNOOZE_MINUTES * 60000).toISOString();
+      void notificationChange(patchNotification(id, { read_at: at.toISOString(), snoozed_until: until }), () =>
+        notificationsDb.snooze(id, at),
+      );
+    },
+
+    /* ----- Sample data (Phase 12) ----- */
     sendMessage: (text: string) => set((s) => ({ ...s, chat: [...s.chat, { id: `m-${newId()}`, from: "user", text }] })),
     /** The sample proposal only changes its buttons; real proposals add tasks in Phase 12. */
     keepProposal: (messageId: string) => set((s) => ({ ...s, chat: setProposal(s.chat, messageId, "kept") })),
@@ -731,7 +808,7 @@ export function useActions() {
  * reloading the page asks first, so a change tapped a moment ago isn't lost.
  */
 export function useSaving(): boolean {
-  const saving = useStoreState((s) => s.pending > 0 || s.focusPending > 0 || s.partnersPending > 0);
+  const saving = useStoreState((s) => s.pending > 0 || s.focusPending > 0 || s.partnersPending > 0 || s.notificationsPending > 0);
   useEffect(() => {
     if (!saving) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -852,7 +929,9 @@ export function useInviteInfo(code: string): InviteInfo | string | undefined {
 }
 
 export function useNotifications(): AppNotification[] {
-  return useStoreState((s) => s.notifications);
+  const rows = useStoreState((s) => s.notifications);
+  const now = useNow();
+  return useMemo(() => toAppNotifications(rows, now), [rows, now]);
 }
 
 export function useHasUnread(): boolean {

@@ -177,14 +177,14 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "acted_at": string | null,"created_at": string,"id": string,"payload": NonNullable<Json>,"read_at": string | null,"snoozed_until": string | null,"type": string,"user_id": string
+                    "acted_at": string | null,"created_at": string,"id": string,"payload": NonNullable<Json>,"pushed_at": string | null,"read_at": string | null,"snoozed_until": string | null,"type": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "acted_at"?: string | null,"created_at"?: string,"id"?: string,"payload"?: NonNullable<Json>,"read_at"?: string | null,"snoozed_until"?: string | null,"type": string,"user_id": string
+                    "acted_at"?: string | null,"created_at"?: string,"id"?: string,"payload"?: NonNullable<Json>,"pushed_at"?: string | null,"read_at"?: string | null,"snoozed_until"?: string | null,"type": string,"user_id": string
                   }
                   Update: {
-                    "acted_at"?: string | null,"created_at"?: string,"id"?: string,"payload"?: NonNullable<Json>,"read_at"?: string | null,"snoozed_until"?: string | null,"type"?: string,"user_id"?: string
+                    "acted_at"?: string | null,"created_at"?: string,"id"?: string,"payload"?: NonNullable<Json>,"pushed_at"?: string | null,"read_at"?: string | null,"snoozed_until"?: string | null,"type"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -486,6 +486,11 @@ isOneToOne: false
                            },
 "set_shared_goal":
 { Args: { "goal_title": string,"partner_id": string,"target": number }; Returns: undefined
+                           },
+"take_pushes":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "auth": string,"body": string,"endpoint": string,"notification_id": string,"p256dh": string,"url": string
+            }[]
                            },
 "task_occurs_on":
 { Args: { "d": string,"days": (number)[],"first_date": string,"freq": string,"intv": number,"until": string }; Returns: boolean

@@ -1,13 +1,12 @@
 /**
  * Sample data copied from the designs. Tasks, categories and settings are real since Phase 7;
  * the sample tasks below stay only as test fixtures. Partners are real since Phase 10.
- * Notifications, chat and stats are still used by the screens until their phases.
+ * Chat and stats are still used by the screens until their phases.
  *
  * "Now" is fixed at Monday 14 December 2026, 12:55 PM: Literature review (12:30 – 1:30 PM)
  * then has 35 minutes left, as in the Home design.
  */
 import type {
-  AppNotification,
   Category,
   ChatMessage,
   Stats,
@@ -113,18 +112,6 @@ export const TASKS: Task[] = makeTasks();
 
 /** The task the Task details and Focus timer designs show. */
 export const LIT_REVIEW_ID = "t-12-14-2";
-
-/* ---------- Notifications ---------- */
-
-export const NOTIFICATIONS: AppNotification[] = [
-  { id: "n1", kind: "reminder", mark: "G", color: "#22B07D", text: "Gym starts in 10 minutes.", when: "4:50 PM", group: "Today", unread: true, actions: ["Start", "Snooze 15 min"], taskId: "t-12-14-4" },
-  { id: "n2", kind: "ai_tip", mark: "AI", color: null, text: "You have 2 free hours on Thursday morning. Want me to plan something?", when: "1:05 PM", group: "Today", unread: true, actions: ["Plan it", "Not now"] },
-  { id: "n3", kind: "cheer", mark: "T", color: "#4F7CFF", text: "Tolu cheered you on for finishing Literature review.", when: "1:31 PM", group: "Today", unread: true },
-  { id: "n4", kind: "nudge", mark: "K", color: "#22B07D", text: "Kemi nudged you about CFA reading.", when: "11:20 AM", group: "Today", unread: false },
-  { id: "n5", kind: "partner_joined", mark: "M", color: "#FF8A3D", text: "Maya accepted your invite. You are now accountability partners.", when: "Yesterday", group: "Earlier", unread: false },
-  { id: "n6", kind: "streak", mark: "5", color: "#E0A100", text: "You hit a 5-day streak. Keep it going tomorrow.", when: "Yesterday", group: "Earlier", unread: false },
-  { id: "n7", kind: "weekly_summary", mark: "AI", color: null, text: "Your weekly summary is ready. Research took the most time.", when: "Sun", group: "Earlier", unread: false },
-];
 
 /* ---------- AI chat ---------- */
 

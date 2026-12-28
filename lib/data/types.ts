@@ -122,7 +122,15 @@ export type InviteInfo =
   | { state: "ok" | "expired" | "used" | "own" | "partners"; inviterId: string; inviterName: string; inviterColor: string }
   | { state: "missing" };
 
-export type NotificationKind = "reminder" | "ai_tip" | "cheer" | "nudge" | "partner_joined" | "streak" | "weekly_summary";
+export type NotificationKind =
+  | "reminder"
+  | "ai_tip"
+  | "cheer"
+  | "nudge"
+  | "partner_joined"
+  | "streak"
+  | "weekly_summary"
+  | "morning_summary";
 
 export type AppNotification = {
   id: string;
@@ -138,6 +146,8 @@ export type AppNotification = {
   actions?: [string, string];
   /** Task the notification is about (opens it) */
   taskId?: string;
+  /** Where tapping it goes (weekly summary → Profile) */
+  href?: string;
 };
 
 export type ChatMessage =

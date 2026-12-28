@@ -107,3 +107,25 @@ where they disagree. Items marked *(default)* were filled in by Claude Code. Cha
   finished in the last 7 days. "Added 3 study blocks" is left out (it would show planning).
 - **Live updates** use Realtime messages that carry no data, only "something changed"; the app
   then asks the partner functions again, so the privacy rules always apply.
+
+## Notifications (Phase 11, 2026-12-28)
+- **Scheduled job**: Supabase pg_cron runs `private.run_notifications()` every minute, then calls the
+  `send-push` Edge Function when something is waiting to be pushed. Times are in each user's timezone.
+- **Reminders** come at the task's reminder time (10 minutes before by default). If the job was down,
+  a reminder is still sent up to 10 minutes late, then skipped. Done or skipped days get none.
+- **Snooze 15 min** hides the reminder; 15 minutes later it comes back unread, at the top, and is pushed
+  again, with its text updated ("Gym started 5 minutes ago.").
+- **Morning summary** at 7 AM (sent up to 7:30 if late): "Good morning. You have 4 tasks today, starting
+  with Study block at 9:00 AM." **Skipped on days with nothing planned** *(default)*. Its icon is a grey
+  circle with the number of tasks *(default)*.
+- **Weekly summary** names the category with the most hours of finished tasks in the last 7 days.
+- **Streaks** are checked for people who finished a task in the last 15 minutes (this also keeps
+  `best_streak` up to date).
+- **Tapping a notification** without buttons marks it read; the weekly summary opens Profile *(default)*.
+  The list is newest first (the design's sample order was not by time).
+- **Push**: every notification is pushed once (cheers, nudges and new partners too). Tapping a push
+  opens the Notifications page *(default)*, where Start and Snooze are.
+- **When the app asks to send notifications**: never on first load; after you add a task (asked once
+  per device), or when you switch a notification toggle on in Settings. iPhone: only in the app added
+  to the Home Screen (iOS 16.4+). Signing out stops pushes to that device.
+- The sentence for every notification is written in one place, the database (`payload.text`).

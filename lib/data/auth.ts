@@ -2,6 +2,7 @@
  * Sign-in functions for the screens (browser only). Each returns a friendly `error` message
  * instead of throwing, so a screen just shows it. Wording lives in auth-rules.ts.
  */
+import { stopPush } from "./push";
 import { checkAuthForm, checkNewPassword, friendlyAuthError, safeNext } from "./auth-rules";
 import { browserClient } from "./supabase/browser";
 import { ONBOARDED_COOKIE } from "./supabase/proxy-cookie";
@@ -93,6 +94,7 @@ export async function finishWelcome(next: string): Promise<AuthResult> {
 }
 
 export async function signOut(): Promise<void> {
+  await stopPush();
   await browserClient().auth.signOut();
   document.cookie = `${ONBOARDED_COOKIE}=; path=/; max-age=0`;
   go("/sign-in");

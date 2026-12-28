@@ -138,7 +138,41 @@ export async function createSeededUser() {
     method: "POST",
     body: LIT_STEPS.map((label, i) => ({ task_id: ids["Literature review"], label, done: i < 2, position: i })),
   });
+  await seedNotifications(user.id, ids.Gym);
   return { ...user, ids };
+}
+
+/**
+ * The Notifications design's list, around the design's Monday (3 unread). The database writes
+ * each sentence (payload.text) itself; ai_tip brings its own. Marked as already pushed.
+ * @param {string} userId
+ * @param {string} gymId
+ */
+async function seedNotifications(userId, gymId) {
+  /** @param {number} day @param {number} h */
+  const at = (day, h) => new Date(2026, 11, day, Math.floor(h), Math.round((h % 1) * 60)).toISOString();
+  const rows = [
+    { type: "reminder", created_at: at(14, 16 + 50 / 60), read: false,
+      payload: { task_id: gymId, occurrence_date: "2026-12-14", title: "Gym", color: "#22B07D", start_at: at(14, 17) } },
+    { type: "ai_tip", created_at: at(14, 13 + 5 / 60), read: false,
+      payload: { text: "You have 2 free hours on Thursday morning. Want me to plan something?" } },
+    { type: "cheer", created_at: at(14, 13 + 31 / 60), read: false,
+      payload: { from_name: "Tolu", from_color: "#4F7CFF", task_title: "Literature review" } },
+    { type: "nudge", created_at: at(14, 11 + 20 / 60), read: true,
+      payload: { from_name: "Kemi", from_color: "#22B07D", task_title: "CFA reading" } },
+    { type: "partner_joined", created_at: at(13, 18), read: true, payload: { partner_name: "Maya", partner_color: "#FF8A3D" } },
+    { type: "streak", created_at: at(13, 20), read: true, payload: { days: 5 } },
+    { type: "weekly_summary", created_at: at(13, 18 + 1 / 60), read: true, payload: { top_category: "Research" } },
+  ];
+  await api("/rest/v1/notifications", {
+    method: "POST",
+    body: rows.map(({ read, ...r }) => ({
+      ...r,
+      user_id: userId,
+      read_at: read ? r.created_at : null,
+      pushed_at: r.created_at,
+    })),
+  });
 }
 
 /**

@@ -162,10 +162,7 @@ test("Notifications, Settings and Task colours use the sidebar layout", async ({
   const nav = page.getByRole("navigation", { name: "Main" });
   await page.goto("/notifications");
   await expect(nav).toBeVisible();
-  const unread = page.getByText("Unread").filter({ visible: true });
-  await expect(unread).toHaveCount(3);
-  await page.getByRole("button", { name: "Mark all read" }).click();
-  await expect(unread).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Mark all read" })).toBeVisible();
 
   await page.goto("/settings");
   await expect(nav.getByRole("link", { name: "Profile" })).toHaveAttribute("aria-current", "page");

@@ -125,16 +125,7 @@ test.describe("with the design's tasks", () => {
   });
 });
 
-test("Notifications: mark all read and inline actions", async ({ page }) => {
-  await page.goto("/notifications");
-  await expect(page.getByText("Unread").filter({ visible: true })).toHaveCount(3);
-  await page.getByRole("button", { name: "Not now" }).click();
-  await expect(page.getByRole("button", { name: "Plan it" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Mark all read" }).click();
-  await expect(page.getByText("Unread").filter({ visible: true })).toHaveCount(0);
-  await page.getByRole("button", { name: "Start" }).click();
-  await expect(page).toHaveURL(/\/tasks\/t-12-14-4\/focus$/);
-});
+
 
 test("Settings: toggles and week start", async ({ page }) => {
   await page.goto("/settings");

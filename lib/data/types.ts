@@ -156,7 +156,7 @@ export type ChatMessage =
       id: string;
       from: "assistant";
       text: string;
-      proposal?: { items: { when: string; title: string; color: string }[]; status: "pending" | "kept" | "undone" };
+      proposal?: { id: string; items: { when: string; title: string; color: string }[]; status: "pending" | "kept" | "undone" };
     };
 
 export type Settings = {

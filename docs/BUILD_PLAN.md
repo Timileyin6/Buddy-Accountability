@@ -230,7 +230,7 @@ First give me steps to create a free Groq account and API key at console.groq.co
 where to see my free limits, and tell me what to put in .env.local. Wait for me.
 Then:
 - Put ALL AI code in lib/ai/provider.ts behind one interface (chat with tools), using Groq's
-  OpenAI-compatible API and a Llama model that supports tool calling. Nothing else in the app
+  OpenAI-compatible API and gpt-oss-120b (Groq retired its free Llama chat models in 2026). Nothing else in the app
   may import Groq directly, so I can switch provider later by changing this one file.
 - A server route that sends the model only the user's tasks for the relevant dates
 - Tools the model can use: list_tasks, find_free_time, propose_changes

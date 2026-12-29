@@ -130,6 +130,26 @@ where they disagree. Items marked *(default)* were filled in by Claude Code. Cha
   to the Home Screen (iOS 16.4+). Signing out stops pushes to that device.
 - The sentence for every notification is written in one place, the database (`payload.text`).
 
+## Planning assistant (Phase 12, 2026-12-29)
+- **Model**: Groq retired its Llama chat models for free accounts (August 2026), so Buddy uses
+  `gpt-oss-120b`, then `gpt-oss-20b` when the first is at its limit. Each allows 100 requests a day,
+  **shared by all users**; one message uses 1 to 3.
+- **10 messages a day per person**, starting again at midnight UTC. A message the AI couldn't answer
+  doesn't count. "Find free time" is answered in code, without the AI, and never counts.
+- The assistant can **add and move** tasks, not delete them. For a repeating task it moves only that day.
+- **Every plan is checked in code** (`lib/ai/check.ts`): real future dates, the user's own tasks and
+  categories, no overlaps, working hours, and the 10-minute buffer. The user's own words decide the
+  exceptions: asking for an overlap, or naming a time ("dinner at 9 PM").
+- **Keep** checks the plan again and applies all of it or nothing. **Undo still works after Keep**
+  (owner's request), with no time limit: added tasks are removed and moved ones go back. A task you
+  changed or finished since is left alone, and the chat says so.
+- **Sent to the AI**: your message, the last few messages, category names, working hours, and task names
+  and times for the relevant days. Never notes, email, name or partners. **Private tasks are sent as "Busy".**
+- **"Let AI learn from my habits"** on: the AI also gets each category's usual start time, worked out in
+  code from the last 4 weeks. Off: chat works without it.
+- **One continuous chat**; the last 50 messages show. An empty chat starts with "Tell me what you need
+  to get done and I'll suggest times for it." *(default)*
+
 ## Date and time wheels (2026-12-29)
 - **Add task "Time" opens a time wheel** (owner's request, from a picture of a phone clock wheel).
   Tapping the field opens hour and minute wheels under it, with **Starts / Ends** tabs, AM / PM and

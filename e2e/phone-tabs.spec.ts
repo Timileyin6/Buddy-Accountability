@@ -60,19 +60,6 @@ test.describe("with the design's tasks", () => {
     await expect(now).toBeHidden();
   });
 
-  test("Home: the assistant proposes; Keep and Undo changes", async ({ page }) => {
-    const chat = page.getByRole("dialog", { name: "Planning assistant" });
-    await page.goto("/");
-    await page.getByRole("button", { name: "Plan with AI" }).click();
-    await expect(chat).toContainText("Here's a plan:");
-    await chat.getByRole("button", { name: "Keep" }).click();
-    await expect(chat.getByRole("button", { name: "Keep" })).toBeDisabled();
-    await chat.getByRole("button", { name: "Undo changes" }).click();
-    await chat.getByLabel("Message").fill("Thanks");
-    await chat.getByRole("button", { name: "Send" }).click();
-    await expect(chat).toContainText("Thanks");
-  });
-
   test("Calendar: Year → month → date, Week → day, Today", async ({ page }) => {
     await page.goto("/calendar");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("December 2026");

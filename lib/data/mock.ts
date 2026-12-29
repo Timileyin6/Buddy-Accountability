@@ -8,7 +8,6 @@
  */
 import type {
   Category,
-  ChatMessage,
   Stats,
   Suggestion,
   Task,
@@ -112,33 +111,6 @@ export const TASKS: Task[] = makeTasks();
 
 /** The task the Task details and Focus timer designs show. */
 export const LIT_REVIEW_ID = "t-12-14-2";
-
-/* ---------- AI chat ---------- */
-
-/** DECISIONS #1: the assistant proposes ("Here's a plan:"), the user keeps or undoes. */
-export const CHAT: ChatMessage[] = [
-  {
-    id: "m1",
-    from: "assistant",
-    text: "You have 6 free hours this week, mostly Wednesday and Thursday morning. Want me to block time for your Assignment 2 write-up?",
-  },
-  { id: "m2", from: "user", text: "Yes, mornings please. Keep gym on Thursday." },
-  {
-    id: "m3",
-    from: "assistant",
-    text: "Here's a plan:",
-    proposal: {
-      status: "pending",
-      items: [
-        { when: "Wed 9:00 – 10:30", title: "Assignment 2", color: "#FF8A3D" },
-        { when: "Thu 9:00 – 10:30", title: "Assignment 2", color: "#FF8A3D" },
-        { when: "Thu 5:00 – 6:00", title: "Gym (kept)", color: "#22B07D" },
-      ],
-    },
-  },
-];
-
-/** The tasks the proposal above adds when kept. */
 
 /* ---------- Profile ---------- */
 

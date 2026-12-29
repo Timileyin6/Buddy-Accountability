@@ -53,14 +53,14 @@ isOneToOne: false
                   ]
                 },"ai_proposals": {
                   Row: {
-                    "changes": NonNullable<Json>,"created_at": string,"decided_at": string | null,"id": string,"message_id": string | null,"status": string,"user_id": string
+                    "before": Json | null,"changes": NonNullable<Json>,"created_at": string,"decided_at": string | null,"id": string,"message_id": string | null,"status": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "changes": NonNullable<Json>,"created_at"?: string,"decided_at"?: string | null,"id"?: string,"message_id"?: string | null,"status"?: string,"user_id": string
+                    "before"?: Json | null,"changes": NonNullable<Json>,"created_at"?: string,"decided_at"?: string | null,"id"?: string,"message_id"?: string | null,"status"?: string,"user_id": string
                   }
                   Update: {
-                    "changes"?: NonNullable<Json>,"created_at"?: string,"decided_at"?: string | null,"id"?: string,"message_id"?: string | null,"status"?: string,"user_id"?: string
+                    "before"?: Json | null,"changes"?: NonNullable<Json>,"created_at"?: string,"decided_at"?: string | null,"id"?: string,"message_id"?: string | null,"status"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -71,6 +71,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     },{
       foreignKeyName: "ai_proposals_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ai_usage": {
+                  Row: {
+                    "day": string,"messages": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "day": string,"messages"?: number,"user_id": string
+                  }
+                  Update: {
+                    "day"?: string,"messages"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ai_usage_user_id_fkey"
       columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
@@ -481,11 +501,25 @@ isOneToOne: false
 "is_valid_timezone":
 { Args: { "tz": string }; Returns: boolean
                            },
+"keep_ai_proposal":
+{ Args: { "p_id": string,"p_user": string }; Returns: string
+                           },
+"return_ai_message":
+{ Args: { "p_user": string }; Returns: undefined
+                           },
+"save_ai_reply":
+{ Args: { "p_changes"?: Json,"p_message": string,"p_reply": string,"p_user": string }; Returns: {
+              "message_id": string,"proposal_id": string,"reply_id": string
+            }[]
+                           },
 "send_reaction":
 { Args: { "about_task"?: string,"kind": string,"partner_id": string }; Returns: undefined
                            },
 "set_shared_goal":
 { Args: { "goal_title": string,"partner_id": string,"target": number }; Returns: undefined
+                           },
+"take_ai_message":
+{ Args: { "p_limit": number,"p_user": string }; Returns: boolean
                            },
 "take_pushes":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -494,6 +528,9 @@ isOneToOne: false
                            },
 "task_occurs_on":
 { Args: { "d": string,"days": (number)[],"first_date": string,"freq": string,"intv": number,"until": string }; Returns: boolean
+                           },
+"undo_ai_proposal":
+{ Args: { "p_id": string,"p_user": string }; Returns: number
                            }
           }
           Enums: {

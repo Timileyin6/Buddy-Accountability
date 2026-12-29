@@ -14,13 +14,15 @@
  * Notifications are real (Phase 11): loaded from the database and again whenever Realtime says
  * a new one arrived. Push on this device is started here too (lib/data/push.ts).
  *
- * The assistant chat is still the sample data from mock.ts until Phase 12.
+ * The assistant chat is real (Phase 12): saved messages load here; new ones and Keep / Undo go through
+ * the server (lib/data/assistant.ts), which checks every plan.
  */
 import { addDays, format, startOfDay } from "date-fns";
 import { monthKeys, monthRuns } from "./calendar";
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { OccurrenceRow } from "./db";
-import { CHAT } from "./mock";
+import * as assistant from "./assistant";
+import { toChatMessages } from "./chat";
 import { toAppNotifications, type NotificationRow } from "./notifications";
 import * as notificationsDb from "./notifications-db";
 import { askForPush, startPush } from "./push";
@@ -93,8 +95,12 @@ type State = {
   /** Notification saves still running */
   notificationsPending: number;
 
-  // Sample data until Phase 12
+  /** The planning assistant's conversation (Phase 12) */
   chat: ChatMessage[];
+  /** Waiting for the assistant's answer */
+  chatWaiting: boolean;
+  /** The message whose Keep or Undo is being saved */
+  deciding: string | null;
 };
 
 const initialState: State = {
@@ -116,7 +122,9 @@ const initialState: State = {
   partnersPending: 0,
   notifications: [],
   notificationsPending: 0,
-  chat: CHAT,
+  chat: [],
+  chatWaiting: false,
+  deciding: null,
 };
 
 /**
@@ -220,6 +228,7 @@ function createStore() {
       }));
       startPartners(account.userId);
       void loadNotificationsNow();
+      void loadChatNow();
       void startPush(account.userId);
     } catch (e) {
       if (attempt < 3) {
@@ -270,6 +279,55 @@ function createStore() {
     });
     partnerLoads = run.catch(() => {});
     return run;
+  }
+
+  /* ----- Planning assistant ----- */
+
+  async function loadChatNow(): Promise<void> {
+    try {
+      const saved = toChatMessages(await assistant.loadChat(), new Date());
+      // Messages sent while this was loading stay, after the saved ones.
+      set((s) => ({ ...s, chat: addMessages(saved, s.chat) }));
+    } catch (e) {
+      fail(e);
+    }
+  }
+
+  /** A bubble that isn't saved: an error, or a note about an Undo. */
+  const assistantSays = (text: string) =>
+    set((s) => ({ ...s, chat: [...s.chat, { id: `local-${newId()}`, from: "assistant", text }] }));
+
+  async function sendMessage(text: string): Promise<void> {
+    if (state.chatWaiting || !state.userId) return;
+    const id = `local-${newId()}`;
+    set((s) => ({ ...s, chat: [...s.chat, { id, from: "user", text }], chatWaiting: true }));
+    try {
+      const saved = toChatMessages(await assistant.askAssistant(text), new Date());
+      set((s) => ({ ...s, chat: addMessages(s.chat.filter((m) => m.id !== id), saved), chatWaiting: false }));
+    } catch (e) {
+      set((s) => ({ ...s, chatWaiting: false }));
+      assistantSays((e as Error).message);
+    }
+  }
+
+  /** Keep or Undo. The tasks are loaded again after, so the calendar shows exactly what was saved. */
+  async function decide(messageId: string, action: "keep" | "undo"): Promise<void> {
+    const m = state.chat.find((c) => c.id === messageId);
+    if (state.deciding || m?.from !== "assistant" || !m.proposal) return;
+    const { id } = m.proposal;
+    await change(
+      (s) => ({ ...s, deciding: messageId }),
+      async () => {
+        try {
+          const { status, message } = await assistant.decidePlan(id, action);
+          set((s) => ({ ...s, chat: setProposal(s.chat, messageId, status) }));
+          if (message) assistantSays(message);
+        } catch (e) {
+          assistantSays((e as Error).message);
+        }
+      },
+    );
+    set((s) => ({ ...s, deciding: null }));
   }
 
   /* ----- Notifications ----- */
@@ -625,11 +683,11 @@ function createStore() {
       );
     },
 
-    /* ----- Sample data (Phase 12) ----- */
-    sendMessage: (text: string) => set((s) => ({ ...s, chat: [...s.chat, { id: `m-${newId()}`, from: "user", text }] })),
-    /** The sample proposal only changes its buttons; real proposals add tasks in Phase 12. */
-    keepProposal: (messageId: string) => set((s) => ({ ...s, chat: setProposal(s.chat, messageId, "kept") })),
-    undoProposal: (messageId: string) => set((s) => ({ ...s, chat: setProposal(s.chat, messageId, "undone") })),
+    /* ----- Planning assistant ----- */
+    sendMessage: (text: string) => void sendMessage(text),
+    keepProposal: (messageId: string) => void decide(messageId, "keep"),
+    /** Before Keep: turns the plan down. After Keep: puts the calendar back as it was. */
+    undoProposal: (messageId: string) => void decide(messageId, "undo"),
 
     /* ----- Partners ----- */
 
@@ -706,6 +764,12 @@ function createStore() {
   };
 
   return { get, subscribe, loadAll, ensureRange, actions };
+}
+
+/** `more` after `chat`, without messages it already has. */
+function addMessages(chat: ChatMessage[], more: ChatMessage[]): ChatMessage[] {
+  const have = new Set(chat.map((m) => m.id));
+  return [...chat, ...more.filter((m) => !have.has(m.id))];
 }
 
 function setProposal(chat: ChatMessage[], id: string, status: "kept" | "undone"): ChatMessage[] {
@@ -940,6 +1004,16 @@ export function useHasUnread(): boolean {
 
 export function useChat(): ChatMessage[] {
   return useStoreState((s) => s.chat);
+}
+
+/** True while the assistant is answering. */
+export function useChatWaiting(): boolean {
+  return useStoreState((s) => s.chatWaiting);
+}
+
+/** The message whose Keep or Undo is being saved. */
+export function useDeciding(): string | null {
+  return useStoreState((s) => s.deciding);
 }
 
 /** The last kept proposal, for the "Undo changes" chip. */

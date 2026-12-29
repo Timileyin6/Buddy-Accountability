@@ -21,9 +21,9 @@ Mobile-first installable web app (PWA) with a desktop layout at ≥1024px.
 - Supabase: Postgres, Auth (email + password and Google only), Row Level Security, Realtime, Edge Functions / cron
 - date-fns for dates, zod for validation. **No rrule library**: repeating tasks are expanded into dates
   in ONE place, the Postgres function `expand_tasks` (see DESIGN_SPEC → Repeating tasks)
-- AI assistant: Groq free tier to start (OpenAI-compatible API, a Llama model with tool calling),
-  called server-side only. ALL AI code lives in `lib/ai/provider.ts` behind one interface, so the
-  provider can be swapped by editing that file and the env vars (AI_PROVIDER, AI_API_KEY, AI_MODEL).
+- AI assistant: Groq free tier to start (OpenAI-compatible API, `openai/gpt-oss-120b`, then
+  `openai/gpt-oss-20b` when it is at its limit), called server-side only. Only `lib/ai/provider.ts`
+  knows about Groq, so the provider can be swapped by editing that file and its key (GROQ_API_KEY).
 - Vitest for unit tests, Playwright for end-to-end and visual checks
 - Deploy on Vercel
 

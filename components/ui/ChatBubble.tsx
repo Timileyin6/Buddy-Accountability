@@ -21,8 +21,10 @@ type Props = {
     items: ProposalItem[];
     onKeep?: () => void;
     onUndo?: () => void;
-    /** After the user has chosen, the buttons are disabled. */
-    decided?: boolean;
+    /** Kept: only Undo still works (it puts the calendar back). Undone: both are disabled. */
+    status: "pending" | "kept" | "undone";
+    /** While Keep or Undo is being saved */
+    busy?: boolean;
   };
 };
 
@@ -51,7 +53,7 @@ export function ChatBubble({ from, surface = "phone", children, proposal }: Prop
         proposal ? (desktop ? "max-w-[calc(92%+28px)]" : "max-w-[calc(86%+28px)]") : desktop ? "max-w-[calc(88%+28px)]" : "max-w-[calc(82%+28px)]",
       )}
     >
-      <span>{children}</span>
+      <span className="whitespace-pre-line">{children}</span>
       {proposal && (
         <>
           <ul className={cn("flex flex-col", desktop ? "gap-2" : "gap-1.5")}>
@@ -66,10 +68,10 @@ export function ChatBubble({ from, surface = "phone", children, proposal }: Prop
             ))}
           </ul>
           <div className="mt-1 flex gap-2">
-            <Button size={32} onClick={proposal.onKeep} disabled={proposal.decided}>
+            <Button size={32} onClick={proposal.onKeep} disabled={proposal.busy || proposal.status !== "pending"}>
               Keep
             </Button>
-            <Button size={32} variant="soft" onClick={proposal.onUndo} disabled={proposal.decided}>
+            <Button size={32} variant="soft" onClick={proposal.onUndo} disabled={proposal.busy || proposal.status === "undone"}>
               Undo
             </Button>
           </div>

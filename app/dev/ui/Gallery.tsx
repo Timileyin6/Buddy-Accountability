@@ -153,7 +153,7 @@ export function Gallery() {
   const [selDay, setSelDay] = useState(17);
   const [sheet, setSheet] = useState(false);
   const [chat, setChat] = useState(false);
-  const [decided, setDecided] = useState(false);
+  const [decided, setDecided] = useState<"pending" | "kept" | "undone">("pending");
   const [tab, setTab] = useState<Tab>("home");
   const [notif, setNotif] = useState({ remind: true, digest: true, friends: true, buffer: false, ai: true });
 
@@ -163,9 +163,9 @@ export function Gallery() {
       { when: "Thu 9:00 – 10:30", title: "Assignment 2", color: C.Classes },
       { when: "Thu 5:00 – 6:00", title: "Gym (kept)", color: C.Health },
     ],
-    onKeep: () => setDecided(true),
-    onUndo: () => setDecided(true),
-    decided,
+    onKeep: () => setDecided("kept"),
+    onUndo: () => setDecided("undone"),
+    status: decided,
   };
 
   return (
@@ -637,7 +637,7 @@ export function Gallery() {
             </div>
           </Demo>
         </Row>
-        <Button size={34} variant="soft" onClick={() => setDecided(false)}>Reset Keep / Undo</Button>
+        <Button size={34} variant="soft" onClick={() => setDecided("pending")}>Reset Keep / Undo</Button>
       </Section>
 
       <Section title="BottomTabBar" note="Each state shown by changing the current tab (links are live).">

@@ -1,19 +1,31 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ChatBubble, Chip, IconButton, SendIcon, TextField } from "@/components/ui";
-import { useActions, useChat, useLastKept } from "@/lib/data/store";
+import { FIND_FREE_TIME, MAX_MESSAGE } from "@/lib/data/chat";
+import { useActions, useChat, useChatWaiting, useDeciding, useLastKept } from "@/lib/data/store";
 
 /**
  * The planning assistant conversation: messages with Keep / Undo under each proposal,
- * suggestion chips and the message box. The AI itself arrives in Phase 12; for now
- * messages you send are added to the conversation.
+ * suggestion chips and the message box. Undo keeps working after Keep.
  */
 export function ChatMessages({ surface }: { surface: "phone" | "desktop" }) {
   const chat = useChat();
+  const waiting = useChatWaiting();
+  const deciding = useDeciding();
   const { keepProposal, undoProposal } = useActions();
+  const end = useRef<HTMLDivElement>(null);
+  // Show the newest message, when the chat opens and when one is added.
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "nearest" });
+  }, [chat.length, waiting]);
   return (
     <>
+      {chat.length === 0 && !waiting && (
+        <ChatBubble from="assistant" surface={surface}>
+          Tell me what you need to get done and I&apos;ll suggest times for it.
+        </ChatBubble>
+      )}
       {chat.map((m) =>
         m.from === "user" ? (
           <ChatBubble key={m.id} from="user" surface={surface}>
@@ -27,7 +39,8 @@ export function ChatMessages({ surface }: { surface: "phone" | "desktop" }) {
             proposal={
               m.proposal && {
                 items: m.proposal.items,
-                decided: m.proposal.status !== "pending",
+                status: m.proposal.status,
+                busy: deciding !== null,
                 onKeep: () => keepProposal(m.id),
                 onUndo: () => undoProposal(m.id),
               }
@@ -37,6 +50,14 @@ export function ChatMessages({ surface }: { surface: "phone" | "desktop" }) {
           </ChatBubble>
         ),
       )}
+      {waiting && (
+        <div role="status" className="contents">
+          <ChatBubble from="assistant" surface={surface}>
+            Thinking…
+          </ChatBubble>
+        </div>
+      )}
+      <div ref={end} />
     </>
   );
 }
@@ -46,11 +67,12 @@ export function ChatComposer({ surface, autoFocus }: { surface: "phone" | "deskt
   const [text, setText] = useState("");
   const { sendMessage, undoProposal } = useActions();
   const lastKept = useLastKept();
+  const waiting = useChatWaiting();
   const desktop = surface === "desktop";
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (!text.trim()) return;
+    if (!text.trim() || waiting) return;
     sendMessage(text.trim());
     setText("");
   }
@@ -61,8 +83,8 @@ export function ChatComposer({ surface, autoFocus }: { surface: "phone" | "deskt
         <Chip size={surface} onClick={() => sendMessage("Plan my week")}>
           Plan my week
         </Chip>
-        <Chip size={surface} onClick={() => sendMessage("Find free time")}>
-          Find free time
+        <Chip size={surface} onClick={() => sendMessage(FIND_FREE_TIME)}>
+          {FIND_FREE_TIME}
         </Chip>
         {!desktop && (
           <Chip size={surface} onClick={() => lastKept && undoProposal(lastKept)}>
@@ -77,6 +99,7 @@ export function ChatComposer({ surface, autoFocus }: { surface: "phone" | "deskt
           label="Message"
           placeholder={desktop ? "Ask about your week" : "Ask anything about your week"}
           autoFocus={autoFocus}
+          maxLength={MAX_MESSAGE}
           value={text}
           onChange={(e) => setText(e.target.value)}
         />

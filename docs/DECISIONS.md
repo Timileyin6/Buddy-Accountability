@@ -138,6 +138,10 @@ where they disagree. Items marked *(default)* were filled in by Claude Code. Cha
 - **"Date" opens a matching wheel**: day, month and year (last year to five years ahead). The field
   still shows "Mon, 14 Dec", and adds the year only when it isn't the obvious one ("Wed, 28 Feb 2029").
   A typed date without a year more than six months back means next year.
+- **A repeat's "Ends (optional)" uses the same date wheel.** Empty, it reads "No end date"; opening it
+  starts at the task's date, and a "No end date" button in the wheel empties it again. A typed end
+  date without a year is on or after the task's date ("1 Dec" means next December). An end date
+  before the task's date shows "The end date can't be before the task's date."
 - Only one wheel is open at a time. Both are kept small (100px wheels) at the owner's request.
 - **Buddy's own colours**, not the picture's lavender: light grey panel, white wheels, black
   selected AM / PM and tab.

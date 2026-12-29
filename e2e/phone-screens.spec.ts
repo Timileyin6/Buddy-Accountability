@@ -131,14 +131,20 @@ test.describe("with the design's tasks", () => {
 
 
 
-test("Settings: toggles and week start", async ({ page }) => {
-  await page.goto("/settings");
-  const buffer = page.getByRole("switch", { name: "Add buffer between tasks" });
-  await expect(buffer).toHaveAttribute("aria-checked", "false");
-  await buffer.click();
-  await expect(buffer).toHaveAttribute("aria-checked", "true");
-  await page.getByRole("button", { name: /Week starts on/ }).click();
-  await expect(page.getByRole("button", { name: /Week starts on/ })).toContainText("Sunday");
+test.describe("Settings on its own account", () => {
+  // Its own account: changing the week start on the shared one broke the Calendar tests running
+  // at the same time.
+  test.use({ seeded: true });
+
+  test("Settings: toggles and week start", async ({ page }) => {
+    await page.goto("/settings");
+    const buffer = page.getByRole("switch", { name: "Add buffer between tasks" });
+    await expect(buffer).toHaveAttribute("aria-checked", "false");
+    await buffer.click();
+    await expect(buffer).toHaveAttribute("aria-checked", "true");
+    await page.getByRole("button", { name: /Week starts on/ }).click();
+    await expect(page.getByRole("button", { name: /Week starts on/ })).toContainText("Sunday");
+  });
 });
 
 test("Task colours: change a colour and add a category", async ({ page }) => {

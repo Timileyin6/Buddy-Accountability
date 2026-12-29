@@ -1,6 +1,5 @@
 "use client";
 
-import { addYears } from "date-fns";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import {
@@ -18,7 +17,6 @@ import {
   isoDay,
   parseDateField,
   parseIsoDay,
-  parseShortDate,
   parseTimeRange,
   rangeLabel,
   shortDate,
@@ -108,8 +106,8 @@ export function AddTaskForm({
     return d ? shortDate(d) : "";
   });
   const [error, setError] = useState<string | null>(null);
-  /** Which picker is open under the Date and Time fields; only one at a time. */
-  const [picker, setPicker] = useState<"date" | "time" | null>(null);
+  /** Which picker is open (Date, Time or the repeat's Ends); only one at a time. */
+  const [picker, setPicker] = useState<"date" | "time" | "until" | null>(null);
   /** A checked edit of a repeating task, waiting for "This one / This and future / All". */
   const [pending, setPending] = useState<TaskEdit | null>(null);
 
@@ -129,10 +127,10 @@ export function AddTaskForm({
     }
     let end: string | null = null;
     if (rule.freq !== "none" && until.trim()) {
-      let u = parseShortDate(until, range.start);
-      if (u && u < d) u = addYears(u, 1);
+      const u = parseDateField(until, d, true);
       if (!u)
         return fail("Write the end date like Mon, 14 Dec, or leave it empty.");
+      if (u < d) return fail("The end date can't be before the task's date.");
       end = isoDay(u);
     }
     return {
@@ -230,6 +228,9 @@ export function AddTaskForm({
             until={until}
             onUntil={setUntil}
             start={task.start}
+            day={parseDateField(date, task.start) ?? task.start}
+            untilOpen={picker === "until"}
+            onUntilOpen={(open) => setPicker(open ? "until" : null)}
           />
           <TextArea
             label="Notes"
@@ -273,12 +274,19 @@ function RepeatFields({
   until,
   onUntil,
   start,
+  day,
+  untilOpen,
+  onUntilOpen,
 }: {
   rule: RepeatRule;
   onChange: (r: RepeatRule) => void;
   until: string;
   onUntil: (s: string) => void;
   start: Date;
+  /** The Date field's day: the end date can't be before it. */
+  day: Date;
+  untilOpen: boolean;
+  onUntilOpen: (open: boolean) => void;
 }) {
   function pick(freq: Repeat) {
     if (freq === rule.freq) return;
@@ -350,12 +358,20 @@ function RepeatFields({
         </>
       )}
       {rule.freq !== "none" && (
-        <TextField
-          label="Ends (optional)"
-          placeholder="e.g. Fri, 30 Apr"
-          value={until}
-          onChange={(e) => onUntil(e.target.value)}
-        />
+        <div className="grid gap-2.5">
+          <DateField
+            label="Ends (optional)"
+            emptyText="No end date"
+            clearLabel="No end date"
+            placeholder="e.g. Fri, 30 Apr"
+            value={until}
+            onChange={onUntil}
+            today={day}
+            after
+            open={untilOpen}
+            onOpenChange={onUntilOpen}
+          />
+        </div>
       )}
     </div>
   );

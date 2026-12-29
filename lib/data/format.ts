@@ -182,17 +182,25 @@ export function parseShortDate(text: string, ref: Date): Date | null {
 
 /**
  * Reads the Add task "Date" field. Without a year, "4 Jan" typed in December means next January:
- * a date more than six months before `ref` is taken to be next year.
+ * a date more than six months before `ref` is taken to be next year. With `after` (a repeat's
+ * end date), any date before `ref` is taken to be next year.
  */
-export function parseDateField(text: string, ref: Date): Date | null {
+export function parseDateField(
+  text: string,
+  ref: Date,
+  after = false,
+): Date | null {
   const d = parseShortDate(text, ref);
   if (!d || /\d{4}\s*$/.test(text)) return d;
-  return d < addMonths(ref, -6) ? addYears(d, 1) : d;
+  const limit = after
+    ? new Date(ref.getFullYear(), ref.getMonth(), ref.getDate())
+    : addMonths(ref, -6);
+  return d < limit ? addYears(d, 1) : d;
 }
 
 /** The Add task "Date" field's text: "Mon, 14 Dec", with the year only when it isn't the obvious one. */
-export function dateFieldLabel(d: Date, ref: Date): string {
+export function dateFieldLabel(d: Date, ref: Date, after = false): string {
   const short = shortDate(d);
-  const read = parseDateField(short, ref);
+  const read = parseDateField(short, ref, after);
   return read && isSameDay(read, d) ? short : `${short} ${d.getFullYear()}`;
 }

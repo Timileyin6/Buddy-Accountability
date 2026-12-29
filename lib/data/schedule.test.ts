@@ -96,6 +96,12 @@ describe("Add task fields", () => {
     expect(dateFieldLabel(new Date(2027, 0, 4), ref)).toBe("Mon, 4 Jan");
     expect(dateFieldLabel(new Date(2026, 0, 31), ref)).toBe("Sat, 31 Jan 2026");
     expect(dateFieldLabel(new Date(2029, 1, 28), ref)).toBe("Wed, 28 Feb 2029");
+    // A repeat's end date: any day before the task's date means next year.
+    expect(parseDateField("1 Dec", ref, true)).toEqual(new Date(2027, 11, 1));
+    expect(parseDateField("14 Dec", ref, true)).toEqual(new Date(2026, 11, 14));
+    expect(parseDateField("1 Dec 2026", ref, true)).toEqual(new Date(2026, 11, 1));
+    expect(dateFieldLabel(new Date(2027, 11, 1), ref, true)).toBe("Wed, 1 Dec");
+    expect(dateFieldLabel(new Date(2026, 11, 1), ref, true)).toBe("Tue, 1 Dec 2026");
   });
   it("converts the time wheel's minutes to and from the field's text", async () => {
     const { minuteLabel, minuteRange, minuteRangeLabel } = await import("./format");

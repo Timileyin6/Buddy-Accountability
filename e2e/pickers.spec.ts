@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, saved, test } from "./fixtures";
 
 // Add task "Date" and "Time" pickers (owner's request, 2026-12-29). Run on phone and desktop.
 test.use({ seeded: true });
@@ -128,4 +128,73 @@ test("Date wheel: pick a day, month and year; one picker open at a time", async 
 
   await sheet.getByRole("button", { name: "Save task" }).click();
   await expect(sheet).toBeHidden();
+});
+
+test("Ends wheel: optional end date for a repeating task", async ({
+  page,
+  seededUser,
+}, info) => {
+  test.skip(info.project.name !== "phone", "same form on desktop");
+  // Literature review repeats every weekday; this is Monday 14 Dec.
+  await page.goto(`/tasks/${seededUser!.ids["Literature review"]}_2026-12-14`);
+  await page.getByRole("button", { name: "Edit" }).click();
+  const sheet = page.getByRole("dialog", { name: "Edit task" });
+  const field = sheet.getByRole("button", { name: /^Ends \(optional\) / });
+  await expect(field).toHaveAccessibleName("Ends (optional) No end date");
+
+  // Opening it fills in the task's date; the wheels change it.
+  await field.click();
+  await expect(field).toHaveAccessibleName("Ends (optional) Mon, 14 Dec");
+  const wheel = sheet.getByRole("group", { name: "Ends (optional) wheel" });
+  await wheel.getByRole("spinbutton", { name: "Month" }).focus();
+  await page.keyboard.press("ArrowUp");
+  // The month wheel loops without touching the year, so this is January 2026 until the year moves.
+  await expect(field).toHaveAccessibleName("Ends (optional) Wed, 14 Jan 2026");
+  await wheel.getByRole("spinbutton", { name: "Year" }).focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(field).toHaveAccessibleName("Ends (optional) Thu, 14 Jan");
+
+  // "No end date" empties it again and closes the wheel.
+  await wheel.getByRole("button", { name: "No end date" }).click();
+  await expect(field).toHaveAccessibleName("Ends (optional) No end date");
+  await expect(wheel).toBeHidden();
+
+  // Only one wheel at a time: opening Ends closes Date.
+  await sheet.getByRole("button", { name: /^Date / }).click();
+  await field.click();
+  await expect(sheet.getByRole("group", { name: "Date wheel" })).toBeHidden();
+  await wheel.getByRole("spinbutton", { name: "Day" }).focus();
+  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowUp");
+  await expect(field).toHaveAccessibleName("Ends (optional) Fri, 18 Dec");
+
+  // Typed: a date before the task's date without a year means next year.
+  await wheel.getByRole("button", { name: "Type the date" }).click();
+  const typed = sheet.getByLabel("Ends (optional)", { exact: true });
+  await typed.fill("1 Dec");
+  await sheet.getByRole("button", { name: "Use the date wheel" }).click();
+  await expect(wheel.getByRole("spinbutton", { name: "Year" })).toHaveAttribute(
+    "aria-valuetext",
+    "2027",
+  );
+  await wheel.getByRole("spinbutton", { name: "Year" }).focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(field).toHaveAccessibleName("Ends (optional) Tue, 1 Dec 2026");
+  await sheet.getByRole("button", { name: "Save task" }).click();
+  await expect(sheet.getByRole("alert")).toHaveText(
+    "The end date can't be before the task's date.",
+  );
+
+  // Friday 18 Dec 2026: saved, the task stops after that week.
+  await wheel.getByRole("spinbutton", { name: "Day" }).focus();
+  for (let i = 0; i < 17; i++) await page.keyboard.press("ArrowUp");
+  await expect(field).toHaveAccessibleName("Ends (optional) Fri, 18 Dec");
+  await sheet.screenshot({ path: info.outputPath("ends-sheet.png") });
+  await sheet.getByRole("button", { name: "Save task" }).click();
+  await sheet.getByRole("button", { name: "All" }).click();
+  await expect(sheet).toBeHidden();
+  await saved(page);
+  await page.goto(`/tasks/${seededUser!.ids["Literature review"]}_2026-12-21`);
+  await expect(
+    page.getByRole("heading", { name: "This task isn't here any more" }),
+  ).toBeVisible();
 });

@@ -29,6 +29,8 @@ export function PickerField({
   typeLabel,
   backLabel,
   backIcon,
+  emptyText,
+  placeholder,
   children,
 }: {
   label: string;
@@ -44,6 +46,10 @@ export function PickerField({
   /** The button in the typing box that goes back to the wheels, e.g. "Use the time wheel". */
   backLabel: string;
   backIcon: ReactNode;
+  /** Shown greyed in the field when the value is empty (an optional field), e.g. "No end date". */
+  emptyText?: string;
+  /** Placeholder of the typing box. */
+  placeholder?: string;
   /** The panel's wheels; gets the keyboard button to place. */
   children: (typeButton: ReactNode) => ReactNode;
 }) {
@@ -85,7 +91,8 @@ export function PickerField({
                 id={inputId}
                 value={value}
                 onChange={(e) => onType(e.target.value)}
-                className="min-w-0 flex-1 bg-transparent text-15 font-normal text-primary outline-none"
+                placeholder={placeholder}
+                className="min-w-0 flex-1 bg-transparent text-15 font-normal text-primary outline-none placeholder:text-icon"
               />
               <IconButton
                 label={backLabel}
@@ -114,8 +121,11 @@ export function PickerField({
                 open ? "border-primary" : "border-border",
               )}
             >
-              <span id={valueId} className="truncate">
-                {value}
+              <span
+                id={valueId}
+                className={cn("truncate", !value && "text-icon")}
+              >
+                {value || emptyText}
               </span>
             </button>
           </>
@@ -127,7 +137,7 @@ export function PickerField({
           id={panelId}
           role="group"
           aria-label={panelLabel}
-          className="order-1 col-span-2 flex flex-col gap-2.5 rounded-18 bg-surface p-3"
+          className="order-1 col-span-full flex flex-col gap-2.5 rounded-18 bg-surface p-3"
         >
           {children(typeButton)}
         </div>

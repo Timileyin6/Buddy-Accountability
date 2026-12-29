@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import {
   BellIcon,
   BottomSheet,
@@ -38,7 +39,18 @@ export function useHomeEmpty(): boolean {
 /** `assistant`: open the planning assistant straight away (from a notification's "Plan it"). */
 export function HomeScreen({ assistant = false }: { assistant?: boolean }) {
   const [overlay, setOverlay] = useState<Overlay>(assistant ? "ai" : null);
-  const close = () => setOverlay(null);
+  const router = useRouter();
+  // Next keeps this page in the background with its state, and runs effects again when it is
+  // shown: without this, the chat would open the first time only.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- being shown again only reaches us here
+    if (assistant) setOverlay("ai");
+  }, [assistant]);
+  const close = () => {
+    setOverlay(null);
+    // So going back to Home later doesn't open the chat again.
+    if (assistant) router.replace("/");
+  };
   // On desktop the assistant is always on the right, so the phone's full-screen chat never opens.
   const desktop = useIsDesktop();
 

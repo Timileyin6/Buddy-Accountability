@@ -1,5 +1,6 @@
 /** The planning assistant from the browser: saved chat, sending a message, Keep and Undo. */
 import type { MessageRow } from "./chat";
+import type { PlanRequest } from "./suggestion-plans";
 import { browserClient } from "./supabase/browser";
 
 const NOT_REACHED = "Can't reach the assistant. Check your connection and try again.";
@@ -38,6 +39,11 @@ async function post<T>(path: string, body: unknown): Promise<T> {
 /** Sends a message. Returns it and the answer, as saved. */
 export async function askAssistant(message: string): Promise<MessageRow[]> {
   return (await post<{ messages: MessageRow[] }>("/api/assistant", { message })).messages;
+}
+
+/** A suggestion's button on Profile: the plan it makes (no AI), saved in the chat. */
+export async function askForPlan(request: PlanRequest): Promise<MessageRow[]> {
+  return (await post<{ messages: MessageRow[] }>("/api/suggestions", request)).messages;
 }
 
 export function decidePlan(proposalId: string, action: "keep" | "undo"): Promise<{ status: "kept" | "undone"; message?: string }> {

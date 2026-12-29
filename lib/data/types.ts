@@ -180,29 +180,41 @@ export type Settings = {
   streakAlerts: boolean;
 };
 
-export type CategoryStat = { categoryId: string; hours: number };
+export type StatsRange = "week" | "month" | "year";
 
+/** The line under a number on desktop: "+6 on last week" */
+export type Trend = { text: string; tone: "up" | "down" | "neutral" };
+
+/** Profile's numbers for one week, month or year (lib/data/stats.ts). */
 export type Stats = {
   tasksDone: number;
-  tasksDoneTrend: string;
+  tasksDoneTrend: Trend | null;
   hours: number;
-  hoursTrend: string;
-  completion: number;
-  completionTrend: string;
-  streak: number;
-  bestStreak: number;
-  byCategory: CategoryStat[];
-  /** Mon → Sun, hours planned and done */
-  planned: number[];
-  done: number[];
+  hoursTrend: Trend | null;
+  /** Percent, or null when nothing was due yet */
+  completion: number | null;
+  completionTrend: Trend | null;
+  /** Biggest first; `ofLargest` is 0 to 1 */
+  byCategory: { category: Category; hours: number; percent: number; ofLargest: number }[];
+  /** One column per day (week), week (month) or month (year), in hours */
+  chart: { label: string; name: string; planned: number; done: number; current: boolean }[];
 };
+
+export type Streak = { current: number; best: number };
+
+/** What a suggestion's button does. "move" and "longer" propose a plan; "buffer" is a setting. */
+export type SuggestionAction =
+  | { type: "move"; categoryId: string; window: { from: number; to: number } }
+  | { type: "move"; title: string; window: "morning" | "afternoon" }
+  | { type: "longer"; categoryId: string; minutes: number }
+  | { type: "buffer" };
 
 export type Suggestion = {
   id: string;
   color: string;
   title: string;
-  body: string;
   desktopTitle: string;
-  desktopBody: string;
+  body: string;
   cta: string;
+  action: SuggestionAction;
 };

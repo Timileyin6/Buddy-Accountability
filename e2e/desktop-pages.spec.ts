@@ -144,6 +144,7 @@ test("Profile: range switch and Settings link", async ({ page }) => {
   await expect(page.getByText(/Member since [A-Z][a-z]{2} \d{4}$/)).toBeVisible();
   await page.getByRole("button", { name: "Month", exact: true }).click();
   await expect(page.getByRole("button", { name: "Month", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("heading", { name: "Focus hours per week" })).toBeVisible();
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page).toHaveURL(/\/settings$/);
 });

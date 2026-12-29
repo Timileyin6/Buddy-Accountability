@@ -4,13 +4,16 @@
  * Each function throws an Error with a friendly message when something fails.
  */
 import type { OccurrenceRow, TableUpdate } from "./db";
-import type { CategoryRow, ProfileRow, TaskRowWithSteps } from "./rows";
+import { occurrenceKey, type CategoryRow, type ProfileRow, type TaskRowWithSteps } from "./rows";
 import { browserClient } from "./supabase/browser";
 import type { Write } from "./task-plans";
 import type { SessionRow } from "@/lib/utils/focus-session";
+import type { FocusTotals } from "./suggestions";
+import type { Streak } from "./types";
 
 const SAVE_FAILED = "Couldn't save that. Check your connection and try again.";
 const FOCUS_SAVE_FAILED = "Couldn't save your focus time. Check your connection; the timer keeps going.";
+const PROFILE_FAILED = "Couldn't load all of your profile. Check your connection and reload the page.";
 const LOAD_FAILED = "Couldn't load your tasks. Check your connection and reload the page.";
 
 /** For a write: throws the friendly message if it failed. */
@@ -26,6 +29,17 @@ function rows<T>(res: { data: T | null; error: unknown }, message = LOAD_FAILED)
   check(res, message);
   if (res.data === null) throw new Error(message);
   return res.data;
+}
+
+/** Supabase returns at most 1000 rows at a time, without saying so: this asks until it has them all. */
+const PAGE = 1000;
+async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>, message = LOAD_FAILED): Promise<T[]> {
+  const out: T[] = [];
+  for (;;) {
+    const part = rows(await page(out.length, out.length + PAGE - 1), message);
+    out.push(...part);
+    if (part.length < PAGE) return out;
+  }
 }
 
 export type Account = { userId: string; profile: ProfileRow; categories: CategoryRow[] };
@@ -49,11 +63,45 @@ export type TaskData = { rows: Record<string, TaskRowWithSteps>; occs: Occurrenc
 export async function loadTasks(userId: string, from: Date, to: Date): Promise<TaskData> {
   const supabase = browserClient();
   const [tasks, occs] = await Promise.all([
-    supabase.from("tasks").select("*, task_steps(*)"),
-    supabase.rpc("expand_tasks", { owner: userId, from_ts: from.toISOString(), to_ts: to.toISOString() }),
+    allRows<TaskRowWithSteps>((a, b) => supabase.from("tasks").select("*, task_steps(*)").order("id").range(a, b)),
+    allRows<OccurrenceRow>((a, b) =>
+      supabase
+        .rpc("expand_tasks", { owner: userId, from_ts: from.toISOString(), to_ts: to.toISOString() })
+        .order("start_at")
+        .order("task_id")
+        .order("occurrence_date")
+        .range(a, b),
+    ),
   ]);
-  const list: TaskRowWithSteps[] = rows(tasks);
-  return { rows: Object.fromEntries(list.map((r) => [r.id, r])), occs: rows(occs) };
+  return { rows: Object.fromEntries(tasks.map((r) => [r.id, r])), occs };
+}
+
+/** Your streak, by the same calculation your partners see (the database's streak_of). */
+export async function loadStreak(): Promise<Streak> {
+  const [row] = rows(await browserClient().rpc("my_streak"), PROFILE_FAILED);
+  return row ?? { current: 0, best: 0 };
+}
+
+/** Seconds focused per task occurrence since `from` (breaks don't count). */
+export async function loadFocusTotals(from: Date): Promise<FocusTotals> {
+  const list = await allRows(
+    (a, b) =>
+      browserClient()
+        .from("focus_sessions")
+        .select("task_id, occurrence_date, focused_seconds")
+        .eq("kind", "focus")
+        .gte("started_at", from.toISOString())
+        .order("id")
+        .range(a, b),
+    PROFILE_FAILED,
+  );
+  const out: FocusTotals = {};
+  for (const s of list) {
+    if (!s.task_id || !s.occurrence_date) continue;
+    const key = occurrenceKey(s.task_id, s.occurrence_date);
+    out[key] = (out[key] ?? 0) + s.focused_seconds;
+  }
+  return out;
 }
 
 /** Runs the steps of a task action (task-plans.ts) one after another. */

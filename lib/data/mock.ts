@@ -1,17 +1,12 @@
 /**
  * Sample data copied from the designs. Tasks, categories and settings are real since Phase 7;
  * the sample tasks below stay only as test fixtures. Partners are real since Phase 10.
- * Chat and stats are still used by the screens until their phases.
+ * Chat (Phase 12) and Profile (Phase 13) are real too.
  *
  * "Now" is fixed at Monday 14 December 2026, 12:55 PM: Literature review (12:30 – 1:30 PM)
  * then has 35 minutes left, as in the Home design.
  */
-import type {
-  Category,
-  Stats,
-  Suggestion,
-  Task,
-} from "./types";
+import type { Category, Task } from "./types";
 
 export const MOCK_NOW = new Date(2026, 11, 14, 12, 55);
 
@@ -111,60 +106,6 @@ export const TASKS: Task[] = makeTasks();
 
 /** The task the Task details and Focus timer designs show. */
 export const LIT_REVIEW_ID = "t-12-14-2";
-
-/* ---------- Profile ---------- */
-
-export const STATS: Stats = {
-  tasksDone: 32,
-  tasksDoneTrend: "+6 on last week",
-  hours: 21.5,
-  hoursTrend: "+2.5h on last week",
-  completion: 78,
-  completionTrend: "−4% on last week",
-  streak: 5,
-  bestStreak: 12,
-  byCategory: [
-    { categoryId: "research", hours: 8 },
-    { categoryId: "classes", hours: 5.5 },
-    { categoryId: "study", hours: 4 },
-    { categoryId: "health", hours: 2.5 },
-    { categoryId: "work", hours: 1.5 },
-  ],
-  planned: [5, 4, 6, 4, 5, 2, 1.5],
-  done: [4.5, 3, 5, 2.5, 4, 1.5, 1],
-};
-
-export const SUGGESTIONS: Suggestion[] = [
-  {
-    id: "focus",
-    color: "#4F7CFF",
-    title: "You focus best between 9 and 11 AM",
-    desktopTitle: "You focus best between 9 and 11 AM",
-    body: "Research sessions in that window ran on time 80% of the time. Move your deep work there.",
-    desktopBody: "Research in that window ran on time 80% of the time. Move deep work there.",
-    cta: "Reschedule research",
-  },
-  {
-    id: "gym",
-    color: "#22B07D",
-    title: "Gym slipped 2 of 3 times this week",
-    desktopTitle: "Gym slipped 2 of 3 times",
-    body: "Evening sessions keep getting pushed. Try a 7 AM slot instead.",
-    desktopBody: "Evening sessions keep getting pushed. Try a 7 AM slot instead.",
-    cta: "Try mornings",
-  },
-  {
-    id: "buffer",
-    color: "#FF8A3D",
-    title: "Classes tasks run 30 min over",
-    desktopTitle: "Classes tasks run 30 min over",
-    body: "Add a short buffer after each one so the rest of your day stays on track.",
-    desktopBody: "Add a short buffer after each so the rest of your day stays on track.",
-    cta: "Add buffers",
-  },
-];
-
-
 
 /**
  * Accept invite: the example of what the inviter will see of your day, shown when you have

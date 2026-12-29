@@ -4,27 +4,28 @@ import { useState } from "react";
 import { Avatar, Button, ProgressBar, SegmentedControl, StatTile } from "@/components/ui";
 import { DesktopFrame, DesktopMain } from "@/components/screens/DesktopFrame";
 import { hoursLabel } from "@/lib/data/format";
-import { STATS, SUGGESTIONS } from "@/lib/data/mock";
 import { useSettings } from "@/lib/data/store";
-import type { Suggestion } from "@/lib/data/types";
-import { tint } from "@/lib/utils/color";
-import { useCategoryShares, useSuggestionAction } from "./ProfileParts";
+import type { StatsRange } from "@/lib/data/types";
+import { cn } from "@/lib/utils/cn";
+import { NO_SUGGESTIONS_YET, NO_TIME_YET, ProfileNote, SuggestionTile, useStats, type ProfileData } from "./ProfileParts";
 
-type Range = "week" | "month" | "year";
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const FULL_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-/** The chart's bars: 6 hours = 140px, as in the design. */
-const BAR_PX_PER_HOUR = 140 / 6;
+/** The chart: 6 hours = 140px, as in the design. More than 6 hours in a column shrinks them all to fit. */
+const CHART_PX = 140;
+const CHART_HOURS = 6;
+const COLUMN: Record<StatsRange, string> = { week: "day", month: "week", year: "month" };
+
+const daysLabel = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 
 /**
- * DesktopProfile: stats with trends, time by category, planned vs done per day, suggestions.
- * Week / Month / Year picks the range; until stats come from the database (Phase 13)
- * every range shows the sample week.
+ * DesktopProfile: stats with the change from the period before, time by category, planned vs
+ * done, suggestions. Week / Month / Year picks the period for all of them but the suggestions.
  */
-export function ProfileDesktop() {
+export function ProfileDesktop({ streak, suggestions }: ProfileData) {
   const settings = useSettings();
-  const shares = useCategoryShares(STATS);
-  const [range, setRange] = useState<Range>("week");
+  const [range, setRange] = useState<StatsRange>("week");
+  const stats = useStats(range);
+  const top = Math.max(CHART_HOURS, ...(stats?.chart.flatMap((c) => [c.planned, c.done]) ?? []));
+  const px = (hours: number) => Math.round((hours / top) * CHART_PX);
 
   return (
     <DesktopFrame active="profile">
@@ -37,7 +38,7 @@ export function ProfileDesktop() {
               {[settings.email, settings.location, `Member since ${settings.memberSince}`].filter(Boolean).join(" · ")}
             </p>
           </div>
-          <SegmentedControl<Range>
+          <SegmentedControl<StatsRange>
             size="desktop"
             shadow={false}
             label="Range"
@@ -56,22 +57,40 @@ export function ProfileDesktop() {
         </div>
 
         <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3.5">
-          <StatTile size="desktop" value={String(STATS.tasksDone)} label="tasks done" trend={STATS.tasksDoneTrend} trendTone="up" />
-          <StatTile size="desktop" value={hoursLabel(STATS.hours)} label="time on tasks" trend={STATS.hoursTrend} trendTone="up" />
           <StatTile
             size="desktop"
-            value={`${STATS.completion}%`}
-            label="of plans completed"
-            trend={STATS.completionTrend}
-            trendTone="down"
+            value={stats ? String(stats.tasksDone) : "–"}
+            label="tasks done"
+            trend={stats?.tasksDoneTrend?.text}
+            trendTone={stats?.tasksDoneTrend?.tone}
           />
-          <StatTile size="desktop" value={`${STATS.streak} days`} label="current streak" trend={`Best: ${STATS.bestStreak} days`} />
+          <StatTile
+            size="desktop"
+            value={stats ? hoursLabel(stats.hours) : "–"}
+            label="time on tasks"
+            trend={stats?.hoursTrend?.text}
+            trendTone={stats?.hoursTrend?.tone}
+          />
+          <StatTile
+            size="desktop"
+            value={stats && stats.completion !== null ? `${stats.completion}%` : "–"}
+            label="of plans completed"
+            trend={stats?.completionTrend?.text}
+            trendTone={stats?.completionTrend?.tone}
+          />
+          <StatTile
+            size="desktop"
+            value={streak ? daysLabel(streak.current) : "–"}
+            label="current streak"
+            trend={streak ? `Best: ${daysLabel(streak.best)}` : undefined}
+          />
         </div>
 
         <div className="grid grid-cols-[repeat(auto-fit,minmax(360px,1fr))] gap-6">
           <section className="flex flex-col gap-4 rounded-22 border-[1.5px] border-divider p-5.5">
             <h2 className="text-17 font-semibold">Where your time goes</h2>
-            {shares.map((c) => (
+            {stats?.byCategory.length === 0 && <ProfileNote>{NO_TIME_YET}</ProfileNote>}
+            {stats?.byCategory.map(({ category: c, ...share }) => (
               <div key={c.id} className="flex flex-col gap-1.5">
                 <div className="flex justify-between text-14">
                   <span className="flex items-center gap-2">
@@ -79,31 +98,40 @@ export function ProfileDesktop() {
                     {c.name}
                   </span>
                   <span className="text-secondary">
-                    {c.hours} · <b className="font-semibold text-primary">{c.pct}</b>
+                    {hoursLabel(share.hours)} · <b className="font-semibold text-primary">{share.percent}%</b>
                   </span>
                 </div>
-                <ProgressBar value={c.bar} color={c.color} height={10} track="chip" label={`${c.name}: ${c.hours}`} />
+                <ProgressBar
+                  value={share.ofLargest}
+                  color={c.color}
+                  height={10}
+                  track="chip"
+                  label={`${c.name}: ${hoursLabel(share.hours)}`}
+                />
               </div>
             ))}
           </section>
 
           <section className="flex flex-col gap-4 rounded-22 border-[1.5px] border-divider p-5.5">
             <div className="flex items-baseline justify-between">
-              <h2 className="text-17 font-semibold">Focus hours per day</h2>
+              <h2 className="text-17 font-semibold">Focus hours per {COLUMN[range]}</h2>
               <span className="text-12 text-muted">Planned vs done</span>
             </div>
-            <ul className="grid h-50 grid-cols-7 items-end gap-3.5">
-              {STATS.done.map((done, i) => (
-                <li key={DAYS[i]} className="flex h-full flex-col items-center justify-end gap-2">
-                  <span className="text-11 text-muted">{hoursLabel(done)}</span>
+            <ul
+              className={cn("grid h-50 items-end", range === "year" ? "gap-1.5" : "gap-3.5")}
+              style={{ gridTemplateColumns: `repeat(${stats?.chart.length ?? 7}, minmax(0, 1fr))` }}
+            >
+              {stats?.chart.map((c) => (
+                <li key={c.name} className="flex h-full flex-col items-center justify-end gap-2">
+                  <span className="text-11 text-muted">{hoursLabel(c.done)}</span>
                   <span aria-hidden="true" className="flex w-full items-end justify-center gap-1">
-                    <span className="w-2/5 rounded-6 bg-border" style={{ height: Math.round(STATS.planned[i] * BAR_PX_PER_HOUR) }} />
-                    <span className="w-2/5 rounded-6 bg-primary" style={{ height: Math.round(done * BAR_PX_PER_HOUR) }} />
+                    <span className="w-2/5 rounded-6 bg-border" style={{ height: px(c.planned) }} />
+                    <span className="w-2/5 rounded-6 bg-primary" style={{ height: px(c.done) }} />
                   </span>
-                  <span className="text-12 text-muted">
-                    <span aria-hidden="true">{DAYS[i]}</span>
+                  <span className="text-12 whitespace-nowrap text-muted">
+                    <span aria-hidden="true">{c.label}</span>
                     <span className="sr-only">
-                      {FULL_DAYS[i]}: {hoursLabel(STATS.planned[i])} planned
+                      {c.name}: {hoursLabel(c.planned)} planned
                     </span>
                   </span>
                 </li>
@@ -124,26 +152,14 @@ export function ProfileDesktop() {
 
         <section className="flex flex-col gap-3">
           <h2 className="text-17 font-semibold">Suggestions for you</h2>
+          {suggestions.length === 0 && <ProfileNote>{NO_SUGGESTIONS_YET}</ProfileNote>}
           <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-3.5">
-            {SUGGESTIONS.map((s) => (
+            {suggestions.map((s) => (
               <SuggestionTile key={s.id} s={s} />
             ))}
           </div>
         </section>
       </DesktopMain>
     </DesktopFrame>
-  );
-}
-
-function SuggestionTile({ s }: { s: Suggestion }) {
-  const act = useSuggestionAction();
-  return (
-    <div className="flex flex-col gap-2 rounded-18 p-4.5" style={{ background: tint(s.color, "desktopSuggestion") }}>
-      <div className="text-14 leading-[1.4] font-semibold">{s.desktopTitle}</div>
-      <div className="flex-1 text-13 leading-[1.5] text-secondary">{s.desktopBody}</div>
-      <Button size={36} radius={10} padding="px-3.5" className="self-start" onClick={() => act(s)}>
-        {s.cta}
-      </Button>
-    </div>
   );
 }

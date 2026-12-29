@@ -15,6 +15,8 @@ import { addDaysTo, startOfDate, toLocal } from "@/lib/ai/zoned";
 import { FIND_FREE_TIME, type MessageRow } from "./chat";
 import type { Database, Json } from "./db";
 import { NO_CATEGORY, type CategoryRow, type ProfileRow } from "./rows";
+import { planSuggestion, type PlanRequest } from "./suggestion-plans";
+import { AHEAD_DAYS } from "./suggestions";
 import { serverClient } from "./supabase/server";
 
 /** Messages to the AI per person per day (UTC). The free plan's 100 requests a day are shared by everyone. */
@@ -167,15 +169,45 @@ export async function sendToAssistant(s: Session, message: string): Promise<Mess
     }
   }
 
+  return saveReply(s, message, reply.text, reply.changes);
+}
+
+/** Saves a message, its reply and the plan (if any), and returns the two saved rows. */
+async function saveReply(s: Session, message: string, reply: string, changes: Change[] | null): Promise<MessageRow[]> {
   const [ids] = must(
-    await admin.rpc("save_ai_reply", {
+    await adminClient().rpc("save_ai_reply", {
       p_user: s.userId,
       p_message: message,
-      p_reply: reply.text,
-      p_changes: (reply.changes ?? undefined) as Json | undefined,
+      p_reply: reply,
+      p_changes: (changes ?? undefined) as Json | undefined,
     }),
   );
   return must(await s.supabase.from("ai_messages").select(MESSAGE_COLUMNS).in("id", [ids.message_id, ids.reply_id]).order("created_at"));
+}
+
+/**
+ * A suggestion's button on Profile. The plan is worked out in code, so it uses no AI and doesn't
+ * count as a message. It lands in the chat, where Keep and Undo work as for any plan.
+ */
+export async function planFromSuggestion(s: Session, request: PlanRequest): Promise<MessageRow[]> {
+  const { categories, hours } = await loadMe(s);
+  const now = new Date();
+  const today = toLocal(now, hours.tz).slice(0, 10);
+  const tasks = await loadOwnTasks(s, categories, startOfDate(today, hours.tz), startOfDate(addDaysTo(today, AHEAD_DAYS + 1), hours.tz));
+  const last = startOfDate(addDaysTo(today, AHEAD_DAYS), hours.tz);
+  const changes = planSuggestion(request, { tasks, now, hours, until: last });
+  if (changes.length === 0) {
+    throw new FriendlyError(`There's no free time that fits in the next ${AHEAD_DAYS} days, so nothing was changed.`, 409);
+  }
+  // Working hours and the buffer are already part of the plan; this makes sure nothing clashes.
+  const { problems } = checkChanges(changes, { now, hours, existing: tasks, allowed: { overlap: false, anyTime: true } });
+  if (problems.length) throw new Error(`Suggestion plan refused: ${problems.length} problems`);
+
+  // Task names stay out of this text: the AI can see it later, and a task may be private.
+  const category = "categoryId" in request ? categories.find((c) => c.id === request.categoryId)?.name : undefined;
+  const message =
+    request.type === "longer" ? `Plan more time for ${category}` : category ? `Reschedule ${category}` : `Try ${request.window === "morning" ? "mornings" : "afternoons"}`;
+  return saveReply(s, message, "Here's a plan:", changes);
 }
 
 /** Finished tasks of the last 4 weeks, as "Health: usually starts around 17:00". Private tasks are left out. */

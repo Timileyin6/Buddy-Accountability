@@ -42,6 +42,8 @@ import {
   type TaskRowWithSteps,
 } from "./rows";
 import { nextFreeSlot, QUICK_START } from "./schedule";
+import type { PlanRequest } from "./suggestion-plans";
+import { HISTORY_DAYS, type FocusTotals } from "./suggestions";
 import { planAdd, planDelete, planEdit, planExtend, planSetDone, ruleColumns, sameRule, type Write } from "./task-plans";
 import * as db from "./tasks";
 import type { SessionRow } from "@/lib/utils/focus-session";
@@ -55,6 +57,7 @@ import type {
   Partner,
   Settings,
   ShareLevel,
+  Streak,
   TaskEdit,
   TaskView,
 } from "./types";
@@ -70,6 +73,8 @@ type State = {
   rows: Record<string, TaskRowWithSteps>;
   /** Occurrences from expand_tasks for the loaded days */
   occs: OccurrenceRow[];
+  /** Months ("2026-12") whose tasks are in `occs` */
+  months: string[];
   /** Saves still running; the tasks are reloaded when the last one finishes */
   pending: number;
   /** Focus session saves still running (they change no tasks, so nothing is reloaded after) */
@@ -110,6 +115,7 @@ const initialState: State = {
   categories: [],
   rows: {},
   occs: [],
+  months: [],
   pending: 0,
   focusPending: 0,
   error: null,
@@ -225,6 +231,7 @@ function createStore() {
         categories: account.categories.map((c) => ({ id: c.id, name: c.name, color: c.color })),
         rows: tasks.rows,
         occs: tasks.occs,
+        months: [...loadedMonths],
       }));
       startPartners(account.userId);
       void loadNotificationsNow();
@@ -396,7 +403,7 @@ function createStore() {
       try {
         const tasks = await fetchLoaded(userId);
         // A save that started while loading reloads again when it ends.
-        if (state.pending === 0) set((s) => ({ ...s, rows: tasks.rows, occs: tasks.occs }));
+        if (state.pending === 0) set((s) => ({ ...s, rows: tasks.rows, occs: tasks.occs, months: [...loadedMonths] }));
       } catch (e) {
         fail(e);
       }
@@ -415,7 +422,7 @@ function createStore() {
         const parts = await Promise.all(monthRuns(missing).map((r) => db.loadTasks(userId, r.from, r.to)));
         // While a save runs, its reload (which includes these months) brings them in instead.
         if (state.pending > 0) return;
-        set((s) => ({ ...s, rows: parts.at(-1)?.rows ?? s.rows, occs: mergeOccs(s.occs, ...parts.map((p) => p.occs)) }));
+        set((s) => ({ ...s, rows: parts.at(-1)?.rows ?? s.rows, occs: mergeOccs(s.occs, ...parts.map((p) => p.occs)), months: [...loadedMonths] }));
       } catch (e) {
         missing.forEach((m) => loadedMonths.delete(m));
         fail(e);
@@ -684,6 +691,18 @@ function createStore() {
     },
 
     /* ----- Planning assistant ----- */
+    /** A suggestion's button: adds the plan it makes to the chat. Resolves true when there is one. */
+    async planSuggestion(request: PlanRequest): Promise<boolean> {
+      set((s) => ({ ...s, error: null }));
+      try {
+        const saved = toChatMessages(await assistant.askForPlan(request), new Date());
+        set((s) => ({ ...s, chat: addMessages(s.chat, saved) }));
+        return true;
+      } catch (e) {
+        fail(e);
+        return false;
+      }
+    },
     sendMessage: (text: string) => void sendMessage(text),
     keepProposal: (messageId: string) => void decide(messageId, "keep"),
     /** Before Keep: turns the plan down. After Keep: puts the calendar back as it was. */
@@ -763,7 +782,7 @@ function createStore() {
     },
   };
 
-  return { get, subscribe, loadAll, ensureRange, actions };
+  return { get, subscribe, loadAll, ensureRange, fail, actions };
 }
 
 /** `more` after `chat`, without messages it already has. */
@@ -914,9 +933,9 @@ const NONE: TaskView[] = [];
 
 /**
  * Makes sure the tasks of [from, to) are loaded (the calendar passes the days it shows).
- * Months already loaded aren't loaded again; null loads nothing.
+ * Months already loaded aren't loaded again; null loads nothing. True once they are all there.
  */
-export function useLoadRange(range: { from: Date; to: Date } | null): void {
+export function useLoadRange(range: { from: Date; to: Date } | null): boolean {
   const store = useStore();
   const ready = useStoreState((s) => s.status === "ready");
   const from = range?.from.getTime();
@@ -924,6 +943,32 @@ export function useLoadRange(range: { from: Date; to: Date } | null): void {
   useEffect(() => {
     if (ready && from !== undefined && to !== undefined) void store.ensureRange(new Date(from), new Date(to));
   }, [store, ready, from, to]);
+  const months = useStoreState((s) => s.months);
+  return !range || monthKeys(range.from, range.to).every((m) => months.includes(m));
+}
+
+/**
+ * Your streak and the focus timer totals of the last weeks, for Profile. Loaded again whenever
+ * tasks change. `streak` is null until loaded.
+ */
+export function useProfileExtras(): { streak: Streak | null; focus: FocusTotals } {
+  const [extras, setExtras] = useState<{ streak: Streak | null; focus: FocusTotals }>({ streak: null, focus: {} });
+  const store = useStore();
+  const ready = useStoreState((s) => s.status === "ready" && s.pending === 0 && s.focusPending === 0);
+  const occs = useStoreState((s) => s.occs);
+  const today = startOfDay(useNow()).getTime();
+  useEffect(() => {
+    if (!ready) return;
+    let live = true;
+    // The day before too: a session can start just before midnight.
+    Promise.all([db.loadStreak(), db.loadFocusTotals(addDays(new Date(today), -HISTORY_DAYS - 1))])
+      .then(([streak, focus]) => live && setExtras({ streak, focus }))
+      .catch((e) => live && store.fail(e));
+    return () => {
+      live = false;
+    };
+  }, [store, ready, occs, today]);
+  return extras;
 }
 
 /** Loaded, and how many tasks (task rows) the user has, for the first-run calendar. */

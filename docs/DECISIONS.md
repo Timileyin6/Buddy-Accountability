@@ -168,3 +168,27 @@ where they disagree. Items marked *(default)* were filled in by Claude Code. Cha
 - **Buddy's own colours**, not the picture's lavender: light grey panel, white wheels, black
   selected AM / PM and tab.
 - An end before the start shows "The end time must be after the start time."
+
+## Profile (Phase 13, 2026-12-29)
+- **Hours** ("time on tasks", categories, "done" bars) = the planned length of finished tasks, the same
+  rule as the weekly summary. A task belongs to the day it starts on.
+- **"Of plans completed"** = finished tasks ÷ tasks whose time has passed or that are already finished.
+- **"+6 on last week"** compares with the **same point** last week (or month, or year), so a Tuesday
+  isn't compared with a whole week. No line when nothing was planned then.
+- **Phone always shows this week**, without the change, as designed. The black bar is today.
+- **Desktop Week / Month / Year** changes the numbers, categories and chart: 7 days, the weeks of the
+  month, or 12 months. Suggestions always use the last 4 weeks.
+- **Streak** comes from the database's `streak_of`, so you and your partners see the same number.
+- **Suggestions are simple rules, worded in code, for everyone. No AI is used**, whether or not "Let AI
+  learn from my habits" is on. One shows only when there is enough history and its button has something to do:
+  - *Best focus hours*: the 2 hours with the largest share of finished tasks (at least 5 tasks there, 3 at
+    other times, and 10 points better).
+  - *Keeps slipping*: not done, or moved later, at least 2 times and at least half the time. Today isn't counted.
+  - *Runs over*: at least 3 times, by 10 minutes or more on average (made longer that day, or by the focus timer).
+  - A one-off task that was moved or made longer leaves no trace, so only "not done" and the timer count for it.
+- **Buttons**: "Reschedule …", "Try mornings" (or "Try afternoons" for a morning task) and "Plan more time"
+  open the assistant with a plan for the next 7 days, made in code. Nothing moves before **Keep**. A task
+  stays on its own day; one that doesn't fit is left alone. They don't count as assistant messages.
+- **"Add buffers"** turns on "Add buffer between tasks". That buffer only follows tasks longer than an hour,
+  so for shorter ones, or when it is already on, the button is "Plan more time".
+- **New accounts** see zeros and one grey line where categories and suggestions will be *(default)*.

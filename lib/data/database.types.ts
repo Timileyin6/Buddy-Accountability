@@ -504,6 +504,11 @@ isOneToOne: false
 "keep_ai_proposal":
 { Args: { "p_id": string,"p_user": string }; Returns: string
                            },
+"my_streak":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "best": number,"current": number
+            }[]
+                           },
 "return_ai_message":
 { Args: { "p_user": string }; Returns: undefined
                            },

@@ -780,7 +780,7 @@ export function Gallery() {
               </SettingsGroup>
               <SettingsGroup title="Privacy and AI">
                 <SettingsRow kind="value" label="Friends can see" value="Task names" />
-                <SettingsRow kind="toggle" label="Let AI learn from my habits" hint="Used for suggestions on your profile. Never shared." checked={notif.ai} onChange={(v) => setNotif({ ...notif, ai: v })} />
+                <SettingsRow kind="toggle" label="Let AI learn from my habits" hint="Used for suggestions and planning. Never shared with friends." checked={notif.ai} onChange={(v) => setNotif({ ...notif, ai: v })} />
                 <SettingsRow kind="value" label="Download my data" />
               </SettingsGroup>
             </div>

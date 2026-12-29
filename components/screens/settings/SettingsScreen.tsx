@@ -89,7 +89,7 @@ export function useSettingsGroups(desktop = false) {
         <SettingsRow
           kind="toggle"
           label="Let AI learn from my habits"
-          hint="Used for suggestions on your profile. Never shared."
+          hint="Used for suggestions and planning. Never shared with friends."
           checked={s.aiLearning}
           onChange={toggle("aiLearning")}
         />

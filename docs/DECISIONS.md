@@ -147,6 +147,8 @@ where they disagree. Items marked *(default)* were filled in by Claude Code. Cha
   and times for the relevant days. Never notes, email, name or partners. **Private tasks are sent as "Busy".**
 - **"Let AI learn from my habits"** on: the AI also gets each category's usual start time, worked out in
   code from the last 4 weeks. Off: chat works without it.
+  Its hint in Settings reads "Used for suggestions and planning. Never shared with friends." (the design's
+  "Never shared" is no longer true, because the AI provider gets that summary).
 - **One continuous chat**; the last 50 messages show. An empty chat starts with "Tell me what you need
   to get done and I'll suggest times for it." *(default)*
 

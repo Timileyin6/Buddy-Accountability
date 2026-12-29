@@ -74,6 +74,8 @@ test.describe("with the design's tasks", () => {
   });
 
   test("Repeating task: done, delete and edit one day or all of them", async ({ page, seededUser }) => {
+    // A long walk through many pages: it takes about 25 seconds, too close to the usual 30.
+    test.setTimeout(60_000);
     // Mark Monday as done: Tuesday is still to do.
     await page.goto(litReview(seededUser));
     await page.getByRole("button", { name: "Mark as done" }).click();
@@ -96,7 +98,9 @@ test.describe("with the design's tasks", () => {
     await page.goto(litReview(seededUser, "2026-12-16"));
     await page.getByRole("button", { name: "Edit" }).click();
     const sheet = page.getByRole("dialog", { name: "Edit task" });
-    await sheet.getByLabel("Time").fill("4:00 – 5:00 PM");
+    await sheet.getByRole("button", { name: /^Time / }).click();
+    await sheet.getByRole("button", { name: "Type the time" }).click();
+    await sheet.getByLabel("Time", { exact: true }).fill("4:00 – 5:00 PM");
     await sheet.getByRole("button", { name: "Save task" }).click();
     await sheet.getByRole("button", { name: "This one" }).click();
     await expect(page.getByText("Wed 16 Dec · 4:00 – 5:00 PM").filter({ visible: true })).toBeVisible();

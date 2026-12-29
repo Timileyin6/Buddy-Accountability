@@ -85,6 +85,17 @@ export function parseIsoDay(s: string | undefined | null): Date | null {
  * Returns start and end on `day`, or null if it can't be read or ends before it starts.
  */
 export function parseTimeRange(text: string, day: Date): { start: Date; end: Date } | null {
+  const r = readTimes(text, day);
+  return r && r.start < r.end ? r : null;
+}
+
+/** True when the Time field reads as two times but the end is not after the start ("4 – 3 PM"). */
+export function endsBeforeStart(text: string): boolean {
+  const r = readTimes(text, new Date(2000, 0, 1));
+  return !!r && r.start >= r.end;
+}
+
+function readTimes(text: string, day: Date): { start: Date; end: Date } | null {
   const m = text
     .trim()
     .match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*[–—-]\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)$/i);
@@ -97,7 +108,28 @@ export function parseTimeRange(text: string, day: Date): { start: Date; end: Dat
   let start = make(to24(+sh, sMer ?? eMer), +sm);
   // "11:30 – 12:30 PM" means 11:30 AM.
   if (!sMer && start >= end && +eh === 12) start = make(to24(+sh, eMer.toLowerCase() === "pm" ? "am" : "pm"), +sm);
-  return start < end ? { start, end } : null;
+  return { start, end };
+}
+
+/** The time wheel's start and end, in minutes after midnight. */
+export type MinuteRange = { start: number; end: number };
+
+/** "3:00 – 4:00 PM" → { start: 900, end: 960 }, or null if the Time field can't be read. */
+export function minuteRange(text: string): MinuteRange | null {
+  const r = parseTimeRange(text, new Date(2000, 0, 1));
+  const m = (d: Date) => d.getHours() * 60 + d.getMinutes();
+  return r && { start: m(r.start), end: m(r.end) };
+}
+
+/** 900 → "3:00 PM" (time wheel tabs). */
+export function minuteLabel(m: number): string {
+  return format(new Date(2000, 0, 1, Math.floor(m / 60), m % 60), "h:mm a");
+}
+
+/** { start: 900, end: 960 } → "3:00 – 4:00 PM", the Time field's text. */
+export function minuteRangeLabel({ start, end }: MinuteRange): string {
+  const d = (m: number) => new Date(2000, 0, 1, Math.floor(m / 60), m % 60);
+  return rangeLabel(d(start), d(end));
 }
 
 /** Reads the Add task "Date" field ("Mon, 14 Dec" or "14 Dec") in the year of `ref`. */

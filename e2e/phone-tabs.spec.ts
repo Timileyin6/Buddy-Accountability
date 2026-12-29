@@ -37,7 +37,9 @@ test.describe("with the design's tasks", () => {
     await page.getByRole("button", { name: "Add task", exact: true }).click();
     const sheet = page.getByRole("dialog", { name: "New task" });
     await sheet.getByLabel("Task name").fill("Read");
-    await sheet.getByLabel("Time").fill("later");
+    await sheet.getByRole("button", { name: /^Time / }).click();
+    await sheet.getByRole("button", { name: "Type the time" }).click();
+    await sheet.getByLabel("Time", { exact: true }).fill("later");
     await sheet.getByRole("button", { name: "Save task" }).click();
     await expect(sheet.getByRole("alert")).toHaveText("Write the time like 3:00 – 4:00 PM.");
   });

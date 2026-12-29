@@ -24,6 +24,7 @@ export { Sidebar, SidebarCategories, SidebarSection, Logo } from "./Sidebar";
 export { StatTile } from "./StatTile";
 export { TaskRow } from "./TaskRow";
 export { TextArea, TextField } from "./TextField";
+export { TimeField } from "./TimeField";
 export { TimerRing } from "./TimerRing";
 export { Toast } from "./Toast";
 export { Toggle } from "./Toggle";

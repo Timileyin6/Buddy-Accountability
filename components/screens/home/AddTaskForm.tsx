@@ -3,9 +3,9 @@
 import { addMonths, addYears } from "date-fns";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Button, Chip, ColorSwatchPicker, TextArea, TextField } from "@/components/ui";
+import { Button, Chip, ColorSwatchPicker, TextArea, TextField, TimeField } from "@/components/ui";
 import { ScopeChoice } from "@/components/screens/task/ScopeChoice";
-import { isoDay, parseIsoDay, parseShortDate, parseTimeRange, rangeLabel, shortDate } from "@/lib/data/format";
+import { endsBeforeStart, isoDay, parseIsoDay, parseShortDate, parseTimeRange, rangeLabel, shortDate } from "@/lib/data/format";
 import { nextFreeSlot } from "@/lib/data/schedule";
 import { useActions, useCategories, useNow, useSettings, useTasks } from "@/lib/data/store";
 import { isoWeekday, onlyTimeChanged } from "@/lib/data/task-plans";
@@ -79,7 +79,9 @@ export function AddTaskForm({
     const range = d && parseTimeRange(time, d);
     if (!title.trim()) return fail("Give the task a name.");
     if (!d) return fail("Write the date like Mon, 14 Dec.");
-    if (!range) return fail("Write the time like 3:00 – 4:00 PM.");
+    if (!range) {
+      return fail(endsBeforeStart(time) ? "The end time must be after the start time." : "Write the time like 3:00 – 4:00 PM.");
+    }
     let end: string | null = null;
     if (rule.freq !== "none" && until.trim()) {
       let u = parseShortDate(until, range.start);
@@ -136,7 +138,7 @@ export function AddTaskForm({
       <TextField label="Task name" placeholder="e.g. Write chapter 2" value={title} onChange={(e) => setTitle(e.target.value)} />
       <div className="grid grid-cols-2 gap-3">
         <TextField label="Date" value={date} onChange={(e) => setDate(e.target.value)} />
-        <TextField label="Time" value={time} onChange={(e) => setTime(e.target.value)} />
+        <TimeField label="Time" value={time} onChange={setTime} />
       </div>
       <div className="flex flex-col gap-2.5">
         <span className="text-12 font-medium text-muted">Colour</span>

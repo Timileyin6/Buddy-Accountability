@@ -78,6 +78,23 @@ describe("Add task fields", () => {
     expect(parseTimeRange("4 – 3 PM", day)).toBeNull();
     expect(parseTimeRange("soon", day)).toBeNull();
   });
+  it("tells an end before the start apart from text it can't read", async () => {
+    const { endsBeforeStart } = await import("./format");
+    expect(endsBeforeStart("4 – 3 PM")).toBe(true);
+    expect(endsBeforeStart("11:00 PM – 1:00 AM")).toBe(true);
+    expect(endsBeforeStart("3 – 4 PM")).toBe(false);
+    expect(endsBeforeStart("later")).toBe(false);
+  });
+  it("converts the time wheel's minutes to and from the field's text", async () => {
+    const { minuteLabel, minuteRange, minuteRangeLabel } = await import("./format");
+    expect(minuteRange("3:00 – 4:00 PM")).toEqual({ start: 900, end: 960 });
+    expect(minuteRange("11:30 – 12:30 PM")).toEqual({ start: 690, end: 750 });
+    expect(minuteRange("later")).toBeNull();
+    expect(minuteRangeLabel({ start: 900, end: 960 })).toBe("3:00 – 4:00 PM");
+    expect(minuteRangeLabel({ start: 0, end: 30 })).toBe("12:00 – 12:30 AM");
+    expect(minuteRangeLabel({ start: 690, end: 750 })).toBe("11:30 AM – 12:30 PM");
+    expect(minuteLabel(1439)).toBe("11:59 PM");
+  });
   it("reads dates", async () => {
     const { parseShortDate } = await import("./format");
     expect(parseShortDate("Mon, 14 Dec", day)).toEqual(day);

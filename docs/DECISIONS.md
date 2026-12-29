@@ -129,3 +129,12 @@ where they disagree. Items marked *(default)* were filled in by Claude Code. Cha
   per device), or when you switch a notification toggle on in Settings. iPhone: only in the app added
   to the Home Screen (iOS 16.4+). Signing out stops pushes to that device.
 - The sentence for every notification is written in one place, the database (`payload.text`).
+
+## Time wheel (2026-12-29)
+- **Add task "Time" opens a time wheel** (owner's request, from a picture of a phone clock wheel).
+  Tapping the field opens hour and minute wheels under it, with **Starts / Ends** tabs, AM / PM and
+  a keyboard button that switches to typing "3:00 – 4:00 PM"; a clock button switches back.
+- Moving the start keeps the task's length. The wheels loop (59 → 00) and leave the hour alone.
+- **Buddy's own colours**, not the picture's lavender: light grey panel, white wheels, black
+  selected AM / PM and tab.
+- An end before the start shows "The end time must be after the start time."

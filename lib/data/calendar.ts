@@ -101,6 +101,7 @@ export function hoursFor(
 ): { firstHour: number; lastHour: number } {
   let firstHour = hourOfLabel(work.workStart) ?? 8;
   let lastHour = hourOfLabel(work.workEnd) ?? 20;
+  if (/:(?!00)\d\d/.test(work.workEnd)) lastHour += 1; // 5:30 PM: show the whole hour
   if (lastHour <= firstHour) [firstHour, lastHour] = [8, 20];
   return gridHours(events, { firstHour, lastHour: Math.min(23, lastHour + extra) });
 }

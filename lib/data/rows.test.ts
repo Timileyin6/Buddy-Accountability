@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   countByCategory,
   hourLabel,
+  timeOfLabel,
   mergeOccs,
   NO_CATEGORY,
   occurrenceKey,
@@ -142,8 +143,9 @@ describe("settings", () => {
     });
   });
 
-  it("saves only the columns that changed, never the name or email", () => {
+  it("saves only the columns that changed, never the email", () => {
     expect(profilePatch({ autoBuffer: true, defaultTaskMinutes: 90, name: "X", email: "y@z" })).toEqual({
+      name: "X",
       auto_buffer: true,
       default_task_minutes: 90,
     });
@@ -172,5 +174,21 @@ describe("timezoneToSave (the profile follows the device)", () => {
   it("saves nothing when they match or the device doesn't say", () => {
     expect(timezoneToSave("Africa/Lagos", "Africa/Lagos")).toBeNull();
     expect(timezoneToSave("UTC", "")).toBeNull();
+  });
+});
+
+describe("settings that are saved (Phase 14)", () => {
+  it("turns hour labels back into times, both ways", () => {
+    for (const t of ["00:00", "08:00", "12:00", "12:30", "17:30", "23:59"]) expect(timeOfLabel(hourLabel(t))).toBe(t);
+    expect(timeOfLabel("noon")).toBeNull();
+    expect(timeOfLabel("13 PM")).toBeNull();
+  });
+
+  it("saves the name and working hours", () => {
+    expect(profilePatch({ name: "Ada", workStart: "9 AM", workEnd: "5:30 PM" })).toEqual({
+      name: "Ada",
+      work_start: "09:00",
+      work_end: "17:30",
+    });
   });
 });

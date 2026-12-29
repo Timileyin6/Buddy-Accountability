@@ -12,6 +12,7 @@ import {
   DayTimeline,
   EmptyIconTile,
   EmptyState,
+  LoadNote,
   IconButton,
   MonthGrid,
   SegmentedControl,
@@ -80,6 +81,11 @@ export function CalendarScreen({ view: initialView, date: initialDate, empty }: 
   );
 }
 
+/** Shown while the days on screen are loading, or when they couldn't be loaded. */
+export function CalendarLoadNote({ status, retry }: ReturnType<typeof useLoadRange>) {
+  return <LoadNote status={status} loading="Loading your tasks…" error="Couldn't load your tasks for these days." onRetry={retry} />;
+}
+
 export type CalendarNav = {
   view: CalendarView;
   date: Date;
@@ -94,7 +100,7 @@ function CalendarPhone({ view, date, go, empty, add }: CalendarNav) {
   const { weekStart } = settings;
   const tasks = useTasks({ empty });
   const { ready, count } = useTaskCount();
-  useLoadRange(visibleRange(view, date, weekStart));
+  const load = useLoadRange(visibleRange(view, date, weekStart));
   const nothingPlanned = showsEmptyCalendar({ view, preview: empty, ready, taskCount: count });
 
   const week = weekDates(date, weekStart).map((d) => ({ d, events: dayEvents(tasks, d) }));
@@ -129,6 +135,11 @@ function CalendarPhone({ view, date, go, empty, add }: CalendarNav) {
         />
       </header>
       <PhoneBody className="pt-1 pb-5">
+        {load.status !== "ready" && (
+          <div className="pb-3">
+            <CalendarLoadNote {...load} />
+          </div>
+        )}
         {view === "year" && (
           <YearGrid
             year={date.getFullYear()}
@@ -141,7 +152,7 @@ function CalendarPhone({ view, date, go, empty, add }: CalendarNav) {
           (nothingPlanned ? (
             <EmptyMonth date={date} add={add} />
           ) : (
-            <MonthView date={date} tasks={tasks} onSelect={(d) => go("month", d)} />
+            <MonthView date={date} tasks={tasks} loaded={load.status === "ready"} onSelect={(d) => go("month", d)} />
           ))}
         {view === "week" && (
           <WeekGrid
@@ -166,7 +177,17 @@ function sameMonthDay(date: Date, now: Date): number | undefined {
   return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() ? now.getDate() : undefined;
 }
 
-function MonthView({ date, tasks, onSelect }: { date: Date; tasks: TaskView[]; onSelect: (d: Date) => void }) {
+function MonthView({
+  date,
+  tasks,
+  loaded,
+  onSelect,
+}: {
+  date: Date;
+  tasks: TaskView[];
+  loaded: boolean;
+  onSelect: (d: Date) => void;
+}) {
   const now = useNow();
   const { weekStart } = useSettings();
   const y = date.getFullYear();
@@ -188,7 +209,7 @@ function MonthView({ date, tasks, onSelect }: { date: Date; tasks: TaskView[]; o
       <div aria-hidden="true" className="h-px bg-divider" />
       <section className="flex flex-col gap-2.5">
         <h2 className="text-16 font-semibold">{label}</h2>
-        {list.length === 0 && <p className="text-14 text-muted">Nothing planned. Enjoy the free time.</p>}
+        {loaded && list.length === 0 && <p className="text-14 text-muted">Nothing planned. Enjoy the free time.</p>}
         {list.map((t) => (
           <TaskRow
             key={t.id}

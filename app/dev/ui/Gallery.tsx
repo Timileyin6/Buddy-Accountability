@@ -18,7 +18,11 @@ import {
   DayTimeline,
   EmptyBars,
   EmptyIconTile,
+  ChoiceList,
   EmptyState,
+  LoadingBlocks,
+  LoadNote,
+  LoadProblem,
   FullScreenModal,
   IconButton,
   MonthGrid,
@@ -759,6 +763,21 @@ export function Gallery() {
         </Row>
       </Section>
 
+      <Section title="LoadingBlocks, LoadNote and LoadProblem">
+        <div className="flex w-97.5 flex-col gap-4">
+          <LoadingBlocks />
+          <LoadNote status="loading" loading="Loading your tasks…" error="" onRetry={() => {}} />
+          <LoadNote status="error" loading="" error="Couldn't load your notifications." onRetry={() => {}} />
+          <LoadProblem title="Couldn't load your friends" onRetry={() => {}} />
+        </div>
+      </Section>
+
+      <Section title="ChoiceList">
+        <div className="w-87.5">
+          <ChoiceDemo />
+        </div>
+      </Section>
+
       <Section title="SettingsRow">
         <Row>
           <Demo label="Grouped (Settings)" phone>
@@ -875,5 +894,20 @@ export function Gallery() {
         </Row>
       </Section>
     </main>
+  );
+}
+
+function ChoiceDemo() {
+  const [day, setDay] = useState<"mon" | "sun">("mon");
+  return (
+    <ChoiceList
+      label="Week starts on"
+      options={[
+        { value: "mon", label: "Monday" },
+        { value: "sun", label: "Sunday" },
+      ]}
+      value={day}
+      onChange={setDay}
+    />
   );
 }

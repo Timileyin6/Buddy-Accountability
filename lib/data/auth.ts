@@ -13,7 +13,7 @@ const callbackUrl = (next: string) =>
   `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext(next))}`;
 
 /** A full page load, so the proxy sees the new session at once and no old page is reused. */
-function go(path: string) {
+export function go(path: string) {
   window.location.assign(safeNext(path));
 }
 

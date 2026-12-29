@@ -37,6 +37,7 @@ test.describe("with partners", () => {
 
   test("phone Friend's week: other days, shared goal, what they see, remove", async ({ page, partnerUsers }, info) => {
     onlyPhone(info);
+    test.setTimeout(60_000); // a long journey with two reloads: about 20 seconds on its own
     await page.goto(`/friends/${partnerUsers!.tolu.id}`);
     await expect(page.getByRole("heading", { level: 1, name: "Tolu A." })).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "Today" })).toBeVisible();

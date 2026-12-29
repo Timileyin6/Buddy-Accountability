@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { Button, LightbulbIcon } from "@/components/ui";
+import { Button, LightbulbIcon, LoadNote } from "@/components/ui";
 import { buildStats, statsPeriod } from "@/lib/data/stats";
 import { useActions, useLoadRange, useNow, useProfileExtras, useSettings, useTasks } from "@/lib/data/store";
 import { buildSuggestions } from "@/lib/data/suggestions";
@@ -23,14 +23,21 @@ export function useProfileData(): ProfileData {
   return { streak, suggestions };
 }
 
-/** The numbers for a range; null while its tasks are loading. */
-export function useStats(range: StatsRange): Stats | null {
+/** The numbers for a range; null while its tasks are loading or when they couldn't be loaded (`load`). */
+export function useStats(range: StatsRange): { stats: Stats | null; load: ReturnType<typeof useLoadRange> } {
   const tasks = useTasks();
   const now = useNow();
   const { weekStart } = useSettings();
   const period = statsPeriod(range, now, weekStart);
-  const loaded = useLoadRange({ from: period.previousStart, to: period.end });
-  return useMemo(() => (loaded ? buildStats(tasks, range, now, weekStart) : null), [loaded, tasks, range, now, weekStart]);
+  const load = useLoadRange({ from: period.previousStart, to: period.end });
+  const loaded = load.status === "ready";
+  const stats = useMemo(() => (loaded ? buildStats(tasks, range, now, weekStart) : null), [loaded, tasks, range, now, weekStart]);
+  return { stats, load };
+}
+
+/** Above the numbers while they load, or when they couldn't be loaded. */
+export function StatsNote({ status, retry }: ReturnType<typeof useLoadRange>) {
+  return <LoadNote status={status} loading="Working out your numbers…" error="Couldn't load your numbers." onRetry={retry} />;
 }
 
 /** The grey line where there is nothing to show yet. */

@@ -8,7 +8,7 @@ import { BackButton, useGoBack } from "@/components/screens/BackButton";
 import { AddTaskForm } from "@/components/screens/home/AddTaskForm";
 import { HomeDesktop } from "@/components/screens/home/HomeDesktop";
 import { whenLabel } from "@/lib/data/format";
-import { useActions, useNow, useSettings, useTask } from "@/lib/data/store";
+import { useActions, useNow, useSettings, useTask, useTaskLoad } from "@/lib/data/store";
 import type { EditScope, Repeat, TaskView } from "@/lib/data/types";
 import { cn } from "@/lib/utils/cn";
 import { tint } from "@/lib/utils/color";
@@ -46,7 +46,7 @@ export function useFriendsSee(task: TaskView): string {
 /** Shown when the address names a task that doesn't exist (or was just deleted). */
 export function MissingTask() {
   return (
-    <div className="flex flex-1 items-center justify-center p-5">
+    <div className="flex h-dvh items-center justify-center p-5">
       <EmptyState
         title="This task isn't here any more"
         body="It may have been deleted."
@@ -58,6 +58,12 @@ export function MissingTask() {
       />
     </div>
   );
+}
+
+/** While a task is loading (or couldn't be): grey shapes, or Try again. */
+export function TaskLoading({ id }: { id: string }) {
+  const { status, retry } = useTaskLoad(id);
+  return <AppShell phone={null} load={{ status, retry, problem: "Couldn't load this task" }} />;
 }
 
 /** Repeats / Reminder / Friends see, three grey tiles. */
@@ -157,7 +163,7 @@ export function TaskDetail({ id }: { id: string }) {
   const task = useTask(id);
   const desktop = useIsDesktop();
   const close = useGoBack("/");
-  if (task === undefined) return <div className="h-dvh" aria-busy="true" />;
+  if (task === undefined) return <TaskLoading id={id} />;
   if (!task) return <MissingTask />;
   // Desktop: a panel from the right over Home (DECISIONS → Missing screens, DesktopTaskDetail).
   return (

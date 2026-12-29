@@ -72,9 +72,11 @@ export async function createTestUser({ onboarded, name = "Tester" }) {
   return { id: user.id, email };
 }
 
-/** @param {string} id */
+/** Already gone is fine: the delete account test removes its own user. @param {string} id */
 export async function deleteTestUser(id) {
-  await api(`/auth/v1/admin/users/${id}`, { method: "DELETE" });
+  await api(`/auth/v1/admin/users/${id}`, { method: "DELETE" }).catch((e) => {
+    if (!String(e).includes("user_not_found")) throw e;
+  });
 }
 
 /** The moment the designs show: Monday 14 December 2026, 12:55 PM (the browser clock in seeded tests). */

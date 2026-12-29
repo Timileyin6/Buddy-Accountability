@@ -6,12 +6,12 @@ import { BottomSheet, Button, CheckMark, EmptyState, FormMessage, IconButton, Mo
 import { AppShell } from "@/components/screens/AppShell";
 import { BackButton } from "@/components/screens/BackButton";
 import { dayProgress, firstName, progressText } from "@/lib/data/partners";
-import { useActions, usePartners, usePartnersReady } from "@/lib/data/store";
+import { useActions, usePartners } from "@/lib/data/store";
 import type { Partner, PartnerDay, PartnerTask, ShareLevel } from "@/lib/data/types";
 import { cn } from "@/lib/utils/cn";
 import { tint } from "@/lib/utils/color";
 import { FriendsDesktop } from "./FriendsDesktop";
-import { ReactionButtons } from "./FriendsScreen";
+import { ReactionButtons, usePartnersLoad } from "./FriendsScreen";
 
 /** "Today", or "Tue, Dec 15". */
 export function dayTitle(d: PartnerDay, i: number): string {
@@ -325,10 +325,10 @@ export function ShareSheet({
 }
 
 export function FriendWeek({ id }: { id: string }) {
-  const ready = usePartnersReady();
+  const load = usePartnersLoad();
   const partner = usePartners().find((p) => p.id === id);
   if (!partner) {
-    if (!ready) return <AppShell phone={null} desktop={null} />;
+    if (load.status !== "ready") return <AppShell tab="friends" load={load} phone={null} desktop={null} />;
     return (
       <div className="flex h-dvh items-center justify-center p-5">
         <EmptyState title="This partner isn't here any more" body="They may have been removed." actions={<Button href="/friends" size={46}>Back to Friends</Button>} />

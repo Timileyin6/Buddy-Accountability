@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
-import { Button } from "@/components/ui";
+import { Button, EmptyState, LoadNote } from "@/components/ui";
 import { AppShell } from "@/components/screens/AppShell";
 import { SubpageHeader } from "@/components/screens/BackButton";
 import { DesktopSubpage } from "@/components/screens/DesktopFrame";
-import { useActions, useNotifications } from "@/lib/data/store";
+import { useActions, useNotifications, useNotificationsStatus } from "@/lib/data/store";
 import type { AppNotification } from "@/lib/data/types";
 import { cn } from "@/lib/utils/cn";
 import { tint } from "@/lib/utils/color";
@@ -55,9 +55,22 @@ export function NotificationList({ surface = "phone" }: { surface?: "phone" | "d
   const act = useNotificationAction();
   const groups = (["Today", "Earlier"] as const).map((g) => ({ title: g, items: items.filter((n) => n.group === g) }));
   const desktop = surface === "desktop";
+  const status = useNotificationsStatus();
+  const { retryNotifications } = useActions();
 
   return (
     <>
+      <LoadNote
+        status={status}
+        loading="Loading your notifications…"
+        error="Couldn't load your notifications."
+        onRetry={retryNotifications}
+      />
+      {status === "ready" && items.length === 0 && (
+        <div className="pt-6">
+          <EmptyState title="You're all caught up" body="Reminders, cheers and nudges from friends show up here." />
+        </div>
+      )}
       {groups.map(
         (g) =>
           g.items.length > 0 && (

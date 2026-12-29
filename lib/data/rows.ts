@@ -93,6 +93,14 @@ export function hourLabel(time: string): string {
   return m ? `${h12}:${String(m).padStart(2, "0")} ${suffix}` : `${h12} ${suffix}`;
 }
 
+/** "8 AM" → "08:00", "5:30 PM" → "17:30" (the opposite of hourLabel). Null if it can't be read. */
+export function timeOfLabel(label: string): string | null {
+  const m = label.trim().match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)$/i);
+  if (!m || +m[1] < 1 || +m[1] > 12 || +(m[2] ?? 0) > 59) return null;
+  const h = (+m[1] % 12) + (m[3].toLowerCase() === "pm" ? 12 : 0);
+  return `${String(h).padStart(2, "0")}:${m[2] ?? "00"}`;
+}
+
 /** What the screens use before the profile has loaded. */
 export const DEFAULT_SETTINGS: Settings = {
   name: "",
@@ -137,11 +145,14 @@ export function settingsFromProfile(p: ProfileRow): Settings {
 }
 
 /**
- * The profile columns to save for a settings change. Name, email, location and working hours
- * are left out: they are edited in Phase 14.
+ * The profile columns to save for a settings change. The email is left out: it is changed through
+ * Supabase Auth (lib/data/account.ts) and the database copies it to the profile.
  */
 export function profilePatch(patch: Partial<Settings>): TableUpdate<"profiles"> {
   const out: TableUpdate<"profiles"> = {};
+  if (patch.name !== undefined) out.name = patch.name;
+  if (patch.workStart !== undefined) out.work_start = timeOfLabel(patch.workStart) ?? undefined;
+  if (patch.workEnd !== undefined) out.work_end = timeOfLabel(patch.workEnd) ?? undefined;
   if (patch.weekStart !== undefined) out.week_start = patch.weekStart;
   if (patch.defaultTaskMinutes !== undefined) out.default_task_minutes = patch.defaultTaskMinutes;
   if (patch.autoBuffer !== undefined) out.auto_buffer = patch.autoBuffer;

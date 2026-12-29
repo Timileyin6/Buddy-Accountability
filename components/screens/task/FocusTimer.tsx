@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Button, CategoryPill, CheckIcon, CloseIcon, IconButton, PauseIcon, PlayIcon, TimerRing } from "@/components/ui";
+import { Button, CategoryPill, CheckIcon, CloseIcon, IconButton, LoadingBlocks, PauseIcon, PlayIcon, TimerRing } from "@/components/ui";
 import { AppShell } from "@/components/screens/AppShell";
 import { useGoBack } from "@/components/screens/BackButton";
 import { useFocusRun } from "@/lib/data/focus";
@@ -13,11 +13,11 @@ import type { TaskView } from "@/lib/data/types";
 import { cn } from "@/lib/utils/cn";
 import type { FocusAction } from "@/lib/utils/focus-session";
 import { focusedMinutes, remaining, type TimerState } from "@/lib/utils/focus-timer";
-import { MissingTask } from "./TaskDetail";
+import { MissingTask, TaskLoading } from "./TaskDetail";
 
 export function FocusTimer({ id }: { id: string }) {
   const task = useTask(id);
-  if (task === undefined) return <div className="h-dvh" aria-busy="true" />;
+  if (task === undefined) return <TaskLoading id={id} />;
   return task ? <FocusScreen task={task} /> : <MissingTask />;
 }
 
@@ -30,7 +30,7 @@ function FocusScreen({ task }: { task: TaskView }) {
   // It runs straight away, as the designs show it ("Focusing", with a Pause button).
   // An unfinished timer for this task (reload, locked phone) carries on instead (lib/data/focus.ts).
   const { run, now, act } = useFocusRun(task, focusSeconds(task, appNow));
-  if (!run) return <div className="h-dvh" aria-busy="true" />;
+  if (!run) return <AppShell phone={<LoadingBlocks />} />;
 
   const state = run.timer;
   // Desktop shows "ends 1:30 PM".

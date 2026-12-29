@@ -128,6 +128,11 @@ describe("blocks and grid hours", () => {
     expect(hoursFor([], { workStart: "9 AM", workEnd: "5 PM" })).toEqual({ firstHour: 9, lastHour: 17 });
   });
 
+  it("shows the whole last hour when work ends at half past", () => {
+    expect(hoursFor([], { workStart: "9:30 AM", workEnd: "5:30 PM" })).toEqual({ firstHour: 9, lastHour: 18 });
+    expect(hoursFor([], { workStart: "9:00 AM", workEnd: "5:00 PM" })).toEqual({ firstHour: 9, lastHour: 17 });
+  });
+
   it("grows to fit a 6:30 AM or 10 PM task", () => {
     const events = dayEvents([task("a", day, 6.5, 7.5), task("b", day, 22, 23)], day);
     expect(hoursFor(events, WORK)).toEqual({ firstHour: 6, lastHour: 22 });

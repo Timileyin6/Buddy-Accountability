@@ -143,6 +143,9 @@ test.describe("Settings on its own account", () => {
     await buffer.click();
     await expect(buffer).toHaveAttribute("aria-checked", "true");
     await page.getByRole("button", { name: /Week starts on/ }).click();
+    const sheet = page.getByRole("dialog", { name: "Week starts on" });
+    await sheet.getByText("Sunday").click();
+    await sheet.getByRole("button", { name: "Done" }).click();
     await expect(page.getByRole("button", { name: /Week starts on/ })).toContainText("Sunday");
   });
 });

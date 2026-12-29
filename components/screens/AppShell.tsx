@@ -1,8 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { BottomTabBar, Toast, type Tab } from "@/components/ui";
-import { useActions, useDataReady, useSaveError, useSaving } from "@/lib/data/store";
+import { BottomTabBar, Button, EmptyState, LoadingBlocks, LoadProblem, Toast, type Tab } from "@/components/ui";
+import { DesktopFrame } from "@/components/screens/DesktopFrame";
+import { useActions, useDataStatus, useSaveError, useSaving, type LoadStatus } from "@/lib/data/store";
 import { cn } from "@/lib/utils/cn";
 
 /**
@@ -10,19 +11,59 @@ import { cn } from "@/lib/utils/cn";
  * - Under 1024px: the phone screen, then the bottom tab bar (76px).
  * - 1024px and wider: the desktop page (sidebar + content), when the page has one.
  * Both are in the page and CSS shows one, so there is no flash while the page loads.
- * Until the signed-in user's data has loaded, the page stays blank (no flash of an empty Home).
+ * Until the signed-in user's data has loaded, grey shapes show (no flash of an empty Home). If it
+ * can't be loaded, the page says so with Try again, so it never looks as if your tasks were gone.
+ * `load` does the same for a page that needs something more (Friends: partners).
  * A failed save shows its message at the bottom.
  */
 type Props = {
   tab?: Tab;
   phone: ReactNode;
   desktop?: ReactNode;
+  load?: { status: LoadStatus; problem: string; retry: () => void };
 };
 
-export function AppShell({ tab, phone, desktop }: Props) {
-  const ready = useDataReady();
+export function AppShell({ tab, phone, desktop, load }: Props) {
+  const status = useDataStatus();
   const saving = useSaving();
-  if (!ready) return <div className="h-dvh" aria-busy="true" />;
+  const { retryAll } = useActions();
+  if (status === "loading") return <Standby tab={tab} busy />;
+  if (status === "error") {
+    return (
+      <Standby tab={tab}>
+        <LoadProblem
+          title="Couldn't load your planner"
+          body="Your tasks are safe. Check your connection and try again."
+          onRetry={retryAll}
+        />
+      </Standby>
+    );
+  }
+  if (status === "signed-out") {
+    return (
+      <Standby>
+        <div className="flex flex-1 items-center justify-center p-5">
+          <EmptyState
+            title="You're signed out"
+            body="Sign in again to see your planner."
+            actions={
+              <Button href="/sign-in" size={46}>
+                Sign in
+              </Button>
+            }
+          />
+        </div>
+      </Standby>
+    );
+  }
+  if (load?.status === "loading") return <Standby tab={tab} busy sidebar />;
+  if (load?.status === "error") {
+    return (
+      <Standby tab={tab} sidebar>
+        <LoadProblem title={load.problem} onRetry={load.retry} />
+      </Standby>
+    );
+  }
   return (
     <div className="contents" aria-busy={saving}>
       <SaveError />
@@ -31,6 +72,30 @@ export function AppShell({ tab, phone, desktop }: Props) {
         {tab && <BottomTabBar active={tab} />}
       </div>
       {desktop !== undefined && <div className="hidden h-dvh lg:flex">{desktop}</div>}
+    </div>
+  );
+}
+
+/** The page while something loads or couldn't: the phone's tabs (and the desktop sidebar) stay usable. */
+function Standby({ tab, busy, sidebar, children }: { tab?: Tab; busy?: boolean; sidebar?: boolean; children?: ReactNode }) {
+  const body = <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">{children ?? <LoadingBlocks />}</div>;
+  return (
+    <div className="flex h-dvh flex-col" aria-busy={busy}>
+      {sidebar && tab ? (
+        <div className="flex min-h-0 flex-1">
+          <div className="hidden lg:contents">
+            <DesktopFrame active={tab}>{null}</DesktopFrame>
+          </div>
+          {body}
+        </div>
+      ) : (
+        body
+      )}
+      {tab && (
+        <div className="lg:hidden">
+          <BottomTabBar active={tab} />
+        </div>
+      )}
     </div>
   );
 }

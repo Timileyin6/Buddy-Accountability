@@ -7,7 +7,7 @@ import { hoursLabel } from "@/lib/data/format";
 import { useCategories, useSettings } from "@/lib/data/store";
 import { cn } from "@/lib/utils/cn";
 import { ProfileDesktop } from "./ProfileDesktop";
-import { NO_SUGGESTIONS_YET, NO_TIME_YET, ProfileNote, SuggestionCard, useProfileData, useStats, type ProfileData } from "./ProfileParts";
+import { NO_SUGGESTIONS_YET, NO_TIME_YET, ProfileNote, StatsNote, SuggestionCard, useProfileData, useStats, type ProfileData } from "./ProfileParts";
 
 export function ProfileScreen() {
   const data = useProfileData();
@@ -17,7 +17,7 @@ export function ProfileScreen() {
 function ProfilePhone({ streak, suggestions }: ProfileData) {
   const settings = useSettings();
   const categories = useCategories();
-  const stats = useStats("week");
+  const { stats, load } = useStats("week");
   const max = Math.max(...(stats?.chart.map((d) => d.done) ?? []), 0);
 
   return (
@@ -35,6 +35,7 @@ function ProfilePhone({ streak, suggestions }: ProfileData) {
         </Button>
       </div>
 
+      <StatsNote {...load} />
       <div className="grid grid-cols-3 gap-2.5">
         <StatTile value={stats ? String(stats.tasksDone) : "–"} label="tasks done this week" />
         <StatTile value={stats ? hoursLabel(stats.hours) : "–"} label="time on tasks" />

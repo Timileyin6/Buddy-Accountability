@@ -3,11 +3,12 @@
 import { isSameDay } from "date-fns";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, EmptyState, FormMessage, SegmentedControl } from "@/components/ui";
+import { Button, EmptyState, FormMessage, LoadingBlocks, LoadProblem, SegmentedControl } from "@/components/ui";
+import { AppShell } from "@/components/screens/AppShell";
 import { INVITE_PREVIEW } from "@/lib/data/mock";
 import { BUSY_COLOR, firstName } from "@/lib/data/partners";
 import { timeLabel } from "@/lib/data/format";
-import { useActions, useDataReady, useInviteInfo, useNow, useSettings, useTasks } from "@/lib/data/store";
+import { useActions, useDataStatus, useInviteInfo, useNow, useSettings, useTasks } from "@/lib/data/store";
 import type { InviteInfo, ShareLevel } from "@/lib/data/types";
 import { tint } from "@/lib/utils/color";
 
@@ -18,9 +19,16 @@ import { tint } from "@/lib/utils/color";
  */
 export function AcceptInviteScreen({ code }: { code: string }) {
   const info = useInviteInfo(code);
-  const ready = useDataReady();
-  if (info === undefined || !ready) return <div className="h-dvh" aria-busy="true" />;
-  if (typeof info === "string") return <Problem title="Couldn't open this invite" body={info} />;
+  const status = useDataStatus();
+  // AppShell shows loading, "couldn't load" and signed out.
+  if (info === undefined || status !== "ready") return <AppShell phone={<LoadingBlocks />} />;
+  if (typeof info === "string") {
+    return (
+      <main className="flex h-dvh">
+        <LoadProblem title="Couldn't open this invite" body={info} onRetry={() => window.location.reload()} />
+      </main>
+    );
+  }
   if (info.state !== "ok") return <InviteProblem info={info} />;
   return <AcceptInvite code={code} inviterId={info.inviterId} inviterName={info.inviterName} inviterColor={info.inviterColor} />;
 }

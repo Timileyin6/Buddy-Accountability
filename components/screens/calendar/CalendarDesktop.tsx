@@ -32,7 +32,7 @@ import { decimalHours, minutesBetween } from "@/lib/data/format";
 import { tasksOnDay } from "@/lib/data/schedule";
 import { useActions, useCategories, useHiddenCategories, useLoadRange, useNow, useSettings, useTasks } from "@/lib/data/store";
 import type { TaskView } from "@/lib/data/types";
-import type { CalendarNav } from "./CalendarScreen";
+import { CalendarLoadNote, type CalendarNav } from "./CalendarScreen";
 
 const LABELS: Record<CalendarView, string> = { year: "Year", month: "Month", week: "Week", day: "Day" };
 const UNIT: Record<CalendarView, string> = { year: "year", month: "month", week: "week", day: "day" };
@@ -50,7 +50,7 @@ export function CalendarDesktop({ view, date, go, empty, add }: CalendarNav) {
   const hidden = useHiddenCategories();
   const { showCategory } = useActions();
   const tasks = all.filter((t) => !hidden.includes(t.categoryId));
-  useLoadRange(visibleRange(view, date, weekStart));
+  const load = useLoadRange(visibleRange(view, date, weekStart));
 
   const week = weekDates(date, weekStart).map((d) => ({ d, events: dayEvents(tasks, d, { style: "desktop" }) }));
   const weekHours = hoursFor(week.flatMap((w) => w.events), settings);
@@ -126,6 +126,8 @@ export function CalendarDesktop({ view, date, go, empty, add }: CalendarNav) {
           />
         </div>
 
+        <CalendarLoadNote {...load} />
+
         {view === "year" && (
           <YearGrid
             size="desktop"
@@ -176,7 +178,7 @@ export function CalendarDesktop({ view, date, go, empty, add }: CalendarNav) {
                 events={today}
               />
             </div>
-            <DaySummary date={date} tasks={tasksOnDay(tasks, date)} onAdd={() => add(date)} />
+            {load.status === "ready" && <DaySummary date={date} tasks={tasksOnDay(tasks, date)} onAdd={() => add(date)} />}
           </div>
         )}
       </DesktopMain>

@@ -5,21 +5,28 @@ import { useState } from "react";
 import { AddAvatar, Avatar, Button, EmptyState, ProgressBar, TaskRow } from "@/components/ui";
 import { AppShell, PageTitle, PhoneBody, SectionTitle } from "@/components/screens/AppShell";
 import { firstName, partnerStatus, partnerToday, progressText } from "@/lib/data/partners";
-import { useActions, useNow, usePartners, usePartnersReady, useSettings } from "@/lib/data/store";
+import { useActions, useNow, usePartners, usePartnersStatus, useSettings } from "@/lib/data/store";
 import type { Partner } from "@/lib/data/types";
 import { cn } from "@/lib/utils/cn";
 import { FriendsDesktop } from "./FriendsDesktop";
 import { InviteCard, InviteLinkRow, useCopyInvite } from "./Invite";
 
+/** For AppShell: partners load after the tasks, and "couldn't load" must not look like "no partners". */
+export function usePartnersLoad() {
+  const status = usePartnersStatus();
+  const { retryPartners } = useActions();
+  return { status, problem: "Couldn't load your friends", retry: retryPartners };
+}
+
 /** Friends. With no partners yet (or `?empty=1`, the first-run preview) it shows EmptyFriends. */
 export function FriendsScreen({ empty: forceEmpty }: { empty: boolean }) {
-  const ready = usePartnersReady();
+  const load = usePartnersLoad();
   const partners = usePartners();
-  if (!ready) return <AppShell tab="friends" phone={null} desktop={null} />;
   const empty = forceEmpty || partners.length === 0;
   return (
     <AppShell
       tab="friends"
+      load={load}
       phone={empty ? <EmptyFriendsPhone /> : <FriendsPhone />}
       desktop={<FriendsDesktop empty={empty} />}
     />

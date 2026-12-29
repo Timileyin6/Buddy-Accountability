@@ -5,6 +5,7 @@
  */
 import type { OccurrenceRow, TableUpdate } from "./db";
 import { occurrenceKey, type CategoryRow, type ProfileRow, type TaskRowWithSteps } from "./rows";
+import { hasPassword } from "./auth-rules";
 import { browserClient } from "./supabase/browser";
 import type { Write } from "./task-plans";
 import type { SessionRow } from "@/lib/utils/focus-session";
@@ -33,7 +34,7 @@ function rows<T>(res: { data: T | null; error: unknown }, message = LOAD_FAILED)
 
 /** Supabase returns at most 1000 rows at a time, without saying so: this asks until it has them all. */
 const PAGE = 1000;
-async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>, message = LOAD_FAILED): Promise<T[]> {
+export async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>, message = LOAD_FAILED): Promise<T[]> {
   const out: T[] = [];
   for (;;) {
     const part = rows(await page(out.length, out.length + PAGE - 1), message);
@@ -42,19 +43,26 @@ async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data
   }
 }
 
-export type Account = { userId: string; profile: ProfileRow; categories: CategoryRow[] };
+export type Account = { userId: string; hasPassword: boolean; profile: ProfileRow; categories: CategoryRow[] };
 
 /** The signed-in user's profile and categories, or null when nobody is signed in. */
 export async function loadAccount(): Promise<Account | null> {
   const supabase = browserClient();
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) return null;
+  const { data, error } = await supabase.auth.getUser();
+  if (!data.user) {
+    // No connection (or a server problem) is not the same as being signed out.
+    if (error && (error.name === "AuthRetryableFetchError" || !error.status || error.status >= 500) && error.name !== "AuthSessionMissingError") {
+      console.error(error);
+      throw new Error(LOAD_FAILED);
+    }
+    return null;
+  }
   const userId = data.user.id;
   const [profile, categories] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", userId).single(),
     supabase.from("categories").select("*").order("position").order("created_at"),
   ]);
-  return { userId, profile: rows(profile), categories: rows(categories) };
+  return { userId, hasPassword: hasPassword(data.user), profile: rows(profile), categories: rows(categories) };
 }
 
 export type TaskData = { rows: Record<string, TaskRowWithSteps>; occs: OccurrenceRow[] };

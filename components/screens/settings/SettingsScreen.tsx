@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Button, SettingsGroup, SettingsRow } from "@/components/ui";
 import { AppShell } from "@/components/screens/AppShell";
 import { SubpageHeader } from "@/components/screens/BackButton";
@@ -8,25 +9,30 @@ import { signOut } from "@/lib/data/auth";
 import { durationLabel } from "@/lib/data/format";
 import { useActions, useSettings } from "@/lib/data/store";
 import type { Settings } from "@/lib/data/types";
-
-const LENGTHS = [30, 45, 60, 90, 120];
+import { SettingsSheets, type SettingsSheet } from "./SettingsSheets";
 
 /**
- * The settings groups. Rows that change something the app already uses work now (week
- * start, default length, what friends see, every toggle); name, email, password, working
- * hours, download and delete are finished in Phase 14.
+ * The settings groups, shared by the phone and desktop pages. Toggles save straight away; the other
+ * rows open a sheet (SettingsSheets), except Download my data, which saves the file.
  */
-export function useSettingsGroups(desktop = false) {
+function useSettingsGroups(open: (sheet: SettingsSheet) => void, desktop = false) {
   const s = useSettings();
-  const { updateSettings } = useActions();
+  const { updateSettings, downloadData } = useActions();
+  const [downloading, setDownloading] = useState(false);
+  async function download() {
+    if (downloading) return;
+    setDownloading(true);
+    await downloadData();
+    setDownloading(false);
+  }
   const toggle = (key: keyof Settings) => (on: boolean) => updateSettings({ [key]: on });
 
   return {
     account: (
       <SettingsGroup title="Account" desktop={desktop}>
-        <SettingsRow kind="value" label="Name" value={s.name} />
-        <SettingsRow kind="value" label="Email" value={s.email} />
-        <SettingsRow kind="value" label="Password" value="Change" />
+        <SettingsRow kind="value" label="Name" value={s.name} onClick={() => open("name")} />
+        <SettingsRow kind="value" label="Email" value={s.email} onClick={() => open("email")} />
+        <SettingsRow kind="value" label="Password" value="Change" onClick={() => open("password")} />
       </SettingsGroup>
     ),
     planning: (
@@ -35,17 +41,20 @@ export function useSettingsGroups(desktop = false) {
           kind="value"
           label="Week starts on"
           value={s.weekStart === "mon" ? "Monday" : "Sunday"}
-          onClick={() => updateSettings({ weekStart: s.weekStart === "mon" ? "sun" : "mon" })}
+          onClick={() => open("weekStart")}
         />
         <SettingsRow
           kind="value"
           label="Default task length"
           value={durationLabel(s.defaultTaskMinutes)}
-          onClick={() =>
-            updateSettings({ defaultTaskMinutes: LENGTHS[(LENGTHS.indexOf(s.defaultTaskMinutes) + 1) % LENGTHS.length] })
-          }
+          onClick={() => open("taskLength")}
         />
-        <SettingsRow kind="value" label="Working hours" value={`${s.workStart} – ${s.workEnd}`} />
+        <SettingsRow
+          kind="value"
+          label="Working hours"
+          value={`${s.workStart} – ${s.workEnd}`}
+          onClick={() => open("workHours")}
+        />
         <SettingsRow
           kind="toggle"
           label="Add buffer between tasks"
@@ -84,7 +93,7 @@ export function useSettingsGroups(desktop = false) {
           label="Friends can see"
           hint={desktop ? "Default for all partners. Change one partner from their page." : undefined}
           value={s.shareLevel === "full" ? "Task names" : "Busy or free only"}
-          onClick={() => updateSettings({ shareLevel: s.shareLevel === "full" ? "busy" : "full" })}
+          onClick={() => open("shareLevel")}
         />
         <SettingsRow
           kind="toggle"
@@ -93,11 +102,11 @@ export function useSettingsGroups(desktop = false) {
           checked={s.aiLearning}
           onChange={toggle("aiLearning")}
         />
-        <SettingsRow kind="value" label="Download my data" value="" />
+        <SettingsRow kind="value" label="Download my data" value={downloading ? "Preparing…" : ""} onClick={() => void download()} />
       </SettingsGroup>
     ),
     remove: (
-      <Button size={50} variant="danger" fullWidth={!desktop} padding={desktop ? "px-6" : undefined}>
+      <Button size={50} variant="danger" fullWidth={!desktop} padding={desktop ? "px-6" : undefined} onClick={() => open("delete")}>
         Delete account
       </Button>
     ),
@@ -105,11 +114,19 @@ export function useSettingsGroups(desktop = false) {
 }
 
 export function SettingsScreen() {
-  return <AppShell phone={<SettingsPhone />} desktop={<SettingsDesktop />} />;
+  const [sheet, setSheet] = useState<SettingsSheet | null>(null);
+  return (
+    <>
+      <AppShell phone={<SettingsPhone open={setSheet} />} desktop={<SettingsDesktop open={setSheet} />} />
+      <SettingsSheets open={sheet} onClose={() => setSheet(null)} />
+    </>
+  );
 }
 
-function SettingsPhone() {
-  const g = useSettingsGroups();
+type GroupProps = { open: (sheet: SettingsSheet) => void };
+
+function SettingsPhone({ open }: GroupProps) {
+  const g = useSettingsGroups(open);
   return (
     <div className="flex h-dvh flex-col">
       <SubpageHeader title="Settings" fallback="/profile" />
@@ -125,8 +142,8 @@ function SettingsPhone() {
 }
 
 /** DesktopSettings: two columns, then Sign out and Delete account. */
-function SettingsDesktop() {
-  const g = useSettingsGroups(true);
+function SettingsDesktop({ open }: GroupProps) {
+  const g = useSettingsGroups(open, true);
   return (
     <DesktopSubpage active="profile" title="Settings" fallback="/profile" width={980}>
       <div className="grid grid-cols-2 items-start gap-6">

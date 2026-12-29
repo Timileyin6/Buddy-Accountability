@@ -88,7 +88,7 @@ export function SettingsRow(props: ValueRow | ToggleRow | ListRow) {
   const value = (
     <span className="flex items-center gap-1 text-13 text-muted">
       {props.value}
-      <ChevronRightIcon size={14} className="text-icon" />
+      <ChevronRightIcon size={14} className="shrink-0 text-icon" />
     </span>
   );
   const cls = cn("flex w-full items-center gap-3 text-left", desktop ? "min-h-14.25" : "min-h-13.75");

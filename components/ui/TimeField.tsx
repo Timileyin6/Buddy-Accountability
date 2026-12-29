@@ -19,7 +19,8 @@ const FALLBACK: MinuteRange = { start: 9 * 60, end: 10 * 60 };
 /**
  * Add task "Time": a field showing "3:00 – 4:00 PM" that opens a time wheel (owner's request,
  * 2026-12-29): Starts / Ends tabs, hour and minute wheels, AM / PM, and a keyboard button to type
- * the time instead. Moving the start keeps the task's length.
+ * the time instead. Moving the start keeps the task's length, unless `keepLength` is false (Settings →
+ * Working hours, where the end stays where it is).
  */
 export function TimeField({
   label,
@@ -27,6 +28,7 @@ export function TimeField({
   onChange,
   open,
   onOpenChange,
+  keepLength = true,
 }: {
   label: string;
   /** The field's text, e.g. "3:00 – 4:00 PM". */
@@ -34,6 +36,7 @@ export function TimeField({
   onChange: (text: string) => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  keepLength?: boolean;
 }) {
   const [edge, setEdge] = useState<"start" | "end">("start");
   /** The wheels' own copy, so an end before the start can be shown while it is being changed. */
@@ -55,6 +58,7 @@ export function TimeField({
   const minutes = edge === "start" ? range.start : range.end;
   function setMinutes(m: number) {
     if (edge === "end") return setWheel({ start: range.start, end: m });
+    if (!keepLength) return setWheel({ start: m, end: range.end });
     setWheel({
       start: m,
       end: Math.min(m + Math.max(range.end - range.start, 0), DAY_END),

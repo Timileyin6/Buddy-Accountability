@@ -8,6 +8,7 @@ import {
   EmptyBars,
   EmptyState,
   IconButton,
+  LoadNote,
   NowCard,
   ProgressBar,
   SidebarCategories,
@@ -18,7 +19,7 @@ import { DesktopFrame, DesktopMain, useNewTask } from "@/components/screens/Desk
 import { durationLabel, longDate, minutesBetween, rangeLabel, timeLabel } from "@/lib/data/format";
 import { firstName, partnerToday, progressText } from "@/lib/data/partners";
 import { happeningNow, progress, upNext } from "@/lib/data/schedule";
-import { useActions, useCategories, useHasUnread, useNow, usePartners, useSettings, useTasks } from "@/lib/data/store";
+import { useActions, useCategories, useHasUnread, useNow, usePartners, usePartnersStatus, useSettings, useTasks } from "@/lib/data/store";
 import type { Partner } from "@/lib/data/types";
 import { ChatComposer, ChatMessages } from "./AssistantChat";
 import { QuickStart, useHomeEmpty } from "./HomeScreen";
@@ -71,7 +72,8 @@ function HomeMain() {
   const now = useNow();
   const tasks = useTasks();
   const partners = usePartners();
-  const { setDone } = useActions();
+  const partnersStatus = usePartnersStatus();
+  const { setDone, retryPartners } = useActions();
   const current = happeningNow(tasks, now);
   const next = upNext(tasks, now);
 
@@ -124,7 +126,13 @@ function HomeMain() {
               See all
             </Link>
           </div>
-          {partners.length === 0 && (
+          <LoadNote
+            status={partnersStatus}
+            loading="Loading your partners…"
+            error="Couldn't load your partners."
+            onRetry={retryPartners}
+          />
+          {partnersStatus === "ready" && partners.length === 0 && (
             <p className="text-14 text-muted">
               No partners yet.{" "}
               <Link href="/friends" className="font-medium text-accent">

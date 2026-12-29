@@ -53,6 +53,11 @@ export function checkNewPassword(password: string): string | null {
   return password.length < MIN_PASSWORD ? `Password needs at least ${MIN_PASSWORD} characters.` : null;
 }
 
+/** False for people who only sign in with Google: they have no password to type. */
+export function hasPassword(user: { identities?: { provider: string }[] | null }): boolean {
+  return user.identities?.some((i) => i.provider === "email") ?? false;
+}
+
 /** Only same-site paths like "/calendar" are allowed as a place to return to. */
 export function safeNext(next: string | null | undefined): string {
   if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return "/";

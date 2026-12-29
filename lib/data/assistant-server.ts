@@ -5,7 +5,6 @@ import "server-only";
  * (lib/ai), and saves the reply. Tasks are read as the user, so RLS applies. The AI tables are
  * written with the secret key, because the app itself isn't allowed to write them.
  */
-import { createClient } from "@supabase/supabase-js";
 import { answer } from "@/lib/ai/assistant";
 import { checkChanges, type Change, type OwnTask } from "@/lib/ai/check";
 import { freeTime, freeTimeReply, type Hours } from "@/lib/ai/free-time";
@@ -13,10 +12,11 @@ import { habitSummary } from "@/lib/ai/habits";
 import { AiBusyError, chatWithTools } from "@/lib/ai/provider";
 import { addDaysTo, startOfDate, toLocal } from "@/lib/ai/zoned";
 import { FIND_FREE_TIME, type MessageRow } from "./chat";
-import type { Database, Json } from "./db";
+import type { Json } from "./db";
 import { NO_CATEGORY, type CategoryRow, type ProfileRow } from "./rows";
 import { planSuggestion, type PlanRequest } from "./suggestion-plans";
 import { AHEAD_DAYS } from "./suggestions";
+import { adminClient } from "./supabase/admin";
 import { serverClient } from "./supabase/server";
 
 /** Messages to the AI per person per day (UTC). The free plan's 100 requests a day are shared by everyone. */
@@ -43,12 +43,6 @@ export async function session(): Promise<Session | null> {
   const { data } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub;
   return userId ? { supabase, userId } : null;
-}
-
-function adminClient() {
-  return createClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
 }
 
 function must<T>(res: { data: T | null; error: { message: string } | null }): T {

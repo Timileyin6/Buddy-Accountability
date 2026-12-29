@@ -192,3 +192,19 @@ where they disagree. Items marked *(default)* were filled in by Claude Code. Cha
 - **"Add buffers"** turns on "Add buffer between tasks". That buffer only follows tasks longer than an hour,
   so for shorter ones, or when it is already on, the button is "Plan more time".
 - **New accounts** see zeros and one grey line where categories and suggestions will be *(default)*.
+
+## Settings and finishing touches (Phase 14, 2026-12-29)
+- **Rows open a sheet** (phone) or centred dialog (desktop), in the app's existing style: the designs draw
+  only the rows. Lists save as you pick; name, email, password and working hours have a Save button.
+- **"Friends can see" is for new partners only**; the sheet says so. A current partner is changed from their page.
+- **Changing the email works straight away**, without a link, while "Confirm email" is off in Supabase. The new
+  email is typed twice and the password is checked. **When "Confirm email" is turned on before going live**, the
+  app notices by itself and Supabase sends a link instead: nothing changes until it is tapped.
+- **Google-only accounts** have no password: their email and password can't be changed in Buddy.
+- **Delete account** asks for the password (Google-only: the account's email), checked on the server. It deletes
+  every row the person owns. In friends' old notifications their name becomes "Someone".
+- **Download my data** is one JSON file. Left out: partners' names, ids and tasks (so also the text of cheers,
+  nudges and "accepted your invite"), push keys, and internal counters (AI messages per day, reminders sent).
+- **Loading** shows grey shapes. **Couldn't load** says so with "Try again", and never looks like an empty
+  planner, no partners or a free day. **No notifications**: "You're all caught up".
+- Crashes and wrong addresses have Buddy-style pages with a way back to Home.

@@ -19,7 +19,7 @@
  */
 import { addDays, format, startOfDay } from "date-fns";
 import { monthKeys, monthRuns } from "./calendar";
-import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { OccurrenceRow } from "./db";
 import * as assistant from "./assistant";
 import { toChatMessages } from "./chat";
@@ -45,6 +45,7 @@ import { nextFreeSlot, QUICK_START } from "./schedule";
 import type { PlanRequest } from "./suggestion-plans";
 import { HISTORY_DAYS, type FocusTotals } from "./suggestions";
 import { planAdd, planDelete, planEdit, planExtend, planSetDone, ruleColumns, sameRule, type Write } from "./task-plans";
+import { downloadMyData } from "./account";
 import * as db from "./tasks";
 import type { SessionRow } from "@/lib/utils/focus-session";
 import type {
@@ -63,10 +64,14 @@ import type {
 } from "./types";
 
 type Status = "loading" | "ready" | "signed-out" | "error";
+/** Something loaded separately from the tasks (partners, notifications, the chat, more months). */
+export type LoadStatus = "loading" | "ready" | "error";
 
 type State = {
   status: Status;
   userId: string | null;
+  /** False for people who only sign in with Google */
+  hasPassword: boolean;
   settings: Settings;
   categories: Category[];
   /** Task rows by id, with their steps */
@@ -75,6 +80,8 @@ type State = {
   occs: OccurrenceRow[];
   /** Months ("2026-12") whose tasks are in `occs` */
   months: string[];
+  /** Months that couldn't be loaded (Try again loads them) */
+  failedMonths: string[];
   /** Saves still running; the tasks are reloaded when the last one finishes */
   pending: number;
   /** Focus session saves still running (they change no tasks, so nothing is reloaded after) */
@@ -88,7 +95,7 @@ type State = {
 
   /** Partners (Phase 10) */
   partners: Partner[];
-  partnersStatus: "loading" | "ready" | "error";
+  partnersStatus: LoadStatus;
   activity: ActivityRow[];
   /** Your invite code, once loaded */
   inviteCode: string | null;
@@ -97,11 +104,13 @@ type State = {
 
   /** Notifications (Phase 11), as stored */
   notifications: NotificationRow[];
+  notificationsStatus: LoadStatus;
   /** Notification saves still running */
   notificationsPending: number;
 
   /** The planning assistant's conversation (Phase 12) */
   chat: ChatMessage[];
+  chatStatus: LoadStatus;
   /** Waiting for the assistant's answer */
   chatWaiting: boolean;
   /** The message whose Keep or Undo is being saved */
@@ -111,11 +120,13 @@ type State = {
 const initialState: State = {
   status: "loading",
   userId: null,
+  hasPassword: true,
   settings: DEFAULT_SETTINGS,
   categories: [],
   rows: {},
   occs: [],
   months: [],
+  failedMonths: [],
   pending: 0,
   focusPending: 0,
   error: null,
@@ -127,8 +138,10 @@ const initialState: State = {
   inviteCode: null,
   partnersPending: 0,
   notifications: [],
+  notificationsStatus: "loading",
   notificationsPending: 0,
   chat: [],
+  chatStatus: "loading",
   chatWaiting: false,
   deciding: null,
 };
@@ -205,10 +218,19 @@ function createStore() {
     return { rows: parts.at(-1)?.rows ?? {}, occs: mergeOccs(...parts.map((p) => p.occs)) };
   }
 
+  /**
+   * Changes made so far. A full load that started before a change was made may have read the old
+   * value, so it isn't shown: everything is loaded again once the saves are done (`accountStale`).
+   */
+  let changes = 0;
+  let accountStale = false;
+
   const loadAll = () => serial(() => loadAllNow());
 
-  /** Loads everything; a failed load is tried twice more (a weak connection often recovers). */
+  /** Loads everything; a failed load is tried once more (Supabase already repeats reads by itself). */
   async function loadAllNow(attempt = 1): Promise<void> {
+    const before = changes;
+    accountStale = false;
     try {
       const account = await db.loadAccount();
       if (!account) return set((s) => ({ ...s, status: "signed-out" }));
@@ -223,10 +245,16 @@ function createStore() {
       }
       firstMonths().forEach((m) => loadedMonths.add(m));
       const tasks = await fetchLoaded(account.userId);
+      if (changes !== before) {
+        if (state.pending === 0) return loadAllNow();
+        accountStale = true; // the last save to finish loads everything
+        return;
+      }
       set((s) => ({
         ...s,
         status: "ready",
         userId: account.userId,
+        hasPassword: account.hasPassword,
         settings: settingsFromProfile(account.profile),
         categories: account.categories.map((c) => ({ id: c.id, name: c.name, color: c.color })),
         rows: tasks.rows,
@@ -238,13 +266,20 @@ function createStore() {
       void loadChatNow();
       void startPush(account.userId);
     } catch (e) {
-      if (attempt < 3) {
+      if (attempt < 2) {
         await new Promise((r) => setTimeout(r, 1000 * attempt));
         return loadAllNow(attempt + 1);
       }
-      set((s) => ({ ...s, status: "error" }));
-      fail(e);
+      // First load: the whole page says so, with Try again (AppShell). Later: keep what is on
+      // screen and show the message.
+      if (state.status === "ready") fail(e);
+      else set((s) => ({ ...s, status: "error" }));
     }
+  }
+
+  function retryAll() {
+    set((s) => ({ ...s, status: "loading", error: null }));
+    void loadAll();
   }
 
   /* ----- Partners ----- */
@@ -280,8 +315,8 @@ function createStore() {
         set((s) => ({ ...s, partners, activity, inviteCode, partnersStatus: "ready" }));
         live?.setPartners(partners.map((p) => p.id));
       } catch (e) {
-        set((s) => ({ ...s, partnersStatus: s.partnersStatus === "ready" ? "ready" : "error" }));
-        fail(e);
+        if (state.partnersStatus === "ready") fail(e);
+        else set((s) => ({ ...s, partnersStatus: "error" }));
       }
     });
     partnerLoads = run.catch(() => {});
@@ -294,9 +329,10 @@ function createStore() {
     try {
       const saved = toChatMessages(await assistant.loadChat(), new Date());
       // Messages sent while this was loading stay, after the saved ones.
-      set((s) => ({ ...s, chat: addMessages(saved, s.chat) }));
+      set((s) => ({ ...s, chat: addMessages(saved, s.chat), chatStatus: "ready" }));
     } catch (e) {
-      fail(e);
+      console.error(e);
+      set((s) => ({ ...s, chatStatus: "error" }));
     }
   }
 
@@ -343,9 +379,10 @@ function createStore() {
     try {
       const rows = await notificationsDb.loadNotifications();
       // A save that started while loading loads again when it ends.
-      if (state.notificationsPending === 0) set((s) => ({ ...s, notifications: rows }));
+      if (state.notificationsPending === 0) set((s) => ({ ...s, notifications: rows, notificationsStatus: "ready" }));
     } catch (e) {
-      fail(e);
+      if (state.notificationsStatus === "ready") fail(e);
+      else set((s) => ({ ...s, notificationsStatus: "error" }));
     }
   }
 
@@ -376,12 +413,17 @@ function createStore() {
     reloadTimer = setTimeout(() => void loadPartnersNow(), 400);
   }
 
+  /** Partner saves, one at a time in the order tapped (+1, Undo, +1 must not arrive as Undo, +1, +1). */
+  let partnerQueue: Promise<unknown> = Promise.resolve();
+
   /** Shows a partner change at once, saves it, then loads partners again (which undoes it if it failed). */
   async function partnerChange(optimistic: (s: State) => State, save: () => Promise<void>): Promise<boolean> {
     set((s) => ({ ...optimistic(s), partnersPending: s.partnersPending + 1, error: null }));
     let ok = true;
+    const run = partnerQueue.then(save);
+    partnerQueue = run.catch(() => {});
     try {
-      await save();
+      await run;
     } catch (e) {
       ok = false;
       fail(e);
@@ -405,6 +447,10 @@ function createStore() {
         // A save that started while loading reloads again when it ends.
         if (state.pending === 0) set((s) => ({ ...s, rows: tasks.rows, occs: tasks.occs, months: [...loadedMonths] }));
       } catch (e) {
+        // Months only just asked for never arrived: their page offers Try again.
+        const missing = [...loadedMonths].filter((m) => !state.months.includes(m));
+        missing.forEach((m) => loadedMonths.delete(m));
+        set((s) => ({ ...s, failedMonths: [...s.failedMonths, ...missing] }));
         fail(e);
       }
     });
@@ -416,6 +462,7 @@ function createStore() {
       if (!userId) return;
       const missing = monthKeys(from, to).filter((m) => !loadedMonths.has(m));
       if (missing.length === 0) return;
+      set((s) => ({ ...s, failedMonths: s.failedMonths.filter((m) => !missing.includes(m)) }));
       // Marked first, so the reload after a save that is running now includes them.
       missing.forEach((m) => loadedMonths.add(m));
       try {
@@ -425,7 +472,8 @@ function createStore() {
         set((s) => ({ ...s, rows: parts.at(-1)?.rows ?? s.rows, occs: mergeOccs(s.occs, ...parts.map((p) => p.occs)), months: [...loadedMonths] }));
       } catch (e) {
         missing.forEach((m) => loadedMonths.delete(m));
-        fail(e);
+        console.error(e);
+        set((s) => ({ ...s, failedMonths: [...s.failedMonths, ...missing] }));
       }
     });
 
@@ -439,19 +487,19 @@ function createStore() {
   let focusQueue: Promise<unknown> = Promise.resolve();
 
   async function change(optimistic: (s: State) => State, save: () => Promise<void>, reload: "tasks" | "all" = "tasks") {
+    changes += 1;
     set((s) => ({ ...optimistic(s), pending: s.pending + 1, error: null }));
-    let failed = false;
     const run = queue.then(save);
     queue = run.catch(() => {});
     try {
       await run;
     } catch (e) {
-      failed = true;
+      if (reload === "all") accountStale = true;
       fail(e);
     }
     set((s) => ({ ...s, pending: s.pending - 1 }));
     if (state.pending > 0) return;
-    if (reload === "all" && failed) await loadAll();
+    if (accountStale) await loadAll();
     else await reloadTasks();
   }
 
@@ -647,6 +695,38 @@ function createStore() {
         () => db.saveProfile(userId, profilePatch(patch)),
         "all",
       );
+    },
+
+    /** After Supabase changed the sign-in email (lib/data/account.ts). */
+    emailChanged: (email: string) => set((s) => ({ ...s, settings: { ...s.settings, email } })),
+
+    /** Settings → Download my data. Resolves false (with a message shown) when it didn't work. */
+    async downloadData(): Promise<boolean> {
+      const { userId } = state;
+      if (!userId) return false;
+      set((s) => ({ ...s, error: null }));
+      try {
+        await downloadMyData(userId);
+        return true;
+      } catch (e) {
+        fail(e);
+        return false;
+      }
+    },
+
+    /* "Try again" buttons */
+    retryAll,
+    retryPartners() {
+      set((s) => ({ ...s, partnersStatus: "loading" }));
+      void loadPartnersNow();
+    },
+    retryNotifications() {
+      set((s) => ({ ...s, notificationsStatus: "loading" }));
+      void loadNotificationsNow();
+    },
+    retryChat() {
+      set((s) => ({ ...s, chatStatus: "loading" }));
+      void loadChatNow();
     },
 
     dismissError: () => set((s) => ({ ...s, error: null })),
@@ -877,9 +957,14 @@ export function useNow(): Date {
   return useSyncExternalStore(subscribeClock, () => clockNow, () => SERVER_NOW);
 }
 
-/** False until the signed-in user's data has loaded (or failed to). */
-export function useDataReady(): boolean {
-  return useStoreState((s) => s.status !== "loading");
+/** Whether the signed-in user's data has loaded. AppShell shows the loading and error pages. */
+export function useDataStatus(): Status {
+  return useStoreState((s) => s.status);
+}
+
+/** False for people who only sign in with Google. */
+export function useHasPassword(): boolean {
+  return useStoreState((s) => s.hasPassword);
 }
 
 export function useActions() {
@@ -933,18 +1018,24 @@ const NONE: TaskView[] = [];
 
 /**
  * Makes sure the tasks of [from, to) are loaded (the calendar passes the days it shows).
- * Months already loaded aren't loaded again; null loads nothing. True once they are all there.
+ * Months already loaded aren't loaded again; null loads nothing. `retry` tries failed ones again.
  */
-export function useLoadRange(range: { from: Date; to: Date } | null): boolean {
+export function useLoadRange(range: { from: Date; to: Date } | null): { status: LoadStatus; retry: () => void } {
   const store = useStore();
   const ready = useStoreState((s) => s.status === "ready");
   const from = range?.from.getTime();
   const to = range?.to.getTime();
+  const load = useCallback(() => {
+    if (from !== undefined && to !== undefined) void store.ensureRange(new Date(from), new Date(to));
+  }, [store, from, to]);
   useEffect(() => {
-    if (ready && from !== undefined && to !== undefined) void store.ensureRange(new Date(from), new Date(to));
-  }, [store, ready, from, to]);
+    if (ready) load();
+  }, [ready, load]);
   const months = useStoreState((s) => s.months);
-  return !range || monthKeys(range.from, range.to).every((m) => months.includes(m));
+  const failed = useStoreState((s) => s.failedMonths);
+  const wanted = range ? monthKeys(range.from, range.to) : [];
+  const status = wanted.every((m) => months.includes(m)) ? "ready" : wanted.some((m) => failed.includes(m)) ? "error" : "loading";
+  return { status, retry: load };
 }
 
 /**
@@ -983,20 +1074,30 @@ export function useHiddenCategories(): string[] {
   return useStoreState((s) => s.hiddenCategories);
 }
 
+/** Loads the day a task's key names, if it isn't loaded yet. */
+export function useTaskLoad(key: string): ReturnType<typeof useLoadRange> {
+  const { date } = parseOccurrenceKey(key);
+  const day = date ? new Date(`${date}T00:00:00`) : null;
+  return useLoadRange(day && !isNaN(day.getTime()) ? { from: day, to: addDays(day, 1) } : null);
+}
+
 /**
  * One occurrence by its key (`<task id>_<yyyy-MM-dd>`), or a plain task id (its next time).
  * `undefined` while loading or saving (so a page never flashes "not here"), `null` if it doesn't exist.
+ * A day outside the months already loaded (a link to a far date) is loaded first.
  */
 export function useTask(key: string): TaskView | null | undefined {
   const all = useTasks();
-  const busy = useStoreState((s) => s.status === "loading" || s.pending > 0);
+  const busy = useStoreState((s) => s.status !== "ready" || s.pending > 0);
   const now = useNow();
   const { taskId, date } = parseOccurrenceKey(key);
+  // A day that couldn't be loaded isn't "not here": the page shows useTaskLoad's Try again.
+  const { status } = useTaskLoad(key);
   const found = date
     ? all.find((t) => t.id === key)
     : (all.find((t) => t.taskId === taskId && t.end >= now) ?? all.findLast((t) => t.taskId === taskId));
   if (found) return found;
-  return busy ? undefined : null;
+  return busy || status !== "ready" ? undefined : null;
 }
 
 export function useSettings(): Settings {
@@ -1007,9 +1108,17 @@ export function usePartners(): Partner[] {
   return useStoreState((s) => s.partners);
 }
 
-/** False until partners have loaded (or failed to), so Friends never flashes its empty state. */
-export function usePartnersReady(): boolean {
-  return useStoreState((s) => s.partnersStatus !== "loading");
+/** Partners load after the tasks: Friends shows its empty state only once this is "ready". */
+export function usePartnersStatus(): LoadStatus {
+  return useStoreState((s) => s.partnersStatus);
+}
+
+export function useNotificationsStatus(): LoadStatus {
+  return useStoreState((s) => s.notificationsStatus);
+}
+
+export function useChatStatus(): LoadStatus {
+  return useStoreState((s) => s.chatStatus);
 }
 
 /** The Recent activity lines (desktop Friends). */

@@ -7,7 +7,7 @@ import { hoursLabel } from "@/lib/data/format";
 import { useSettings } from "@/lib/data/store";
 import type { StatsRange } from "@/lib/data/types";
 import { cn } from "@/lib/utils/cn";
-import { NO_SUGGESTIONS_YET, NO_TIME_YET, ProfileNote, SuggestionTile, useStats, type ProfileData } from "./ProfileParts";
+import { NO_SUGGESTIONS_YET, NO_TIME_YET, ProfileNote, StatsNote, SuggestionTile, useStats, type ProfileData } from "./ProfileParts";
 
 /** The chart: 6 hours = 140px, as in the design. More than 6 hours in a column shrinks them all to fit. */
 const CHART_PX = 140;
@@ -23,7 +23,7 @@ const daysLabel = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 export function ProfileDesktop({ streak, suggestions }: ProfileData) {
   const settings = useSettings();
   const [range, setRange] = useState<StatsRange>("week");
-  const stats = useStats(range);
+  const { stats, load } = useStats(range);
   const top = Math.max(CHART_HOURS, ...(stats?.chart.flatMap((c) => [c.planned, c.done]) ?? []));
   const px = (hours: number) => Math.round((hours / top) * CHART_PX);
 
@@ -56,6 +56,7 @@ export function ProfileDesktop({ streak, suggestions }: ProfileData) {
           </Button>
         </div>
 
+        <StatsNote {...load} />
         <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3.5">
           <StatTile
             size="desktop"

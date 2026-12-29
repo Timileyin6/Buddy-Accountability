@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ChatBubble, Chip, IconButton, SendIcon, TextField } from "@/components/ui";
+import { ChatBubble, Chip, IconButton, LoadNote, SendIcon, TextField } from "@/components/ui";
 import { FIND_FREE_TIME, MAX_MESSAGE } from "@/lib/data/chat";
-import { useActions, useChat, useChatWaiting, useDeciding, useLastKept } from "@/lib/data/store";
+import { useActions, useChat, useChatStatus, useChatWaiting, useDeciding, useLastKept } from "@/lib/data/store";
 
 /**
  * The planning assistant conversation: messages with Keep / Undo under each proposal,
@@ -13,7 +13,8 @@ export function ChatMessages({ surface }: { surface: "phone" | "desktop" }) {
   const chat = useChat();
   const waiting = useChatWaiting();
   const deciding = useDeciding();
-  const { keepProposal, undoProposal } = useActions();
+  const status = useChatStatus();
+  const { keepProposal, undoProposal, retryChat } = useActions();
   const end = useRef<HTMLDivElement>(null);
   // Show the newest message, when the chat opens and when one is added.
   useEffect(() => {
@@ -21,7 +22,13 @@ export function ChatMessages({ surface }: { surface: "phone" | "desktop" }) {
   }, [chat.length, waiting]);
   return (
     <>
-      {chat.length === 0 && !waiting && (
+      <LoadNote
+        status={status}
+        loading="Loading your chat…"
+        error="Couldn't load your earlier messages."
+        onRetry={retryChat}
+      />
+      {status === "ready" && chat.length === 0 && !waiting && (
         <ChatBubble from="assistant" surface={surface}>
           Tell me what you need to get done and I&apos;ll suggest times for it.
         </ChatBubble>

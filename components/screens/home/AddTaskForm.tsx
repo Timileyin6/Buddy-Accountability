@@ -1,15 +1,44 @@
 "use client";
 
-import { addMonths, addYears } from "date-fns";
+import { addYears } from "date-fns";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Button, Chip, ColorSwatchPicker, TextArea, TextField, TimeField } from "@/components/ui";
+import {
+  Button,
+  Chip,
+  ColorSwatchPicker,
+  DateField,
+  TextArea,
+  TextField,
+  TimeField,
+} from "@/components/ui";
 import { ScopeChoice } from "@/components/screens/task/ScopeChoice";
-import { endsBeforeStart, isoDay, parseIsoDay, parseShortDate, parseTimeRange, rangeLabel, shortDate } from "@/lib/data/format";
+import {
+  endsBeforeStart,
+  isoDay,
+  parseDateField,
+  parseIsoDay,
+  parseShortDate,
+  parseTimeRange,
+  rangeLabel,
+  shortDate,
+} from "@/lib/data/format";
 import { nextFreeSlot } from "@/lib/data/schedule";
-import { useActions, useCategories, useNow, useSettings, useTasks } from "@/lib/data/store";
+import {
+  useActions,
+  useCategories,
+  useNow,
+  useSettings,
+  useTasks,
+} from "@/lib/data/store";
 import { isoWeekday, onlyTimeChanged } from "@/lib/data/task-plans";
-import type { EditScope, Repeat, RepeatRule, TaskEdit, TaskView } from "@/lib/data/types";
+import type {
+  EditScope,
+  Repeat,
+  RepeatRule,
+  TaskEdit,
+  TaskView,
+} from "@/lib/data/types";
 
 const REPEATS: [Repeat, string][] = [
   ["none", "Never"],
@@ -19,13 +48,12 @@ const REPEATS: [Repeat, string][] = [
   ["monthly", "Monthly"],
 ];
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const NO_REPEAT: RepeatRule = { freq: "none", interval: 1, days: [], until: null };
-
-/** The Date field has no year: "4 Jan" typed in December means next January. */
-function nearestDate(text: string, ref: Date): Date | null {
-  const d = parseShortDate(text, ref);
-  return d && d < addMonths(ref, -6) ? addYears(d, 1) : d;
-}
+const NO_REPEAT: RepeatRule = {
+  freq: "none",
+  interval: 1,
+  days: [],
+  until: null,
+};
 
 /**
  * The fields of "New task": name, date, time, colour (= category), Save.
@@ -53,15 +81,26 @@ export function AddTaskForm({
   const { addTask, updateTask } = useActions();
 
   const [initial] = useState(() => {
-    if (task) return { date: shortDate(task.start), time: rangeLabel(task.start, task.end) };
+    if (task)
+      return {
+        date: shortDate(task.start),
+        time: rangeLabel(task.start, task.end),
+      };
     const base = day ?? now;
-    const slot = nextFreeSlot(tasks, base, settings.defaultTaskMinutes, settings.autoBuffer);
+    const slot = nextFreeSlot(
+      tasks,
+      base,
+      settings.defaultTaskMinutes,
+      settings.autoBuffer,
+    );
     return { date: shortDate(base), time: rangeLabel(slot.start, slot.end) };
   });
   const [title, setTitle] = useState(task?.title ?? "");
   const [date, setDate] = useState(initial.date);
   const [time, setTime] = useState(initial.time);
-  const [categoryId, setCategoryId] = useState(task?.categoryId ?? categories[0]?.id ?? "");
+  const [categoryId, setCategoryId] = useState(
+    task?.categoryId ?? categories[0]?.id ?? "",
+  );
   const [notes, setNotes] = useState(task?.notes ?? "");
   const [rule, setRule] = useState<RepeatRule>(task?.rule ?? NO_REPEAT);
   const [until, setUntil] = useState(() => {
@@ -69,24 +108,31 @@ export function AddTaskForm({
     return d ? shortDate(d) : "";
   });
   const [error, setError] = useState<string | null>(null);
+  /** Which picker is open under the Date and Time fields; only one at a time. */
+  const [picker, setPicker] = useState<"date" | "time" | null>(null);
   /** A checked edit of a repeating task, waiting for "This one / This and future / All". */
   const [pending, setPending] = useState<TaskEdit | null>(null);
 
   /** Reads the fields; null (and an error shown) if something can't be read. */
   function read(): TaskEdit | null {
     const ref = task?.start ?? now;
-    const d = nearestDate(date, ref);
+    const d = parseDateField(date, ref);
     const range = d && parseTimeRange(time, d);
     if (!title.trim()) return fail("Give the task a name.");
     if (!d) return fail("Write the date like Mon, 14 Dec.");
     if (!range) {
-      return fail(endsBeforeStart(time) ? "The end time must be after the start time." : "Write the time like 3:00 – 4:00 PM.");
+      return fail(
+        endsBeforeStart(time)
+          ? "The end time must be after the start time."
+          : "Write the time like 3:00 – 4:00 PM.",
+      );
     }
     let end: string | null = null;
     if (rule.freq !== "none" && until.trim()) {
       let u = parseShortDate(until, range.start);
       if (u && u < d) u = addYears(u, 1);
-      if (!u) return fail("Write the end date like Mon, 14 Dec, or leave it empty.");
+      if (!u)
+        return fail("Write the end date like Mon, 14 Dec, or leave it empty.");
       end = isoDay(u);
     }
     return {
@@ -135,10 +181,28 @@ export function AddTaskForm({
 
   return (
     <form onSubmit={save} className="flex flex-col gap-4.5" noValidate>
-      <TextField label="Task name" placeholder="e.g. Write chapter 2" value={title} onChange={(e) => setTitle(e.target.value)} />
+      <TextField
+        label="Task name"
+        placeholder="e.g. Write chapter 2"
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+      />
       <div className="grid grid-cols-2 gap-3">
-        <TextField label="Date" value={date} onChange={(e) => setDate(e.target.value)} />
-        <TimeField label="Time" value={time} onChange={setTime} />
+        <DateField
+          label="Date"
+          value={date}
+          onChange={setDate}
+          today={task?.start ?? now}
+          open={picker === "date"}
+          onOpenChange={(open) => setPicker(open ? "date" : null)}
+        />
+        <TimeField
+          label="Time"
+          value={time}
+          onChange={setTime}
+          open={picker === "time"}
+          onOpenChange={(open) => setPicker(open ? "time" : null)}
+        />
       </div>
       <div className="flex flex-col gap-2.5">
         <span className="text-12 font-medium text-muted">Colour</span>
@@ -147,7 +211,11 @@ export function AddTaskForm({
           colors={categories.map((c) => c.color)}
           names={categories.map((c) => c.name)}
           value={color}
-          onChange={(hex) => setCategoryId(categories.find((c) => c.color === hex)?.id ?? categoryId)}
+          onChange={(hex) =>
+            setCategoryId(
+              categories.find((c) => c.color === hex)?.id ?? categoryId,
+            )
+          }
           onCustom={() => {
             onDone();
             router.push("/settings/colours");
@@ -156,8 +224,19 @@ export function AddTaskForm({
       </div>
       {task && (
         <>
-          <RepeatFields rule={rule} onChange={setRule} until={until} onUntil={setUntil} start={task.start} />
-          <TextArea label="Notes" placeholder="Anything to remember" value={notes} onChange={(e) => setNotes(e.target.value)} />
+          <RepeatFields
+            rule={rule}
+            onChange={setRule}
+            until={until}
+            onUntil={setUntil}
+            start={task.start}
+          />
+          <TextArea
+            label="Notes"
+            placeholder="Anything to remember"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+          />
         </>
       )}
       {error && (
@@ -168,7 +247,14 @@ export function AddTaskForm({
       {/* The desktop dialog has Cancel beside Save; the phone sheet has only Save. */}
       <div className="flex gap-2.5 lg:mt-1">
         <div className="hidden lg:flex">
-          <Button variant="outline" size={52} textSize={14} weight="medium" padding="px-5.5" onClick={onDone}>
+          <Button
+            variant="outline"
+            size={52}
+            textSize={14}
+            weight="medium"
+            padding="px-5.5"
+            onClick={onDone}
+          >
             Cancel
           </Button>
         </div>
@@ -200,11 +286,18 @@ function RepeatFields({
       ...rule,
       freq,
       interval: 1,
-      days: freq === "weekly" ? (rule.days.length ? rule.days : [isoWeekday(start)]) : [],
+      days:
+        freq === "weekly"
+          ? rule.days.length
+            ? rule.days
+            : [isoWeekday(start)]
+          : [],
     });
   }
   function toggleDay(d: number) {
-    const days = rule.days.includes(d) ? rule.days.filter((x) => x !== d) : [...rule.days, d];
+    const days = rule.days.includes(d)
+      ? rule.days.filter((x) => x !== d)
+      : [...rule.days, d];
     if (days.length) onChange({ ...rule, days });
   }
 
@@ -213,23 +306,43 @@ function RepeatFields({
       <span className="text-12 font-medium text-muted">Repeats</span>
       <div role="group" aria-label="Repeats" className="flex flex-wrap gap-2">
         {REPEATS.map(([value, label]) => (
-          <Chip key={value} selected={rule.freq === value} onClick={() => pick(value)}>
+          <Chip
+            key={value}
+            selected={rule.freq === value}
+            onClick={() => pick(value)}
+          >
             {label}
           </Chip>
         ))}
       </div>
       {rule.freq === "weekly" && (
         <>
-          <div role="group" aria-label="On these days" className="flex flex-wrap gap-2">
+          <div
+            role="group"
+            aria-label="On these days"
+            className="flex flex-wrap gap-2"
+          >
             {DAYS.map((label, i) => (
-              <Chip key={label} selected={rule.days.includes(i + 1)} onClick={() => toggleDay(i + 1)}>
+              <Chip
+                key={label}
+                selected={rule.days.includes(i + 1)}
+                onClick={() => toggleDay(i + 1)}
+              >
                 {label}
               </Chip>
             ))}
           </div>
-          <div role="group" aria-label="How often" className="flex flex-wrap gap-2">
+          <div
+            role="group"
+            aria-label="How often"
+            className="flex flex-wrap gap-2"
+          >
             {[1, 2, 3, 4].map((n) => (
-              <Chip key={n} selected={rule.interval === n} onClick={() => onChange({ ...rule, interval: n })}>
+              <Chip
+                key={n}
+                selected={rule.interval === n}
+                onClick={() => onChange({ ...rule, interval: n })}
+              >
                 {n === 1 ? "Every week" : `Every ${n} weeks`}
               </Chip>
             ))}
@@ -237,7 +350,12 @@ function RepeatFields({
         </>
       )}
       {rule.freq !== "none" && (
-        <TextField label="Ends (optional)" placeholder="e.g. Fri, 30 Apr" value={until} onChange={(e) => onUntil(e.target.value)} />
+        <TextField
+          label="Ends (optional)"
+          placeholder="e.g. Fri, 30 Apr"
+          value={until}
+          onChange={(e) => onUntil(e.target.value)}
+        />
       )}
     </div>
   );

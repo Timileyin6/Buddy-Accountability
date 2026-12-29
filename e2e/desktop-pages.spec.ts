@@ -108,7 +108,7 @@ test.describe("with the design's tasks", () => {
     await expect(page.getByText("2 of 7 done")).toBeVisible();
     await page.getByRole("button", { name: "Add a task to this day" }).click();
     const dialog = page.getByRole("dialog", { name: "New task" });
-    await expect(dialog.getByLabel("Date")).toHaveValue("Mon, 14 Dec");
+    await expect(dialog.getByRole("button", { name: /^Date / })).toHaveAccessibleName("Date Mon, 14 Dec");
   });
 
   test("Task details: side panel over Home; Esc closes Edit first, then the panel", async ({ page, seededUser }) => {

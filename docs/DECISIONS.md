@@ -130,11 +130,15 @@ where they disagree. Items marked *(default)* were filled in by Claude Code. Cha
   to the Home Screen (iOS 16.4+). Signing out stops pushes to that device.
 - The sentence for every notification is written in one place, the database (`payload.text`).
 
-## Time wheel (2026-12-29)
+## Date and time wheels (2026-12-29)
 - **Add task "Time" opens a time wheel** (owner's request, from a picture of a phone clock wheel).
   Tapping the field opens hour and minute wheels under it, with **Starts / Ends** tabs, AM / PM and
   a keyboard button that switches to typing "3:00 – 4:00 PM"; a clock button switches back.
 - Moving the start keeps the task's length. The wheels loop (59 → 00) and leave the hour alone.
+- **"Date" opens a matching wheel**: day, month and year (last year to five years ahead). The field
+  still shows "Mon, 14 Dec", and adds the year only when it isn't the obvious one ("Wed, 28 Feb 2029").
+  A typed date without a year more than six months back means next year.
+- Only one wheel is open at a time. Both are kept small (100px wheels) at the owner's request.
 - **Buddy's own colours**, not the picture's lavender: light grey panel, white wheels, black
   selected AM / PM and tab.
 - An end before the start shows "The end time must be after the start time."

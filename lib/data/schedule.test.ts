@@ -85,6 +85,18 @@ describe("Add task fields", () => {
     expect(endsBeforeStart("3 – 4 PM")).toBe(false);
     expect(endsBeforeStart("later")).toBe(false);
   });
+  it("reads the Date field with or without a year", async () => {
+    const { dateFieldLabel, parseDateField } = await import("./format");
+    const ref = new Date(2026, 11, 14);
+    expect(parseDateField("Tue, 15 Dec", ref)).toEqual(new Date(2026, 11, 15));
+    expect(parseDateField("4 Jan", ref)).toEqual(new Date(2027, 0, 4));
+    expect(parseDateField("Sat, 31 Jan 2026", ref)).toEqual(new Date(2026, 0, 31));
+    expect(parseDateField("31 Feb", ref)).toBeNull();
+    expect(dateFieldLabel(new Date(2026, 11, 15), ref)).toBe("Tue, 15 Dec");
+    expect(dateFieldLabel(new Date(2027, 0, 4), ref)).toBe("Mon, 4 Jan");
+    expect(dateFieldLabel(new Date(2026, 0, 31), ref)).toBe("Sat, 31 Jan 2026");
+    expect(dateFieldLabel(new Date(2029, 1, 28), ref)).toBe("Wed, 28 Feb 2029");
+  });
   it("converts the time wheel's minutes to and from the field's text", async () => {
     const { minuteLabel, minuteRange, minuteRangeLabel } = await import("./format");
     expect(minuteRange("3:00 – 4:00 PM")).toEqual({ start: 900, end: 960 });

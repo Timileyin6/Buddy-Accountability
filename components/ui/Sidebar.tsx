@@ -40,6 +40,7 @@ export function Logo() {
 export function Sidebar({ active, onNewTask, compact, children }: Props) {
   return (
     <aside
+      aria-label="Sidebar"
       className={cn(
         "flex w-58 shrink-0 flex-col border-r border-divider px-4.5 py-7",
         compact ? "gap-6" : "gap-7",

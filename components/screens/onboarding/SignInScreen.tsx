@@ -52,7 +52,7 @@ export function SignInScreen() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-120 flex-col gap-5.5 px-6 pt-6 pb-8">
+    <main className="mx-auto flex min-h-dvh max-w-120 flex-col gap-5.5 px-6 pt-6 pb-8">
       <BackButton fallback="/sign-in" />
       <div className="flex flex-col gap-2">
         <h1 className="text-28 font-semibold tracking-[-0.4px]">{up ? "Create your account" : "Welcome back"}</h1>
@@ -101,7 +101,7 @@ export function SignInScreen() {
           onChange={(e) => setPassword(e.target.value)}
         />
         {!up && (
-          <Link href="/forgot-password" className="self-end text-13 text-secondary">
+          <Link href="/forgot-password" className="tap self-end text-13 text-secondary">
             Forgot password?
           </Link>
         )}
@@ -121,6 +121,6 @@ export function SignInScreen() {
       <Button size={50} variant="outline" fullWidth disabled={busy || !ready} onClick={() => void run(() => signInWithGoogle(next))}>
         Continue with Google
       </Button>
-    </div>
+    </main>
   );
 }

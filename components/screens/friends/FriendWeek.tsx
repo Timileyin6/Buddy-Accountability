@@ -152,7 +152,7 @@ export function SharedGoal({ partner, size = "phone" }: { partner: Partner; size
         ) : (
           <h2 className="text-14 font-semibold">Shared goal · {g.title}</h2>
         )}
-        <button type="button" onClick={() => setEditing(true)} className="text-12 font-medium text-muted" aria-label="Edit shared goal">
+        <button type="button" onClick={() => setEditing(true)} className="tap text-12 font-medium text-muted" aria-label="Edit shared goal">
           Edit
         </button>
       </div>
@@ -330,9 +330,9 @@ export function FriendWeek({ id }: { id: string }) {
   if (!partner) {
     if (load.status !== "ready") return <AppShell tab="friends" load={load} phone={null} desktop={null} />;
     return (
-      <div className="flex h-dvh items-center justify-center p-5">
-        <EmptyState title="This partner isn't here any more" body="They may have been removed." actions={<Button href="/friends" size={46}>Back to Friends</Button>} />
-      </div>
+      <main className="flex h-dvh items-center justify-center p-5">
+        <EmptyState page title="This partner isn't here any more" body="They may have been removed." actions={<Button href="/friends" size={46}>Back to Friends</Button>} />
+      </main>
     );
   }
   // Desktop: the Friends page with this partner chosen (DECISIONS → Missing screens).

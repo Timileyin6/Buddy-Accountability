@@ -45,6 +45,7 @@ export function IconButton(props: AsButton | AsLink) {
   const classes = cn(
     "relative inline-flex shrink-0 items-center justify-center rounded-full disabled:cursor-not-allowed disabled:opacity-40",
     SIZE[size],
+    size < 44 && "tap",
     TONE[tone],
     className,
   );

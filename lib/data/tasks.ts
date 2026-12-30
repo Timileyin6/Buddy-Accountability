@@ -45,10 +45,26 @@ export async function allRows<T>(page: (from: number, to: number) => PromiseLike
 
 export type Account = { userId: string; hasPassword: boolean; profile: ProfileRow; categories: CategoryRow[] };
 
-/** The signed-in user's profile and categories, or null when nobody is signed in. */
-export async function loadAccount(): Promise<Account | null> {
-  const supabase = browserClient();
-  const { data, error } = await supabase.auth.getUser();
+/** The user id in this device's saved session (no request, unless the session must be refreshed). */
+export async function sessionUserId(): Promise<string | null> {
+  const { data } = await browserClient().auth.getSession();
+  return data.session?.user.id ?? null;
+}
+
+const loadProfile = (userId: string) =>
+  Promise.all([
+    browserClient().from("profiles").select("*").eq("id", userId).single(),
+    browserClient().from("categories").select("*").order("position").order("created_at"),
+  ]);
+
+/**
+ * The signed-in user's profile and categories, or null when nobody is signed in.
+ * `sessionUser` (sessionUserId) lets them load while Supabase confirms who is signed in.
+ */
+export async function loadAccount(sessionUser: string | null): Promise<Account | null> {
+  const early = sessionUser ? loadProfile(sessionUser) : null;
+  early?.catch(() => {});
+  const { data, error } = await browserClient().auth.getUser();
   if (!data.user) {
     // No connection (or a server problem) is not the same as being signed out.
     if (error && (error.name === "AuthRetryableFetchError" || !error.status || error.status >= 500) && error.name !== "AuthSessionMissingError") {
@@ -58,10 +74,7 @@ export async function loadAccount(): Promise<Account | null> {
     return null;
   }
   const userId = data.user.id;
-  const [profile, categories] = await Promise.all([
-    supabase.from("profiles").select("*").eq("id", userId).single(),
-    supabase.from("categories").select("*").order("position").order("created_at"),
-  ]);
+  const [profile, categories] = await (early && sessionUser === userId ? early : loadProfile(userId));
   return { userId, hasPassword: hasPassword(data.user), profile: rows(profile), categories: rows(categories) };
 }
 

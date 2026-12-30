@@ -85,8 +85,22 @@ describe("ColorSwatchPicker", () => {
     );
     expect(screen.getByRole("radio", { name: "Blue" }).getAttribute("aria-checked")).toBe("true");
     fireEvent.click(screen.getByRole("radio", { name: "Green" }));
-    expect(onChange).toHaveBeenCalledWith("#22B07D");
+    expect(onChange).toHaveBeenCalledWith("#22B07D", 1);
     expect(screen.getByRole("button", { name: "Custom colour" })).toBeTruthy();
+  });
+  it("tells two swatches of the same colour apart, and moves with the arrow keys", () => {
+    const onChange = vi.fn();
+    render(
+      <ColorSwatchPicker label="Colour" colors={["#4F7CFF", "#4F7CFF"]} names={["Research", "Reading"]} value="#4F7CFF" selectedIndex={0} onChange={onChange} />,
+    );
+    const [first, second] = screen.getAllByRole("radio");
+    expect([first, second].map((r) => r.getAttribute("aria-checked"))).toEqual(["true", "false"]);
+    expect([first.tabIndex, second.tabIndex]).toEqual([0, -1]);
+    fireEvent.click(second);
+    expect(onChange).toHaveBeenLastCalledWith("#4F7CFF", 1);
+    fireEvent.keyDown(second, { key: "ArrowRight" });
+    expect(onChange).toHaveBeenLastCalledWith("#4F7CFF", 0);
+    expect(document.activeElement).toBe(first);
   });
 });
 

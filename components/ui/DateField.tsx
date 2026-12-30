@@ -138,7 +138,7 @@ export function DateField({
                 onChange("");
                 onOpenChange(false);
               }}
-              className="h-9 rounded-10 bg-white text-13 font-medium text-secondary"
+              className="tap h-9 rounded-10 bg-white text-13 font-medium text-secondary"
             >
               {clearLabel}
             </button>

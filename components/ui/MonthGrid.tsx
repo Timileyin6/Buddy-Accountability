@@ -113,7 +113,7 @@ export function MonthGrid({
               <button
                 key={i}
                 type="button"
-                aria-label={`${name} ${d}, ${list.length} ${list.length === 1 ? "task" : "tasks"}`}
+                aria-label={`${name} ${d}, ${list.length} ${list.length === 1 ? "task" : "tasks"}${list.length ? `: ${list.slice(0, 2).map((t) => t.title).join(", ")}` : ""}`}
                 aria-current={isToday ? "date" : undefined}
                 onClick={() => onSelect?.(d)}
                 className={cn(

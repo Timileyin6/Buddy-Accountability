@@ -29,7 +29,7 @@ export function Chip({ variant = "outline", size = "phone", color, selected, onC
         aria-pressed={selected}
         onClick={onClick}
         className={cn(
-          "flex h-10 shrink-0 items-center gap-2 rounded-full px-3.5 text-13 font-medium",
+          "tap flex h-10 shrink-0 items-center gap-2 rounded-full px-3.5 text-13 font-medium",
           selected ? "bg-primary text-white" : "text-primary",
         )}
         style={selected || !color ? undefined : { background: tint(color, "chip") }}
@@ -42,7 +42,7 @@ export function Chip({ variant = "outline", size = "phone", color, selected, onC
   }
   if (variant === "soft") {
     return (
-      <button type="button" onClick={onClick} className="h-9 shrink-0 rounded-full bg-chip px-3 text-13 font-medium">
+      <button type="button" onClick={onClick} className="tap h-9 shrink-0 rounded-full bg-chip px-3 text-13 font-medium">
         {children}
       </button>
     );
@@ -53,7 +53,7 @@ export function Chip({ variant = "outline", size = "phone", color, selected, onC
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        "shrink-0 rounded-full border-[1.5px]",
+        "tap shrink-0 rounded-full border-[1.5px]",
         selected ? "border-primary bg-primary text-white" : "border-border bg-white text-primary",
         size === "desktop" ? "h-8.5 px-3 text-12" : "h-9 px-3.5 text-13",
       )}

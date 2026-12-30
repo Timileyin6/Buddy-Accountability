@@ -66,7 +66,7 @@ function FocusView({ size, task, state, now, endsAt, act }: ViewProps) {
 
   return (
     <div className={cn("flex h-dvh w-full flex-col", desktop ? "relative items-center justify-center" : "px-6 pt-5 pb-8")}>
-      <div className={cn("flex items-center justify-between", desktop && "absolute top-7 right-9 left-9")}>
+      <header className={cn("flex items-center justify-between", desktop && "absolute top-7 right-9 left-9")}>
         {/* Close stops the timer and saves the time focused so far. */}
         <IconButton
           label="Close"
@@ -80,7 +80,7 @@ function FocusView({ size, task, state, now, endsAt, act }: ViewProps) {
           <CloseIcon size={16} />
         </IconButton>
         <CategoryPill name="Notifications paused" color="#22B07D" background="status" large={desktop} />
-      </div>
+      </header>
 
       {state.phase !== "done" ? (
         <main className={cn("flex flex-col items-center justify-center", desktop ? "gap-8.5" : "flex-1 gap-7")}>

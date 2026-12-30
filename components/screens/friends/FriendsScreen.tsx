@@ -122,7 +122,7 @@ function PartnerCard({ partner, open, onToggle }: { partner: Partner; open: bool
           {today.tasks.map((t) => (
             <TaskRow key={t.key} variant="partner" time={t.time} title={t.title} color={t.color} done={t.done} />
           ))}
-          <Link href={`/friends/${partner.id}`} className="mt-0.5 text-13 font-medium text-accent">
+          <Link href={`/friends/${partner.id}`} className="tap mt-0.5 text-13 font-medium text-accent">
             See their full week
           </Link>
           <div className="mt-1.5">

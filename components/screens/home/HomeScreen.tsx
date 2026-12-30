@@ -156,7 +156,7 @@ function HomePhone({ open }: { open: (o: Overlay) => void }) {
         <SectionTitle
           title="Up next"
           right={
-            <Link href="/calendar" className="text-13 text-muted">
+            <Link href="/calendar" className="tap text-13 text-muted">
               See all
             </Link>
           }

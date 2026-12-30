@@ -212,11 +212,8 @@ export function AddTaskForm({
           colors={categories.map((c) => c.color)}
           names={categories.map((c) => c.name)}
           value={color}
-          onChange={(hex) =>
-            setCategoryId(
-              categories.find((c) => c.color === hex)?.id ?? categoryId,
-            )
-          }
+          selectedIndex={categories.findIndex((c) => c.id === categoryId)}
+          onChange={(_, i) => setCategoryId(categories[i].id)}
           onCustom={() => {
             onDone();
             router.push("/settings/colours");

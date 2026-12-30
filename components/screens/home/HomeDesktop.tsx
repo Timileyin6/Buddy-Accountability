@@ -102,7 +102,7 @@ function HomeMain() {
         <section className="flex flex-col gap-3">
           <div className="flex items-baseline justify-between">
             <h2 className="text-18 font-semibold">Up next today</h2>
-            <Link href="/calendar" className="text-13 text-muted">
+            <Link href="/calendar" className="tap text-13 text-muted">
               Open calendar
             </Link>
           </div>
@@ -122,7 +122,7 @@ function HomeMain() {
         <section className="flex flex-col gap-3">
           <div className="flex items-baseline justify-between">
             <h2 className="text-18 font-semibold">Partners today</h2>
-            <Link href="/friends" className="text-13 text-muted">
+            <Link href="/friends" className="tap text-13 text-muted">
               See all
             </Link>
           </div>

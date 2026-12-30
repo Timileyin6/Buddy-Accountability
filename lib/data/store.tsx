@@ -181,6 +181,28 @@ function draftRow(row: Extract<Write, { op: "insertTask" }>["row"]): TaskRowWith
   };
 }
 
+/* ---------- Leaving while saving ---------- */
+
+const isSaving = (s: State) => s.pending > 0 || s.focusPending > 0 || s.partnersPending > 0 || s.notificationsPending > 0;
+
+const warnBeforeLeaving = (e: BeforeUnloadEvent) => e.preventDefault();
+
+/**
+ * While something is being saved, leaving or reloading the page asks first, so a change tapped a
+ * moment ago isn't lost. Switched by the store itself, not by a screen: screens come and go (and
+ * draw a moment later), which left short gaps without the warning.
+ */
+function guardLeaving(on: boolean) {
+  // <html data-saving> lets the end-to-end tests wait for saves to finish.
+  if (on) {
+    window.addEventListener("beforeunload", warnBeforeLeaving);
+    document.documentElement.dataset.saving = "";
+  } else {
+    window.removeEventListener("beforeunload", warnBeforeLeaving);
+    delete document.documentElement.dataset.saving;
+  }
+}
+
 /* ---------- The store (one per DataProvider) ---------- */
 
 function createStore() {
@@ -188,7 +210,9 @@ function createStore() {
   const listeners = new Set<() => void>();
   const get = () => state;
   const set = (fn: (s: State) => State) => {
+    const was = isSaving(state);
     state = fn(state);
+    if (isSaving(state) !== was) guardLeaving(!was);
     listeners.forEach((l) => l());
   };
   const subscribe = (l: () => void) => {
@@ -232,19 +256,26 @@ function createStore() {
     const before = changes;
     accountStale = false;
     try {
-      const account = await db.loadAccount();
+      // The tasks are asked for at the same time as the account, not after it: on a slow phone each
+      // wait counts. The id comes from this device's saved session; RLS still decides what is sent.
+      firstMonths().forEach((m) => loadedMonths.add(m));
+      const sessionUser = await db.sessionUserId();
+      const early = sessionUser ? fetchLoaded(sessionUser) : null;
+      early?.catch(() => {}); // reported below, where it is awaited
+      const account = await db.loadAccount(sessionUser);
       if (!account) return set((s) => ({ ...s, status: "signed-out" }));
       // The database works out repeating tasks in the profile's timezone: keep it the device's.
       const tz = timezoneToSave(account.profile.timezone, deviceTimezone());
+      let inOldTimezone = false;
       if (tz) {
         try {
           await db.saveProfile(account.userId, { timezone: tz });
+          inOldTimezone = true; // the early tasks were worked out before this
         } catch {
           // Not fatal: times still show in the device's timezone. It is tried again next time.
         }
       }
-      firstMonths().forEach((m) => loadedMonths.add(m));
-      const tasks = await fetchLoaded(account.userId);
+      const tasks = early && sessionUser === account.userId && !inOldTimezone ? await early : await fetchLoaded(account.userId);
       if (changes !== before) {
         if (state.pending === 0) return loadAllNow();
         accountStale = true; // the last save to finish loads everything
@@ -972,24 +1003,9 @@ export function useActions() {
   return useStore().actions;
 }
 
-/**
- * True while a change is being saved. The page is marked busy (AppShell), and leaving or
- * reloading the page asks first, so a change tapped a moment ago isn't lost.
- */
+/** True while a change is being saved. The page is marked busy (AppShell); see also guardLeaving. */
 export function useSaving(): boolean {
-  const saving = useStoreState((s) => s.pending > 0 || s.focusPending > 0 || s.partnersPending > 0 || s.notificationsPending > 0);
-  useEffect(() => {
-    if (!saving) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    // <html data-saving> lets the end-to-end tests wait for saves to finish.
-    document.documentElement.dataset.saving = "";
-    return () => {
-      window.removeEventListener("beforeunload", warn);
-      delete document.documentElement.dataset.saving;
-    };
-  }, [saving]);
-  return saving;
+  return useStoreState(isSaving);
 }
 
 /** The last failed save, to show at the bottom of the screen. */

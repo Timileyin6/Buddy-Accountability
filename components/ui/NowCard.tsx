@@ -60,7 +60,7 @@ export function NowCard({
         <Label color={color} />
         <div>
           {detailHref ? (
-            <Link href={detailHref} className="block">
+            <Link href={detailHref} className="tap block">
               <h2 className="text-20 leading-[1.3] font-semibold">{title}</h2>
             </Link>
           ) : (
@@ -95,7 +95,7 @@ export function NowCard({
       <div className="flex flex-[1_1_320px] flex-col gap-3">
         <Label color={color} />
         {detailHref ? (
-          <Link href={detailHref}>
+          <Link href={detailHref} className="tap">
             <h2 className="text-26 font-semibold">{title}</h2>
           </Link>
         ) : (

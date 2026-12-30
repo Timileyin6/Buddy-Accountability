@@ -60,8 +60,10 @@ export function hasPassword(user: { identities?: { provider: string }[] | null }
 
 /** Only same-site paths like "/calendar" are allowed as a place to return to. */
 export function safeNext(next: string | null | undefined): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return "/";
-  return next;
+  if (!next?.startsWith("/")) return "/";
+  // Read it the way a browser does: "//site", "/\\site" and "/<tab>/site" all lead to another site.
+  const here = "https://buddy.invalid";
+  return URL.canParse(next, here) && new URL(next, here).origin === here ? next : "/";
 }
 
 /** Pages for signed-out visitors only (a signed-in visitor is sent Home). */

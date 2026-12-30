@@ -35,8 +35,9 @@ export function AcceptInviteScreen({ code }: { code: string }) {
 
 function Problem({ title, body, action }: { title: string; body: string; action?: { label: string; href: string } }) {
   return (
-    <div className="flex h-dvh items-center justify-center p-6">
+    <main className="flex h-dvh items-center justify-center p-6">
       <EmptyState
+        page
         title={title}
         body={body}
         actions={
@@ -45,7 +46,7 @@ function Problem({ title, body, action }: { title: string; body: string; action?
           </Button>
         }
       />
-    </div>
+    </main>
   );
 }
 
@@ -116,7 +117,7 @@ function AcceptInvite({
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-120 flex-col gap-6.5 px-6 pt-14 pb-8">
+    <main className="mx-auto flex min-h-dvh max-w-120 flex-col gap-6.5 px-6 pt-14 pb-8">
       <div aria-hidden="true" className="flex items-center justify-center">
         <span
           className="flex size-21 items-center justify-center rounded-full text-30 font-semibold shadow-avatar-gap"
@@ -167,6 +168,6 @@ function AcceptInvite({
           Not now
         </Button>
       </div>
-    </div>
+    </main>
   );
 }

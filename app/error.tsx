@@ -11,6 +11,7 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
   return (
     <main role="alert" className="flex h-dvh items-center justify-center p-5">
       <EmptyState
+        page
         title="Something went wrong"
         body="Your saved tasks are safe. Try again, or go back to Home."
         actions={

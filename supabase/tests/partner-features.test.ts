@@ -147,6 +147,14 @@ describe("invite codes", () => {
     expect((await db().query("select * from public.invites")).rows).toHaveLength(0);
   });
 
+  it("codes are only made by the server, so nobody can pick a code or an expiry date", async () => {
+    const a = await createUser(db());
+    await asUser(db(), a);
+    expect(
+      await expectError(db(), "insert into public.invites (code, inviter_id, expires_at) values ('abcdefghjk', $1, now() + interval '9 years')", [a]),
+    ).toMatch(/permission denied/);
+  });
+
   it("accepting saves both share levels and tells the inviter", async () => {
     const { a, b } = await pair({ aDefault: "busy", bShares: "full" });
     const [forA] = await list(db(), a);

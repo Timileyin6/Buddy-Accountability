@@ -8,6 +8,7 @@ export default function NotFound() {
   return (
     <main className="flex h-dvh items-center justify-center p-5">
       <EmptyState
+        page
         title="This page doesn't exist"
         body="Check the address, or go back to your planner."
         actions={

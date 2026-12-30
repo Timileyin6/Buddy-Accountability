@@ -141,6 +141,23 @@
   --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
 }
 
+/*
+ * Makes a small control easier to tap: its tappable area is at least 44 × 44px, while it looks
+ * (and takes up space) exactly as designed. Used where there is room around the control.
+ */
+@utility tap {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
 body {
   background: var(--color-background);
   color: var(--color-primary);

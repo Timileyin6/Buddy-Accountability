@@ -78,7 +78,12 @@ test("Try mornings and Reschedule show a plan, and Keep applies it", async ({ pa
   await panel.getByRole("button", { name: "Keep" }).click();
   await saved(page);
   await expect.poll(async () => (await moved()).length).toBeGreaterThanOrEqual(6);
-  for (const m of await moved()) expect(new Date(m.moved_start).getHours()).toBe(8);
+  // Today's Gym goes to the next free time this morning, which depends on when the test runs.
+  for (const m of await moved()) {
+    const start = new Date(m.moved_start);
+    if (start.toDateString() === new Date().toDateString()) expect(start.getHours()).toBeLessThan(12);
+    else expect(start.getHours()).toBe(8);
+  }
 
   // Again without reloading: the chat must open a second time.
   if (info.project.name === "phone") await panel.getByRole("button", { name: "Back" }).click();

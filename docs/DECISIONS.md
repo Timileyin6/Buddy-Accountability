@@ -210,3 +210,11 @@ where they disagree. Items marked *(default)* were filled in by Claude Code. Cha
 - **Loading** shows grey shapes. **Couldn't load** says so with "Try again", and never looks like an empty
   planner, no partners or a free day. **No notifications**: "You're all caught up".
 - Crashes and wrong addresses have Buddy-style pages with a way back to Home.
+
+## Phase 15: quality pass (2026-12-30)
+- Buttons and text colours still look exactly like the designs. Small controls have an invisible
+  tappable area of about 44px (the `tap` class in `app/globals.css`), where there is room.
+- Low contrast in the designs' light grey and pink text is left as it is, so the automatic
+  accessibility test (`e2e/quality.spec.ts`) skips the contrast rule.
+- Invite codes are only made by the database, never by the browser.
+- Push addresses must be `https` with a normal host name.

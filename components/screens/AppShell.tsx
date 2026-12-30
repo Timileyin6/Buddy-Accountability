@@ -44,6 +44,7 @@ export function AppShell({ tab, phone, desktop, load }: Props) {
       <Standby>
         <div className="flex flex-1 items-center justify-center p-5">
           <EmptyState
+            page
             title="You're signed out"
             body="Sign in again to see your planner."
             actions={
@@ -78,7 +79,7 @@ export function AppShell({ tab, phone, desktop, load }: Props) {
 
 /** The page while something loads or couldn't: the phone's tabs (and the desktop sidebar) stay usable. */
 function Standby({ tab, busy, sidebar, children }: { tab?: Tab; busy?: boolean; sidebar?: boolean; children?: ReactNode }) {
-  const body = <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">{children ?? <LoadingBlocks />}</div>;
+  const body = <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">{children ?? <LoadingBlocks />}</main>;
   return (
     <div className="flex h-dvh flex-col" aria-busy={busy}>
       {sidebar && tab ? (

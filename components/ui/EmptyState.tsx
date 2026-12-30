@@ -7,6 +7,7 @@ import { tint } from "@/lib/utils/color";
  * - size "sm": empty Calendar (16px title, 13px grey text)
  * - size "md": empty Home (18px title), usually `framed` in a dashed card
  * - size "lg": empty Friends (20px title)
+ * `page`: the message is the whole page, so its title is the page's main heading.
  */
 type Props = {
   picture?: ReactNode;
@@ -15,9 +16,11 @@ type Props = {
   actions?: ReactNode;
   size?: "sm" | "md" | "lg";
   framed?: boolean;
+  page?: boolean;
 };
 
-export function EmptyState({ picture, title, body, actions, size = "sm", framed }: Props) {
+export function EmptyState({ picture, title, body, actions, size = "sm", framed, page }: Props) {
+  const Heading = page ? "h1" : "h2";
   return (
     <div
       className={cn(
@@ -31,9 +34,9 @@ export function EmptyState({ picture, title, body, actions, size = "sm", framed 
     >
       {picture}
       <div>
-        <h2 className={cn("font-semibold", size === "sm" ? "text-16" : size === "md" ? "text-18" : "text-20")}>
+        <Heading className={cn("font-semibold", size === "sm" ? "text-16" : size === "md" ? "text-18" : "text-20")}>
           {title}
-        </h2>
+        </Heading>
         <p
           className={cn(
             "mt-1.5 leading-[1.6]",

@@ -40,6 +40,7 @@ export function LoadProblem({
   return (
     <div role="alert" className="flex flex-1 items-center justify-center p-5">
       <EmptyState
+        page
         title={title}
         body={body}
         actions={

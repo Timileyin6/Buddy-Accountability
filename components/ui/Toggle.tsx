@@ -20,7 +20,7 @@ export function Toggle({ label, checked, onChange, disabled }: Props) {
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cn(
-        "flex h-7 w-12 shrink-0 rounded-14 p-0.75 disabled:cursor-not-allowed disabled:opacity-40",
+        "tap flex h-7 w-12 shrink-0 rounded-14 p-0.75 disabled:cursor-not-allowed disabled:opacity-40",
         checked ? "justify-end bg-primary" : "justify-start bg-toggle-off",
       )}
     >

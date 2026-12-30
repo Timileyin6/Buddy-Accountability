@@ -46,8 +46,9 @@ export function useFriendsSee(task: TaskView): string {
 /** Shown when the address names a task that doesn't exist (or was just deleted). */
 export function MissingTask() {
   return (
-    <div className="flex h-dvh items-center justify-center p-5">
+    <main className="flex h-dvh items-center justify-center p-5">
       <EmptyState
+        page
         title="This task isn't here any more"
         body="It may have been deleted."
         actions={
@@ -56,7 +57,7 @@ export function MissingTask() {
           </Button>
         }
       />
-    </div>
+    </main>
   );
 }
 
@@ -189,6 +190,8 @@ function TaskDetailBody({ task, size }: { task: TaskView; size: "phone" | "deskt
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const desktop = size === "desktop";
+  // On desktop this is a panel over Home, which has the page's main area.
+  const Main = desktop ? "div" : "main";
 
   function remove(scope: EditScope) {
     deleteTask(task, scope);
@@ -223,7 +226,7 @@ function TaskDetailBody({ task, size }: { task: TaskView; size: "phone" | "deskt
         </div>
       </header>
 
-      <main className={cn("flex min-h-0 flex-1 flex-col gap-5.5 overflow-y-auto", desktop ? "px-7 py-5.5" : "p-5")}>
+      <Main className={cn("flex min-h-0 flex-1 flex-col gap-5.5 overflow-y-auto", desktop ? "px-7 py-5.5" : "p-5")}>
         <TaskFacts task={task} />
         <TaskSteps task={task} />
         <TaskNotes notes={task.notes} />
@@ -234,7 +237,7 @@ function TaskDetailBody({ task, size }: { task: TaskView; size: "phone" | "deskt
         >
           Delete task
         </Button>
-      </main>
+      </Main>
 
       <footer className={cn("flex gap-2.5 border-t border-divider", desktop ? "px-7 pt-3.5 pb-6" : "px-5 pt-3 pb-7")}>
         <Button href={`/tasks/${task.id}/focus`} variant="outline" size={52} radius={16} textSize={14} weight="medium" padding="px-4.5">

@@ -41,7 +41,7 @@ function PasswordForm({
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-120 flex-col gap-5.5 px-6 pt-6 pb-8">
+    <main className="mx-auto flex min-h-dvh max-w-120 flex-col gap-5.5 px-6 pt-6 pb-8">
       {back && <BackButton fallback={back} />}
       <div className="flex flex-col gap-2">
         <h1 className="text-28 font-semibold tracking-[-0.4px]">{title}</h1>
@@ -54,7 +54,7 @@ function PasswordForm({
       <Button type="submit" form="password" size={54} fullWidth disabled={busy || !ready}>
         {cta}
       </Button>
-    </div>
+    </main>
   );
 }
 

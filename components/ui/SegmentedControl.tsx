@@ -57,7 +57,7 @@ export function SegmentedControl<T extends string>({
             onClick={() => onChange(o.value)}
             className={cn(
               item,
-              "font-medium",
+              "tap font-medium",
               dark
                 ? selected
                   ? "bg-primary text-white"

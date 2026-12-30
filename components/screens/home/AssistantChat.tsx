@@ -86,7 +86,7 @@ export function ChatComposer({ surface, autoFocus }: { surface: "phone" | "deskt
 
   return (
     <>
-      <div className={desktop ? "flex flex-wrap gap-2" : "flex gap-2 overflow-x-auto"}>
+      <div className={desktop ? "flex flex-wrap gap-2" : "-my-1 flex gap-2 overflow-x-auto py-1"}>
         <Chip size={surface} onClick={() => sendMessage("Plan my week")}>
           Plan my week
         </Chip>

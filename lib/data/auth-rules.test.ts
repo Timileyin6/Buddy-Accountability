@@ -39,6 +39,11 @@ describe("safeNext", () => {
     expect(safeNext("/calendar?view=week")).toBe("/calendar?view=week");
     expect(safeNext("https://evil.example")).toBe("/");
     expect(safeNext("//evil.example")).toBe("/");
+    expect(safeNext("/\\evil.example")).toBe("/");
+    expect(safeNext("/\t/evil.example")).toBe("/");
+    expect(safeNext("/\n/evil.example")).toBe("/");
+    expect(safeNext("/\t\\evil.example")).toBe("/");
+    expect(safeNext("javascript:alert(1)")).toBe("/");
     expect(safeNext(null)).toBe("/");
   });
 });

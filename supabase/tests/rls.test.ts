@@ -172,6 +172,16 @@ describe("user B cannot see or change user A's data", () => {
     }
   });
 
+  it("the app can't empty a table, whoever's rows are in it", async () => {
+    await asAdmin(db());
+    const { rows } = await db().query(
+      `select table_name, grantee, privilege_type from information_schema.role_table_grants
+       where table_schema = 'public' and grantee in ('anon', 'authenticated')
+         and privilege_type in ('TRUNCATE', 'REFERENCES', 'TRIGGER')`,
+    );
+    expect(rows).toEqual([]);
+  });
+
   it("the app can't read the scheduler's reminder_log", async () => {
     const { a } = await setup();
     await asUser(db(), a);

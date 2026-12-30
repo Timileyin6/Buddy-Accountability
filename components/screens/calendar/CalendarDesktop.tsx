@@ -193,7 +193,7 @@ function DaySummary({ date, tasks, onAdd }: { date: Date; tasks: TaskView[]; onA
   const hours = tasks.reduce((a, t) => a + minutesBetween(t.start, t.end), 0) / 60;
   const hoursText = `${Number.isInteger(hours) ? hours : hours.toFixed(1)} ${hours === 1 ? "hour" : "hours"} planned`;
   return (
-    <aside className="flex w-75 shrink-0 flex-col gap-3.5">
+    <aside aria-label="Day summary" className="flex w-75 shrink-0 flex-col gap-3.5">
       <div className="flex flex-col gap-1.5 rounded-18 bg-surface p-4.5">
         <span className="text-13 text-muted">
           {isSameDay(date, now) ? "Today · " : ""}

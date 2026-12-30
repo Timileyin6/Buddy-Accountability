@@ -82,6 +82,7 @@ export function buttonClasses({
     "disabled:cursor-not-allowed disabled:opacity-40",
     VARIANT[variant],
     s.h,
+    size < 44 && "tap",
     padding ?? s.px,
     RADIUS[radius ?? s.radius],
     TEXT[textSize ?? s.text],

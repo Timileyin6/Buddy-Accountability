@@ -42,9 +42,9 @@ export function WelcomeScreen() {
   }
 
   return (
-    <div className="mx-auto flex h-dvh max-w-120 flex-col px-6 pt-6 pb-8">
+    <main className="mx-auto flex h-dvh max-w-120 flex-col px-6 pt-6 pb-8">
       <div className="flex justify-end">
-        <button type="button" onClick={finish} disabled={busy || !ready} className="px-1 py-2.5 text-14 text-muted">
+        <button type="button" onClick={finish} disabled={busy || !ready} className="tap px-1 py-2.5 text-14 text-muted">
           Skip
         </button>
       </div>
@@ -80,6 +80,6 @@ export function WelcomeScreen() {
       <Button size={54} fullWidth disabled={busy || !ready} onClick={() => (last ? finish() : setStep(step + 1))}>
         {last ? "Get started" : "Next"}
       </Button>
-    </div>
+    </main>
   );
 }

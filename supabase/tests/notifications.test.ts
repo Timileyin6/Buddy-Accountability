@@ -324,6 +324,16 @@ describe("who may touch notifications", () => {
     expect(await expectError(db(), "select * from public.push_subscriptions")).toMatch(/permission denied/);
   });
 
+  it("a push address must be a normal https web address", async () => {
+    const a = await createUser(db());
+    await asUser(db(), a);
+    const add = "insert into public.push_subscriptions (user_id, endpoint, keys) values ($1, $2, '{}')";
+    for (const bad of ["http://push.example/x", "https://localhost/x", "https://127.0.0.1/x", "https://push.example:8080/x", "https://me@push.example/x", "file:///etc/passwd"]) {
+      expect(await expectError(db(), add, [a, bad]), bad).toMatch(/push_subscriptions_endpoint_check/);
+    }
+    await db().query(add, [a, "https://fcm.googleapis.com/fcm/send/abc:DEF_1-2"]);
+  });
+
   it("the app cannot run the scheduled job itself", async () => {
     const a = await createUser(db());
     await asUser(db(), a);

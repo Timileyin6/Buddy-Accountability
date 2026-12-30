@@ -2,11 +2,13 @@
 
 import { useEffect } from "react";
 import { Button, EmptyState } from "@/components/ui";
+import { forgetPlanner } from "@/lib/data/saved-planner";
 
 /** Shown when a page crashes. Home is a full page load, so nothing broken is kept. */
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     console.error(error);
+    forgetPlanner(); // in case the planner remembered on this device is what broke the page
   }, [error]);
   return (
     <main role="alert" className="flex h-dvh items-center justify-center p-5">

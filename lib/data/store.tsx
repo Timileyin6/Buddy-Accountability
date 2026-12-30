@@ -16,6 +16,8 @@
  *
  * The assistant chat is real (Phase 12): saved messages load here; new ones and Keep / Undo go through
  * the server (lib/data/assistant.ts), which checks every plan.
+ *
+ * Your last planner is remembered on this device (saved-planner.ts) and shown while the real one loads.
  */
 import { addDays, format, startOfDay } from "date-fns";
 import { monthKeys, monthRuns } from "./calendar";
@@ -46,6 +48,7 @@ import type { PlanRequest } from "./suggestion-plans";
 import { HISTORY_DAYS, type FocusTotals } from "./suggestions";
 import { planAdd, planDelete, planEdit, planExtend, planSetDone, ruleColumns, sameRule, type Write } from "./task-plans";
 import { downloadMyData } from "./account";
+import { forgetPlanner, readPlanner, savePlanner } from "./saved-planner";
 import * as db from "./tasks";
 import type { SessionRow } from "@/lib/utils/focus-session";
 import type {
@@ -69,6 +72,8 @@ export type LoadStatus = "loading" | "ready" | "error";
 
 type State = {
   status: Status;
+  /** "running" / "failed": what shows is the planner remembered on this device, not yet the real one */
+  refresh: "done" | "running" | "failed";
   userId: string | null;
   /** False for people who only sign in with Google */
   hasPassword: boolean;
@@ -119,6 +124,7 @@ type State = {
 
 const initialState: State = {
   status: "loading",
+  refresh: "done",
   userId: null,
   hasPassword: true,
   settings: DEFAULT_SETTINGS,
@@ -214,7 +220,32 @@ function createStore() {
     state = fn(state);
     if (isSaving(state) !== was) guardLeaving(!was);
     listeners.forEach((l) => l());
+    void remember();
   };
+
+  /** Keeps the planner on this device whenever it changed, once everything is saved. */
+  let remembered: State | null = null;
+  async function remember() {
+    const s = state;
+    if (s.status !== "ready" || s.refresh !== "done" || s.pending > 0 || !s.userId) return;
+    const same = (["userId", "hasPassword", "settings", "categories", "rows", "occs", "months"] as const).every((k) => remembered?.[k] === s[k]);
+    if (same) return;
+    remembered = s;
+    const { userId, hasPassword, settings, categories, rows, occs, months } = s;
+    // Signed out meanwhile, perhaps in another tab: nothing may be left behind.
+    if ((await db.sessionUserId().catch(() => null)) !== userId) return;
+    savePlanner({ userId, timezone: deviceTimezone(), hasPassword, settings, categories, rows, occs, months });
+  }
+
+  /** Shows the planner remembered on this device, if there is one, until the real one has loaded. */
+  function showRemembered(userId: string) {
+    const saved = readPlanner(userId, deviceTimezone());
+    if (!saved) return;
+    const { hasPassword, settings, categories, rows, occs } = saved;
+    // Only the months being loaded now: others would vanish again when the real planner arrives.
+    const months = saved.months.filter((m) => loadedMonths.has(m));
+    set((s) => ({ ...s, userId, hasPassword, settings, categories, rows, occs, months, status: "ready", refresh: "running" }));
+  }
   const subscribe = (l: () => void) => {
     listeners.add(l);
     return () => listeners.delete(l);
@@ -260,10 +291,17 @@ function createStore() {
       // wait counts. The id comes from this device's saved session; RLS still decides what is sent.
       firstMonths().forEach((m) => loadedMonths.add(m));
       const sessionUser = await db.sessionUserId();
+      if (sessionUser && state.status === "loading") showRemembered(sessionUser);
+      else if (state.refresh === "failed") {
+        set((s) => ({ ...s, refresh: "running", partnersStatus: "loading", notificationsStatus: "loading", chatStatus: "loading" }));
+      }
       const early = sessionUser ? fetchLoaded(sessionUser) : null;
       early?.catch(() => {}); // reported below, where it is awaited
       const account = await db.loadAccount(sessionUser);
-      if (!account) return set((s) => ({ ...s, status: "signed-out" }));
+      if (!account) {
+        forgetPlanner();
+        return set((s) => ({ ...s, status: "signed-out" }));
+      }
       // The database works out repeating tasks in the profile's timezone: keep it the device's.
       const tz = timezoneToSave(account.profile.timezone, deviceTimezone());
       let inOldTimezone = false;
@@ -284,6 +322,7 @@ function createStore() {
       set((s) => ({
         ...s,
         status: "ready",
+        refresh: "done",
         userId: account.userId,
         hasPassword: account.hasPassword,
         settings: settingsFromProfile(account.profile),
@@ -303,13 +342,34 @@ function createStore() {
       }
       // First load: the whole page says so, with Try again (AppShell). Later: keep what is on
       // screen and show the message.
-      if (state.status === "ready") fail(e);
+      if (state.refresh !== "done") refreshFailed(e);
+      else if (state.status === "ready") fail(e);
       else set((s) => ({ ...s, status: "error" }));
     }
   }
 
+  /**
+   * The remembered planner stays on screen, with the message. The parts that weren't remembered offer
+   * Try again; that, the next save, or the connection coming back loads everything.
+   */
+  function refreshFailed(e: unknown) {
+    const missing = [...loadedMonths].filter((m) => !state.months.includes(m));
+    missing.forEach((m) => loadedMonths.delete(m));
+    accountStale = true;
+    set((s) => ({
+      ...s,
+      refresh: "failed",
+      failedMonths: [...s.failedMonths, ...missing],
+      partnersStatus: "error",
+      notificationsStatus: "error",
+      chatStatus: "error",
+    }));
+    fail(e);
+    window.addEventListener("online", () => state.refresh === "failed" && void loadAll(), { once: true });
+  }
+
   function retryAll() {
-    set((s) => ({ ...s, status: "loading", error: null }));
+    set((s) => ({ ...s, status: "loading", refresh: "done", error: null }));
     void loadAll();
   }
 
@@ -749,14 +809,17 @@ function createStore() {
     /* "Try again" buttons */
     retryAll,
     retryPartners() {
+      if (state.refresh === "failed") return void loadAll();
       set((s) => ({ ...s, partnersStatus: "loading" }));
       void loadPartnersNow();
     },
     retryNotifications() {
+      if (state.refresh === "failed") return void loadAll();
       set((s) => ({ ...s, notificationsStatus: "loading" }));
       void loadNotificationsNow();
     },
     retryChat() {
+      if (state.refresh === "failed") return void loadAll();
       set((s) => ({ ...s, chatStatus: "loading" }));
       void loadChatNow();
     },
@@ -1062,7 +1125,8 @@ export function useLoadRange(range: { from: Date; to: Date } | null): { status: 
 export function useProfileExtras(): { streak: Streak | null; focus: FocusTotals } {
   const [extras, setExtras] = useState<{ streak: Streak | null; focus: FocusTotals }>({ streak: null, focus: {} });
   const store = useStore();
-  const ready = useStoreState((s) => s.status === "ready" && s.pending === 0 && s.focusPending === 0);
+  // Not while the remembered planner is being replaced: that would load everything here twice.
+  const ready = useStoreState((s) => s.status === "ready" && s.refresh !== "running" && s.pending === 0 && s.focusPending === 0);
   const occs = useStoreState((s) => s.occs);
   const today = startOfDay(useNow()).getTime();
   useEffect(() => {
@@ -1093,9 +1157,14 @@ export function useHiddenCategories(): string[] {
 
 /** Loads the day a task's key names, if it isn't loaded yet. */
 export function useTaskLoad(key: string): ReturnType<typeof useLoadRange> {
+  const { retryAll } = useActions();
+  const refresh = useStoreState((s) => s.refresh);
   const { date } = parseOccurrenceKey(key);
   const day = date ? new Date(`${date}T00:00:00`) : null;
-  return useLoadRange(day && !isNaN(day.getTime()) ? { from: day, to: addDays(day, 1) } : null);
+  const load = useLoadRange(day && !isNaN(day.getTime()) ? { from: day, to: addDays(day, 1) } : null);
+  // A task that isn't in the planner remembered on this device may be a newer one.
+  if (refresh === "running") return { ...load, status: "loading" };
+  return refresh === "failed" ? { status: "error", retry: retryAll } : load;
 }
 
 /**

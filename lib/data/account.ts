@@ -7,6 +7,7 @@ import { checkAuthForm, checkNewPassword, friendlyAuthError, type AuthErrorLike 
 import { go, type AuthResult } from "./auth";
 import { buildExport, exportFileName, type ExportRows } from "./export";
 import { stopPush } from "./push";
+import { forgetPlanner } from "./saved-planner";
 import { browserClient } from "./supabase/browser";
 import { ONBOARDED_COOKIE } from "./supabase/proxy-cookie";
 import { allRows } from "./tasks";
@@ -120,6 +121,7 @@ export async function deleteAccount(proof: string): Promise<AuthResult> {
   // The account is gone, so nothing below may stop the person from leaving.
   await stopPush();
   await browserClient().auth.signOut({ scope: "local" }).catch(() => {});
+  forgetPlanner();
   document.cookie = `${ONBOARDED_COOKIE}=; path=/; max-age=0`;
   go("/sign-in");
   return {};

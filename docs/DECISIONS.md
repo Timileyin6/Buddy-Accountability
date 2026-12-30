@@ -218,3 +218,11 @@ where they disagree. Items marked *(default)* were filled in by Claude Code. Cha
   accessibility test (`e2e/quality.spec.ts`) skips the contrast rule.
 - Invite codes are only made by the database, never by the browser.
 - Push addresses must be `https` with a normal host name.
+
+## Remembered planner (2026-12-30)
+- To open faster, your own tasks (with notes and steps), categories and settings are kept on the device
+  (`lib/data/saved-planner.ts`), shown at once, then replaced by the real ones from the database.
+- Never kept: partners' plans, notifications, the assistant chat.
+- Removed on sign-out, on deleting the account, when a page opens with nobody signed in, and for any
+  other account. Not used when older than 14 days or after the timezone changes.
+- If the real planner can't be loaded, the remembered one stays on screen with the error message.

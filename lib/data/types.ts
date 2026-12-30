@@ -54,6 +54,8 @@ export type TaskEdit = {
   start: Date;
   end: Date;
   notes: string;
+  /** Friends never see it, whatever their share level */
+  isPrivate: boolean;
   rule: RepeatRule;
 };
 

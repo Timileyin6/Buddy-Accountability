@@ -205,6 +205,8 @@ where they disagree. Items marked *(default)* were filled in by Claude Code. Cha
   every row the person owns. In friends' old notifications their name becomes "Someone".
 - **Download my data** is one JSON file. Left out: partners' names, ids and tasks (so also the text of cheers,
   nudges and "accepted your invite"), push keys, and internal counters (AI messages per day, reminders sent).
+- **Private switch** (added 2026-12-30, owner's request; not in the designs): in the Edit sheet, under Notes. Friends
+  never see a private task. For a repeating task it is saved for "This and future" or "All", not for one day.
 - **Loading** shows grey shapes. **Couldn't load** says so with "Try again", and never looks like an empty
   planner, no partners or a free day. **No notifications**: "You're all caught up".
 - Crashes and wrong addresses have Buddy-style pages with a way back to Home.

@@ -35,7 +35,7 @@ function task(day: number, opts: Partial<TaskView> = {}): TaskView {
 }
 
 function edit(t: TaskView, change: Partial<TaskEdit>): TaskEdit {
-  return { title: t.title, categoryId: t.categoryId, start: t.start, end: t.end, notes: t.notes, rule: t.rule, ...change };
+  return { title: t.title, categoryId: t.categoryId, start: t.start, end: t.end, notes: t.notes, isPrivate: t.isPrivate, rule: t.rule, ...change };
 }
 
 describe("one-off tasks", () => {
@@ -58,6 +58,12 @@ describe("one-off tasks", () => {
     const w = planEdit(one, edit(one, { title: "New", start: at(15, 11), end: at(15, 12) }), "one", ctx);
     expect(w).toHaveLength(1);
     expect(w[0]).toMatchObject({ op: "updateTask", id: "t1", values: { title: "New", start_at: iso(at(15, 11)), end_at: iso(at(15, 12)), repeat_freq: "none" } });
+  });
+
+  it("an edit can make it private, and shared again", () => {
+    expect(planEdit(one, edit(one, { isPrivate: true }), "all", ctx)[0]).toMatchObject({ op: "updateTask", values: { is_private: true } });
+    const hidden = task(14, { repeat: "none", rule: NONE, isPrivate: true });
+    expect(planEdit(hidden, edit(hidden, { isPrivate: false }), "all", ctx)[0]).toMatchObject({ values: { is_private: false } });
   });
 
   it("an edit can make it repeat", () => {
@@ -218,5 +224,18 @@ describe("helpers", () => {
     expect(onlyTimeChanged(t, edit(t, { title: "Other" }))).toBe(false);
     expect(onlyTimeChanged(t, edit(t, { notes: "x" }))).toBe(false);
     expect(onlyTimeChanged(t, edit(t, { rule: { ...WEEKDAYS, until: "2027-01-31" } }))).toBe(false);
+  });
+});
+
+describe("Private on a repeating task", () => {
+  const t = task(16);
+  const hide = edit(t, { isPrivate: true });
+
+  it("is saved for this and future days, or all, but can't be saved for one day", () => {
+    expect(onlyTimeChanged(t, hide)).toBe(false);
+    expect(planEdit(t, hide, "all", ctx)[0]).toMatchObject({ op: "updateTask", id: "t1", values: { is_private: true } });
+    const future = planEdit(t, hide, "future", ctx);
+    expect(future[0]).toEqual({ op: "updateTask", id: "t1", values: { repeat_until: "2026-12-15" } }); // earlier days stay as they were
+    expect(future.find((w) => w.op === "insertTask")).toMatchObject({ row: { id: "new", is_private: true } });
   });
 });

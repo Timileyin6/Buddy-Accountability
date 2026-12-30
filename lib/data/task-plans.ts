@@ -72,8 +72,8 @@ export function sameRule(a: RepeatRule, b: RepeatRule): boolean {
 }
 
 /** True when the only change is the date or time, which is all "This one" can change. */
-export function onlyTimeChanged(task: Pick<TaskView, "title" | "categoryId" | "notes" | "rule">, edit: TaskEdit): boolean {
-  return edit.title === task.title && edit.categoryId === task.categoryId && edit.notes === task.notes && sameRule(task.rule, edit.rule);
+export function onlyTimeChanged(task: Pick<TaskView, "title" | "categoryId" | "notes" | "isPrivate" | "rule">, edit: TaskEdit): boolean {
+  return edit.title === task.title && edit.categoryId === task.categoryId && edit.notes === task.notes && edit.isPrivate === task.isPrivate && sameRule(task.rule, edit.rule);
 }
 
 /**
@@ -100,6 +100,7 @@ export function planAdd(ctx: { userId: string; id: string; reminderMinutes: numb
         title: edit.title,
         category_id: edit.categoryId || null,
         notes: edit.notes,
+        is_private: edit.isPrivate,
         start_at: iso(edit.start),
         end_at: iso(edit.end),
         reminder_minutes: ctx.reminderMinutes,
@@ -115,7 +116,7 @@ export function planAdd(ctx: { userId: string; id: string; reminderMinutes: numb
  * `ctx.newId` is the id for the new series that "This and future" may create.
  */
 export function planEdit(task: PlanTask, edit: TaskEdit, scope: EditScope, ctx: { userId: string; newId: string }): Write[] {
-  const common = { title: edit.title, category_id: edit.categoryId || null, notes: edit.notes };
+  const common = { title: edit.title, category_id: edit.categoryId || null, notes: edit.notes, is_private: edit.isPrivate };
 
   if (task.repeat === "none") {
     return [
@@ -149,7 +150,6 @@ export function planEdit(task: PlanTask, edit: TaskEdit, scope: EditScope, ctx: 
           start_at: iso(edit.start),
           end_at: iso(edit.end),
           reminder_minutes: task.reminderMinutes,
-          is_private: task.isPrivate,
           ...ruleColumns(edit.rule, edit.start),
         },
       },

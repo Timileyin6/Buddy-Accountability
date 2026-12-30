@@ -7,6 +7,7 @@ import {
   Chip,
   ColorSwatchPicker,
   DateField,
+  SettingsRow,
   TextArea,
   TextField,
   TimeField,
@@ -56,7 +57,7 @@ const NO_REPEAT: RepeatRule = {
 /**
  * The fields of "New task": name, date, time, colour (= category), Save.
  * Used inside the phone bottom sheet and the desktop dialog.
- * With `task` it edits that task, and adds Repeats and Notes (DECISIONS → Tasks and Home).
+ * With `task` it edits that task, and adds Repeats, Notes and Private (DECISIONS → Tasks and Home).
  * Saving a repeating task asks "This one / This and future / All" first.
  * `onSaved` gets the task's address key after an edit, which changes if its date does.
  */
@@ -100,6 +101,7 @@ export function AddTaskForm({
     task?.categoryId ?? categories[0]?.id ?? "",
   );
   const [notes, setNotes] = useState(task?.notes ?? "");
+  const [isPrivate, setIsPrivate] = useState(task?.isPrivate ?? false);
   const [rule, setRule] = useState<RepeatRule>(task?.rule ?? NO_REPEAT);
   const [until, setUntil] = useState(() => {
     const d = parseIsoDay(task?.rule.until);
@@ -138,6 +140,7 @@ export function AddTaskForm({
       categoryId,
       ...range,
       notes: notes.trim(),
+      isPrivate,
       rule: { ...rule, until: rule.freq === "none" ? null : end },
     };
   }
@@ -238,6 +241,15 @@ export function AddTaskForm({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
           />
+          <div className="rounded-14 bg-surface px-3.5">
+            <SettingsRow
+              kind="toggle"
+              label="Private"
+              hint="Friends never see this task"
+              checked={isPrivate}
+              onChange={setIsPrivate}
+            />
+          </div>
         </>
       )}
       {error && (

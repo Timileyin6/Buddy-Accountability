@@ -1,5 +1,5 @@
 import type { Browser, Page, TestInfo } from "@playwright/test";
-import { api, createTestUser, deleteTestUser, signInWithForm, today } from "./auth-helpers";
+import { api, createTestUser, deleteTestUser, PASSWORD, signInWithForm, today } from "./auth-helpers";
 import { expect, saved, test } from "./fixtures";
 
 const onlyPhone = (info: TestInfo) => test.skip(info.project.name !== "phone", "phone layout only");
@@ -79,6 +79,33 @@ test.describe("with partners", () => {
     await expect(page).toHaveURL(/\/friends$/);
     await expect(page.getByRole("heading", { name: "Your partners · 1" })).toBeVisible();
     await expect(page.getByRole("button", { name: /Tolu A\./ })).toHaveCount(0);
+  });
+
+  test("Private in the Edit sheet hides the task from a partner who sees task names", async ({ page, seededUser, partnerUsers }) => {
+    test.setTimeout(60_000);
+    const seenByTolu = () => partnerDayTitles(partnerUsers!.tolu.email, seededUser!.id, "2026-12-14");
+    expect(await seenByTolu()).toContain("Gym");
+
+    await page.goto(`/tasks/${seededUser!.ids.Gym}_2026-12-14`);
+    await page.getByRole("button", { name: "Edit" }).filter({ visible: true }).click();
+    const sheet = page.getByRole("dialog", { name: "Edit task" });
+    await sheet.getByRole("switch", { name: "Private" }).click();
+    await sheet.getByRole("button", { name: "Save task" }).click();
+    await expect(page.getByText("Nothing", { exact: true }).filter({ visible: true })).toBeVisible(); // Friends see
+    await saved(page);
+    const titles = await seenByTolu();
+    expect(titles).not.toContain("Gym");
+    expect(titles).toContain("CFA reading");
+
+    // Still on after a reload, and it can be switched off again.
+    await page.reload();
+    await page.getByRole("button", { name: "Edit" }).filter({ visible: true }).click();
+    await expect(sheet.getByRole("switch", { name: "Private" })).toHaveAttribute("aria-checked", "true");
+    await page.screenshot({ path: `test-results/p14/private-${page.viewportSize()!.width}.png` });
+    await sheet.getByRole("switch", { name: "Private" }).click();
+    await sheet.getByRole("button", { name: "Save task" }).click();
+    await saved(page);
+    expect(await seenByTolu()).toContain("Gym");
   });
 
   test("desktop Friends: pick a partner, busy-only week, nudge, activity, share menu", async ({ page, partnerUsers }, info) => {
@@ -187,3 +214,23 @@ test("a wrong invite link says so", async ({ page }) => {
   await page.goto("/join/zzzzzzzzzz");
   await expect(page.getByRole("heading", { name: "This invite link doesn't work" })).toBeVisible();
 });
+
+/** The task names `email` (signed in for real, so the privacy rules apply) gets for a partner's day. */
+async function partnerDayTitles(email: string, partnerId: string, day: string): Promise<string[]> {
+  const post = async (path: string, body: unknown, token?: string) => {
+    const res = await fetch(process.env.NEXT_PUBLIC_SUPABASE_URL + path, {
+      method: "POST",
+      headers: {
+        apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error(`${path}: ${res.status} ${await res.text()}`);
+    return res.json();
+  };
+  const { access_token } = await post("/auth/v1/token?grant_type=password", { email, password: PASSWORD });
+  const rows: { title: string }[] = await post("/rest/v1/rpc/get_partner_day", { partner_id: partnerId, day }, access_token);
+  return rows.map((r) => r.title);
+}

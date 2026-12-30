@@ -543,7 +543,7 @@ function createStore() {
       const start = edit.start.toISOString();
       const end = edit.end.toISOString();
       const repeating = task.repeat !== "none";
-      const common = { title: edit.title, category_id: edit.categoryId || null, notes: edit.notes };
+      const common = { title: edit.title, category_id: edit.categoryId || null, notes: edit.notes, is_private: edit.isPrivate };
       // Where the task is afterwards. With a new repeat pattern this day may no longer be one of
       // its days, so a plain task id (= its next time) is used.
       const series = scope === "future" && writes.some((w) => w.op === "insertTask") ? id : task.taskId;
@@ -678,6 +678,7 @@ function createStore() {
         categoryId: category?.id ?? "",
         ...slot,
         notes: "",
+        isPrivate: false,
         rule: { freq: "none", interval: 1, days: [], until: null },
       });
       const { taskId } = parseOccurrenceKey(key);

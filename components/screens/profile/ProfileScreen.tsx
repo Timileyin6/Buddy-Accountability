@@ -1,13 +1,15 @@
 "use client";
 
-import { Avatar, Button, SettingsList, SettingsRow, StatTile } from "@/components/ui";
+import { Avatar, Button, LoadingBlocks, SettingsList, SettingsRow, StatTile } from "@/components/ui";
 import { AppShell, PhoneBody, SectionTitle } from "@/components/screens/AppShell";
 import { signOut } from "@/lib/data/auth";
 import { hoursLabel } from "@/lib/data/format";
 import { useCategories, useSettings } from "@/lib/data/store";
 import { cn } from "@/lib/utils/cn";
-import { ProfileDesktop } from "./ProfileDesktop";
+import { later } from "@/components/screens/later";
 import { NO_SUGGESTIONS_YET, NO_TIME_YET, ProfileNote, StatsNote, SuggestionCard, useProfileData, useStats, type ProfileData } from "./ProfileParts";
+
+const ProfileDesktop = later(() => import("./ProfileDesktop").then((m) => m.ProfileDesktop), "desktop", <LoadingBlocks />);
 
 export function ProfileScreen() {
   const data = useProfileData();

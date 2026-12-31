@@ -8,7 +8,7 @@ import { firstName, partnerStatus, partnerToday, progressText } from "@/lib/data
 import { useActions, useNow, usePartners, usePartnersStatus, useSettings } from "@/lib/data/store";
 import type { Partner } from "@/lib/data/types";
 import { cn } from "@/lib/utils/cn";
-import { FriendsDesktop } from "./FriendsDesktop";
+import { FriendsDesktop } from "./FriendsDesktopLater";
 import { InviteCard, InviteLinkRow, useCopyInvite } from "./Invite";
 
 /** For AppShell: partners load after the tasks, and "couldn't load" must not look like "no partners". */

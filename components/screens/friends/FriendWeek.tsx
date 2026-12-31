@@ -10,7 +10,7 @@ import { useActions, usePartners } from "@/lib/data/store";
 import type { Partner, PartnerDay, PartnerTask, ShareLevel } from "@/lib/data/types";
 import { cn } from "@/lib/utils/cn";
 import { tint } from "@/lib/utils/color";
-import { FriendsDesktop } from "./FriendsDesktop";
+import { FriendsDesktop } from "./FriendsDesktopLater";
 import { ReactionButtons, usePartnersLoad } from "./FriendsScreen";
 
 /** "Today", or "Tue, Dec 15". */

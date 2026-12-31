@@ -102,6 +102,26 @@ test.describe("signed out", () => {
     }
   });
 
+  test("Sign in shows before the page's code has run, and keeps what was typed", async ({ page }) => {
+    let release = () => {};
+    const held = new Promise<void>((r) => (release = r));
+    await page.route(/\/_next\/static\/chunks\/.*\.js/, async (r) => {
+      await held;
+      await r.continue();
+    });
+    await page.goto("/sign-in?error=cancelled", { waitUntil: "commit" });
+    await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+    await expect(page.getByText("Google sign-in was cancelled.")).toBeVisible();
+    const submit = page.locator("form#auth ~ button[type=submit]");
+    await expect(submit).toBeDisabled();
+    await page.getByLabel("Email", { exact: true }).fill("early@bird.com");
+    release();
+    await expect(submit).toBeEnabled();
+    await expect(page.getByLabel("Email", { exact: true })).toHaveValue("early@bird.com");
+    await submit.click();
+    await expect(page.getByText("Please enter your password.")).toBeVisible(); // so the email was taken in
+  });
+
   test("pages carry the security headers", async ({ request }) => {
     const headers = (await request.get("/sign-in")).headers();
     expect(headers["x-frame-options"]).toBe("DENY");

@@ -12,6 +12,7 @@ import {
   DayTimeline,
   EmptyIconTile,
   EmptyState,
+  LoadingBlocks,
   LoadNote,
   IconButton,
   MonthGrid,
@@ -21,8 +22,8 @@ import {
   YearGrid,
 } from "@/components/ui";
 import { AppShell, PageTitle, PhoneBody } from "@/components/screens/AppShell";
-import { AddTaskForm } from "@/components/screens/home/AddTaskForm";
-import { CalendarDesktop } from "./CalendarDesktop";
+import { AddTaskForm } from "@/components/screens/home/AddTask";
+import { later } from "@/components/screens/later";
 import {
   dayEvents,
   hoursFor,
@@ -39,6 +40,8 @@ import { isoDay, rangeLabelFull } from "@/lib/data/format";
 import { tasksOnDay } from "@/lib/data/schedule";
 import { useLoadRange, useNow, useSettings, useTaskCount, useTasks } from "@/lib/data/store";
 import type { TaskView } from "@/lib/data/types";
+
+const CalendarDesktop = later(() => import("./CalendarDesktop").then((m) => m.CalendarDesktop), "desktop", <LoadingBlocks />);
 
 const LABELS: Record<CalendarView, string> = { year: "Year", month: "Month", week: "Week", day: "Day" };
 

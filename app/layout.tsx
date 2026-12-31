@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Poppins } from "next/font/google";
+import { preconnect } from "react-dom";
 import { DataProvider } from "@/lib/data/store";
 import "./globals.css";
 
@@ -29,6 +30,8 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  // Opens the connection to the database while the page's code is still downloading.
+  preconnect(process.env.NEXT_PUBLIC_SUPABASE_URL!, { crossOrigin: "anonymous" });
   return (
     <html lang="en" className={`${poppins.variable} h-full antialiased`}>
       <body className="min-h-full bg-background font-sans text-primary">

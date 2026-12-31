@@ -226,3 +226,11 @@ where they disagree. Items marked *(default)* were filled in by Claude Code. Cha
 - Removed on sign-out, on deleting the account, when a page opens with nobody signed in, and for any
   other account. Not used when older than 14 days or after the timezone changes.
 - If the real planner can't be loaded, the remembered one stays on screen with the error message.
+
+## Loading less code at the start (2026-12-30)
+- In the browser, `next.config.ts` (resolveAlias) swaps parts of the Supabase library for the small files in
+  `lib/data/supabase/light`: file storage and Edge Functions (not used there), and live updates, which are
+  downloaded after the tasks show. To use storage or functions in the browser, remove its line first.
+- The Add task form, the assistant chat and the desktop pages are separate downloads
+  (`components/screens/later.tsx`). Only the layout for the screen's size is built.
+- Sign in and Welcome read the address on the server, so they show before their code has run.

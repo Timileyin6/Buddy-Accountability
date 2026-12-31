@@ -1,10 +1,11 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { BottomTabBar, Button, EmptyState, LoadingBlocks, LoadProblem, Toast, type Tab } from "@/components/ui";
 import { DesktopFrame } from "@/components/screens/DesktopFrame";
 import { useActions, useDataStatus, useSaveError, useSaving, type LoadStatus } from "@/lib/data/store";
 import { cn } from "@/lib/utils/cn";
+import { useIsDesktop } from "@/lib/utils/use-desktop";
 
 /**
  * The frame around every main page.
@@ -68,12 +69,38 @@ export function AppShell({ tab, phone, desktop, load }: Props) {
   return (
     <div className="contents" aria-busy={saving}>
       <SaveError />
-      <div className={cn("flex h-dvh flex-col", desktop !== undefined && "lg:hidden")}>
-        <div className="flex min-h-0 flex-1 flex-col">{phone}</div>
-        {tab && <BottomTabBar active={tab} />}
-      </div>
-      {desktop !== undefined && <div className="hidden h-dvh lg:flex">{desktop}</div>}
+      {desktop === undefined ? <PhoneLayout tab={tab}>{phone}</PhoneLayout> : <Layouts tab={tab} phone={phone} desktop={desktop} />}
     </div>
+  );
+}
+
+function PhoneLayout({ tab, hideOnDesktop, children }: { tab?: Tab; hideOnDesktop?: boolean; children: ReactNode }) {
+  return (
+    <div className={cn("flex h-dvh flex-col", hideOnDesktop && "lg:hidden")}>
+      <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+      {tab && <BottomTabBar active={tab} />}
+    </div>
+  );
+}
+
+/**
+ * Builds only the layout this screen size shows. Once shown, a layout stays (hidden with CSS), so
+ * turning a tablet and back keeps what was open. Only drawn once the data has loaded, so never on
+ * the server, where the screen size isn't known.
+ */
+function Layouts({ tab, phone, desktop }: Required<Pick<Props, "phone" | "desktop">> & Pick<Props, "tab">) {
+  const wide = useIsDesktop();
+  const [shown, setShown] = useState({ phone: !wide, desktop: wide });
+  if (wide ? !shown.desktop : !shown.phone) setShown({ phone: shown.phone || !wide, desktop: shown.desktop || wide });
+  return (
+    <>
+      {shown.phone && (
+        <PhoneLayout tab={tab} hideOnDesktop>
+          {phone}
+        </PhoneLayout>
+      )}
+      {shown.desktop && <div className="hidden h-dvh lg:flex">{desktop}</div>}
+    </>
   );
 }
 

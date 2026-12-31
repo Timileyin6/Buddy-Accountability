@@ -12,6 +12,7 @@ import {
   EmptyState,
   FullScreenModal,
   IconButton,
+  LoadingBlocks,
   NowCard,
   PlusIcon,
   SparkleIcon,
@@ -22,9 +23,13 @@ import { durationLabel, longDate, minutesBetween, rangeLabel, timeLabel } from "
 import { happeningNow, homeIsEmpty, minutesLeft, progress, QUICK_START, upNext } from "@/lib/data/schedule";
 import { useActions, useCategories, useHasUnread, useNow, useQuickStart, useSettings, useTasks } from "@/lib/data/store";
 import { useIsDesktop } from "@/lib/utils/use-desktop";
-import { AddTaskForm } from "./AddTaskForm";
-import { ChatComposer, ChatMessages } from "./AssistantChat";
-import { HomeDesktop } from "./HomeDesktop";
+import { later } from "@/components/screens/later";
+import { AddTaskForm } from "./AddTask";
+
+// The desktop page and the assistant are downloaded separately (see later.tsx).
+const HomeDesktop = later(() => import("./HomeDesktop").then((m) => m.HomeDesktop), "desktop", <LoadingBlocks />);
+const ChatComposer = later(() => import("./AssistantChat").then((m) => m.ChatComposer), "idle");
+const ChatMessages = later(() => import("./AssistantChat").then((m) => m.ChatMessages), "idle");
 
 type Overlay = "add" | "ai" | null;
 

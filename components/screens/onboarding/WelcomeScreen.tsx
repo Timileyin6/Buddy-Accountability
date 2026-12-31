@@ -1,6 +1,5 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Button, FormMessage } from "@/components/ui";
 import { finishWelcome } from "@/lib/data/auth";
@@ -21,8 +20,7 @@ const PILLS = [
  * `?next=` (e.g. an invite link opened before signing up). "I already have an account" is left
  * out: the person has just signed up.
  */
-export function WelcomeScreen() {
-  const next = useSearchParams().get("next") ?? "/";
+export function WelcomeScreen({ next = "/" }: { next?: string }) {
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();

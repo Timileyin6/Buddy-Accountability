@@ -19,6 +19,12 @@ const nextConfig: NextConfig = {
   turbopack: {
     // This folder is the project root (stops Next looking at a stray lock file higher up).
     root: __dirname,
+    // Parts of the Supabase library the browser doesn't need at the start (about a third of it).
+    resolveAlias: {
+      "@supabase/realtime-js": { browser: "./lib/data/supabase/light/realtime.ts" },
+      "@supabase/storage-js": { browser: "./lib/data/supabase/light/storage.ts" },
+      "@supabase/functions-js": { browser: "./lib/data/supabase/light/functions.ts" },
+    },
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],

@@ -4,7 +4,7 @@
  * get_partner_activity, …), which check the partnership and apply the privacy rules.
  * Each function throws an Error with a friendly message when something fails.
  */
-import type { RealtimeChannel } from "@supabase/supabase-js";
+import type { RealtimeChannel, RealtimeClient } from "@supabase/supabase-js";
 import type { PartnerTaskRow } from "./db";
 import {
   buildPartner,
@@ -13,7 +13,7 @@ import {
   type ActivityRow,
   type PartnerListRow,
 } from "./partners";
-import { browserClient } from "./supabase/browser";
+import { browserClient, liveClient } from "./supabase/browser";
 import type { InviteInfo, Partner, ShareLevel } from "./types";
 
 const LOAD_FAILED = "Couldn't load your partners. Check your connection and reload the page.";
@@ -129,34 +129,42 @@ export function listenForChanges(
   userId: string,
   on: { partners: () => void; partnerTasks: () => void; notification: () => void },
 ): { setPartners: (ids: string[]) => void; stop: () => void } {
-  const supabase = browserClient();
   const channels = new Map<string, RealtimeChannel>();
   let stopped = false;
 
-  const open = (topic: string, events: Record<string, () => void>) => {
+  const open = (live: RealtimeClient, topic: string, events: Record<string, () => void>) => {
     if (stopped || channels.has(topic)) return;
-    let ch = supabase.channel(topic, { config: { private: true } });
+    let ch = live.channel(topic, { config: { private: true } });
     for (const [event, fn] of Object.entries(events)) ch = ch.on("broadcast", { event }, fn);
     ch.subscribe();
     channels.set(topic, ch);
   };
   const close = (topic: string) => {
     const ch = channels.get(topic);
-    if (ch) void supabase.removeChannel(ch);
+    if (ch) void liveClient().then((live) => live.removeChannel(ch));
     channels.delete(topic);
   };
-
   // Private channels check who may listen using the signed-in user's token.
-  void supabase.realtime.setAuth().then(() => {
-    open(`user:${userId}`, { partners: on.partners, notification: on.notification });
+  const ready = async (then: (live: RealtimeClient) => void) => {
+    try {
+      const live = await liveClient();
+      await live.setAuth();
+      then(live);
+    } catch (e) {
+      console.error(e); // no live updates for now; everything still loads when a page opens
+    }
+  };
+
+  void ready((live) => {
+    open(live, `user:${userId}`, { partners: on.partners, notification: on.notification });
   });
 
   return {
     setPartners(ids) {
       const wanted = new Set(ids.map((id) => `partner:${id}`));
       for (const topic of channels.keys()) if (topic.startsWith("partner:") && !wanted.has(topic)) close(topic);
-      void supabase.realtime.setAuth().then(() => {
-        for (const topic of wanted) open(topic, { tasks: on.partnerTasks });
+      void ready((live) => {
+        for (const topic of wanted) open(live, topic, { tasks: on.partnerTasks });
       });
     },
     stop() {

@@ -3,7 +3,7 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { BottomSheet, Sidebar, SidebarCategories, type Tab } from "@/components/ui";
 import { BackButton } from "@/components/screens/BackButton";
-import { AddTaskForm } from "@/components/screens/home/AddTaskForm";
+import { AddTaskForm } from "@/components/screens/home/AddTask";
 import { useCategories } from "@/lib/data/store";
 import { cn } from "@/lib/utils/cn";
 

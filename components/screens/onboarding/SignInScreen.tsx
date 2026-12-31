@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Button, FormMessage, SegmentedControl, TextField } from "@/components/ui";
 import { BackButton } from "@/components/screens/BackButton";
@@ -19,15 +18,13 @@ const LINK_ERRORS: Record<string, string> = {
  * Sign in / Create account. Email + password and Google only: no Apple button (not at launch).
  * New accounts go on to Welcome (the proxy sends them there). `?next=` is where to return after.
  */
-export function SignInScreen() {
-  const params = useSearchParams();
-  const next = params.get("next") ?? "/";
+export function SignInScreen({ next = "/", linkError = "" }: { next?: string; linkError?: string }) {
   const [mode, setMode] = useState<Mode>("in");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<AuthResult>(() => ({ error: LINK_ERRORS[params.get("error") ?? ""] }));
+  const [result, setResult] = useState<AuthResult>(() => ({ error: LINK_ERRORS[linkError] }));
   const up = mode === "up";
   const ready = useHydrated();
 

@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { useId, useLayoutEffect, useRef, type ChangeEvent, type InputHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { cn } from "@/lib/utils/cn";
 import { SearchIcon } from "./icons";
 
@@ -22,6 +22,13 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "size" | "className"> &
 export function TextField({ label, variant = "field", size, className, id, ...input }: Props) {
   const autoId = useId();
   const inputId = id ?? autoId;
+  const ref = useRef<HTMLInputElement>(null);
+  // Text typed (or filled in by a password manager) before the page's code was running is kept.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el && input.value !== undefined && el.value !== input.value) input.onChange?.({ target: el, currentTarget: el } as ChangeEvent<HTMLInputElement>);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only once, as the page's code starts
+  }, []);
 
   if (variant === "field") {
     const h = size === 50 ? "h-13.25 px-4" : "h-12.75 px-3.5";
@@ -29,6 +36,7 @@ export function TextField({ label, variant = "field", size, className, id, ...in
       <label htmlFor={inputId} className={cn("flex flex-col gap-1.5 text-12 font-medium text-muted", className)}>
         {label}
         <input
+          ref={ref}
           id={inputId}
           className={cn(
             h,

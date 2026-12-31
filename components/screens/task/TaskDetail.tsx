@@ -2,11 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { BottomSheet, Button, CategoryPill, Checkbox, CloseIcon, EmptyState, SidePanel } from "@/components/ui";
+import { BottomSheet, Button, CategoryPill, Checkbox, CloseIcon, EmptyState, LoadingBlocks, SidePanel } from "@/components/ui";
 import { AppShell } from "@/components/screens/AppShell";
 import { BackButton, useGoBack } from "@/components/screens/BackButton";
-import { AddTaskForm } from "@/components/screens/home/AddTaskForm";
-import { HomeDesktop } from "@/components/screens/home/HomeDesktop";
+import { AddTaskForm } from "@/components/screens/home/AddTask";
+import { later } from "@/components/screens/later";
 import { whenLabel } from "@/lib/data/format";
 import { useActions, useNow, useSettings, useTask, useTaskLoad } from "@/lib/data/store";
 import type { EditScope, Repeat, TaskView } from "@/lib/data/types";
@@ -23,6 +23,8 @@ const REPEAT: Record<Repeat, string> = {
   monthly: "Monthly",
 };
 const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+const HomeDesktop = later(() => import("@/components/screens/home/HomeDesktop").then((m) => m.HomeDesktop), "desktop", <LoadingBlocks />);
 
 /** "Weekdays", "Mon, Wed", "Every 2 weeks" for the Repeats tile. */
 export function repeatLabel(task: Pick<TaskView, "rule">): string {

@@ -234,3 +234,10 @@ where they disagree. Items marked *(default)* were filled in by Claude Code. Cha
 - The Add task form, the assistant chat and the desktop pages are separate downloads
   (`components/screens/later.tsx`). Only the layout for the screen's size is built.
 - Sign in and Welcome read the address on the server, so they show before their code has run.
+
+## Live site and your other devices (2026-12-31)
+- Live address: https://buddy-accountability.vercel.app (Vercel, Dublin, next to the database).
+- **Coming back to the app** (or back online) loads everything again quietly. A failure there shows no message.
+- **While the app is open**, task and category changes from your other devices show by themselves: the
+  database sends a signal with no task details on your private channel. Settings changes don't signal (each device saves its
+  timezone there, so two devices could wake each other forever); they show when you come back to the app.

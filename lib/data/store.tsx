@@ -17,6 +17,9 @@
  * The assistant chat is real (Phase 12): saved messages load here; new ones and Keep / Undo go through
  * the server (lib/data/assistant.ts), which checks every plan.
  *
+ * Changes made on your other devices show too: Realtime says when your tasks or categories changed, and
+ * everything loads again when you come back to the app (phones stop Realtime in the background).
+ *
  * Your last planner is remembered on this device (saved-planner.ts) and shown while the real one loads.
  */
 import { addDays, format, startOfDay } from "date-fns";
@@ -267,8 +270,12 @@ function createStore() {
     return run;
   }
 
+  /** When the tasks were last asked for: a change signalled before that is already in the answer. */
+  let tasksAskedAt = 0;
+
   /** Task rows and the occurrences of every loaded month. */
   async function fetchLoaded(userId: string): Promise<db.TaskData> {
+    tasksAskedAt = Date.now();
     const parts = await Promise.all(monthRuns(loadedMonths).map((r) => db.loadTasks(userId, r.from, r.to)));
     return { rows: parts.at(-1)?.rows ?? {}, occs: mergeOccs(...parts.map((p) => p.occs)) };
   }
@@ -282,8 +289,51 @@ function createStore() {
 
   const loadAll = () => serial(() => loadAllNow());
 
+  /**
+   * Loads everything again behind what is on screen, for changes made on another device. A failure
+   * says nothing: your tasks are still there, and coming back or going online tries again.
+   */
+  const refreshAll = () =>
+    serial(async () => {
+      if (state.status !== "ready") return;
+      if (state.pending > 0) accountStale = true; // the last save to finish loads everything
+      else await loadAllNow(1, true);
+    });
+
+  /** Several reasons often come together (visible and online; many tasks changed): load once after them. */
+  let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+  let refreshWhole = false;
+  function refreshSoon(what: "tasks" | "all") {
+    const asked = Date.now();
+    refreshWhole ||= what === "all";
+    clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(() => {
+      const whole = refreshWhole;
+      refreshWhole = false;
+      if (whole) return void refreshAll();
+      // This device's own save is signalled back too: the reload after it already has the change.
+      if (state.pending === 0 && tasksAskedAt < asked) void reloadTasks(true);
+    }, 400);
+  }
+
+  /** Loads again whenever the app is returned to or the connection comes back. Returns a stop function. */
+  function watchReturn(): () => void {
+    const back = () => {
+      if (document.visibilityState === "visible" && state.status === "ready") refreshSoon("all");
+    };
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("pageshow", back);
+    window.addEventListener("online", back);
+    return () => {
+      document.removeEventListener("visibilitychange", back);
+      window.removeEventListener("pageshow", back);
+      window.removeEventListener("online", back);
+      clearTimeout(refreshTimer);
+    };
+  }
+
   /** Loads everything; a failed load is tried once more (Supabase already repeats reads by itself). */
-  async function loadAllNow(attempt = 1): Promise<void> {
+  async function loadAllNow(attempt = 1, quiet = false): Promise<void> {
     const before = changes;
     accountStale = false;
     try {
@@ -315,7 +365,7 @@ function createStore() {
       }
       const tasks = early && sessionUser === account.userId && !inOldTimezone ? await early : await fetchLoaded(account.userId);
       if (changes !== before) {
-        if (state.pending === 0) return loadAllNow();
+        if (state.pending === 0) return loadAllNow(1, quiet);
         accountStale = true; // the last save to finish loads everything
         return;
       }
@@ -338,13 +388,15 @@ function createStore() {
     } catch (e) {
       if (attempt < 2) {
         await new Promise((r) => setTimeout(r, 1000 * attempt));
-        return loadAllNow(attempt + 1);
+        return loadAllNow(attempt + 1, quiet);
       }
       // First load: the whole page says so, with Try again (AppShell). Later: keep what is on
       // screen and show the message.
       if (state.refresh !== "done") refreshFailed(e);
-      else if (state.status === "ready") fail(e);
-      else set((s) => ({ ...s, status: "error" }));
+      else if (state.status === "ready") {
+        if (quiet) console.error(e);
+        else fail(e);
+      } else set((s) => ({ ...s, status: "error" }));
     }
   }
 
@@ -387,6 +439,8 @@ function createStore() {
           reloadPartners();
           void loadNotificationsNow();
         },
+        ownTasks: () => refreshSoon("tasks"),
+        account: () => refreshSoon("all"),
       });
     }
     void loadPartnersNow();
@@ -419,6 +473,8 @@ function createStore() {
   async function loadChatNow(): Promise<void> {
     try {
       const saved = toChatMessages(await assistant.loadChat(), new Date());
+      // Loaded again while a message waits for its answer: it would show twice, so keep what is there.
+      if (state.chatWaiting && state.chatStatus === "ready") return;
       // Messages sent while this was loading stay, after the saved ones.
       set((s) => ({ ...s, chat: addMessages(saved, s.chat), chatStatus: "ready" }));
     } catch (e) {
@@ -529,7 +585,7 @@ function createStore() {
     partners: s.partners.map((p) => (p.id === id ? fn(p) : p)),
   });
 
-  const reloadTasks = () =>
+  const reloadTasks = (quiet = false) =>
     serial(async () => {
       const { userId } = state;
       if (!userId) return;
@@ -542,7 +598,8 @@ function createStore() {
         const missing = [...loadedMonths].filter((m) => !state.months.includes(m));
         missing.forEach((m) => loadedMonths.delete(m));
         set((s) => ({ ...s, failedMonths: [...s.failedMonths, ...missing] }));
-        fail(e);
+        if (quiet) console.error(e);
+        else fail(e);
       }
     });
 
@@ -957,7 +1014,7 @@ function createStore() {
     },
   };
 
-  return { get, subscribe, loadAll, ensureRange, fail, actions };
+  return { get, subscribe, loadAll, watchReturn, ensureRange, fail, actions };
 }
 
 /** `more` after `chat`, without messages it already has. */
@@ -987,6 +1044,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [store] = useState(createStore);
   useEffect(() => {
     void store.loadAll();
+    return store.watchReturn();
   }, [store]);
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;
 }

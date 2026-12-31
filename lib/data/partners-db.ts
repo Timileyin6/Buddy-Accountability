@@ -121,13 +121,14 @@ export async function bumpSharedGoal(partnerId: string, delta: 1 | -1): Promise<
 /**
  * Live updates (Supabase Realtime, private channels). The messages carry no data, only
  * "something changed"; the app then loads again through the functions above.
- *   user:<you>       → onPartners (partners, levels, goals) / onNotification
+ *   user:<you>       → onPartners (partners, levels, goals) / onNotification, and onOwnTasks /
+ *                      onAccount (you changed tasks or categories, perhaps on another device)
  *   partner:<them>   → onPartnerTasks (one of your partners changed their tasks)
  * Returns a function that updates which partners are listened to, and one that stops it all.
  */
 export function listenForChanges(
   userId: string,
-  on: { partners: () => void; partnerTasks: () => void; notification: () => void },
+  on: { partners: () => void; partnerTasks: () => void; notification: () => void; ownTasks: () => void; account: () => void },
 ): { setPartners: (ids: string[]) => void; stop: () => void } {
   const channels = new Map<string, RealtimeChannel>();
   let stopped = false;
@@ -156,7 +157,12 @@ export function listenForChanges(
   };
 
   void ready((live) => {
-    open(live, `user:${userId}`, { partners: on.partners, notification: on.notification });
+    open(live, `user:${userId}`, {
+      partners: on.partners,
+      notification: on.notification,
+      tasks: on.ownTasks,
+      account: on.account,
+    });
   });
 
   return {
